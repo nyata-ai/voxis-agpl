@@ -2,8 +2,8 @@
 
 # This image deliberately differs from the commercial distroless image. OSS
 # production requires bubblewrap to isolate ffprobe, ffmpeg, and DeepFilterNet.
-ARG GO_IMAGE=golang@sha256:23ce71337b726608afb1bc00986e630a05034a87a87ea1fc2cd1ae5cf33387eb
-ARG ALPINE_IMAGE=alpine@sha256:79ff19e9084a00eece421b2523fb93e22d730e2c0e525905de047e848e56d95f
+ARG GO_IMAGE=golang@sha256:ea47ee45f1284d60f9cc09cb2c3bb4f508c256b640bd8bb30342ff13d1adcb52
+ARG ALPINE_IMAGE=alpine@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf
 ARG FFMPEG_IMAGE=mwader/static-ffmpeg:9.0.1@sha256:54e55b0cb8f672870fc38ceb2e6c411855cb3b39c505f5f3b2505ee01ed5f2b7
 ARG BWRAP_VERSION=0.12.0
 ARG BWRAP_REVISION=2a76602a8c71f36c1527cf9fc3417d9149822e0c
@@ -82,7 +82,8 @@ LABEL org.opencontainers.image.authors="PT Karya Nyata Teknologi, Indonesia" \
       org.voxis.runtime.bubblewrap.cflags="-include linux/limits.h" \
       org.voxis.runtime.bubblewrap.meson-options="-Dman=disabled,-Dselinux=disabled,-Dtests=false,-Dbash_completion=disabled,-Dzsh_completion=disabled"
 
-RUN apk add --no-cache 'libcrypto3>=3.5.8-r0' 'libssl3>=3.5.8-r0' ca-certificates curl libcap tzdata \
+RUN apk add --no-cache 'busybox>=1.37.0-r32' 'busybox-binsh>=1.37.0-r32' 'ssl_client>=1.37.0-r32' \
+    'libcrypto3>=3.5.8-r0' 'libssl3>=3.5.8-r0' ca-certificates curl libcap tzdata \
     && addgroup --system --gid 10001 voxis \
     && adduser --system --disabled-password --no-create-home --uid 10001 --ingroup voxis voxis \
     && install -d --owner=voxis --group=voxis --mode=0700 /var/lib/voxis /var/lib/voxis/scratch /tmp

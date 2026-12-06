@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1.7
 
-ARG OPENBAO_IMAGE=quay.io/openbao/openbao@sha256:09f1eaaee351c329d75a5a89654d6e1ad4792998650c3cbf0c3513a76d9d9b6e
+ARG OPENBAO_IMAGE=quay.io/openbao/openbao@sha256:91f37e006ca5a1ea274b146c5406e2abfb67e5338267ce56c0874285879d9e2d
 FROM ${OPENBAO_IMAGE}
 
 LABEL org.opencontainers.image.title="Voxis-OSS OpenBao runtime" \

@@ -1,9 +1,9 @@
 {
   "@context": "https://openvex.dev/ns/v0.2.0",
   "@id": "https://github.com/nyata-ai/voxis-source-available/blob/main/infra/oss/security/llama-5266f24.openvex.json",
-  "author": "Voxis Source-Available maintainers",
-  "timestamp": "2026-11-02T00:00:00Z",
-  "version": 1,
+  "author": "PT Karya Nyata Teknologi, Indonesia",
+  "timestamp": "2026-12-06T03:43:00Z",
+  "version": 2,
   "statements": [
     {
       "vulnerability": {
@@ -11,16 +11,16 @@
       },
       "products": [
         {
-          "@id": "pkg:oci/voxis-oss-llama@sha256:21389eaa2d93f68c5d25f406be81f9700d8cb2124769bb4ab2bded07ebefd743?arch=amd64&repository_url=index.docker.io%2Flibrary%2Fvoxis-oss-llama",
+          "@id": "pkg:oci/voxis-release-check-llama-os@sha256:344bd2287e526297501ebc644a734635397da57bf9e44e396b828585ea981890?arch=amd64",
           "subcomponents": [
             {
-              "@id": "pkg:deb/debian/libtinfo6@6.5%2B20250216-2?arch=amd64&distro=debian-13.7"
+              "@id": "pkg:deb/debian/libtinfo6@6.5%2B20250216-2?arch=amd64&distro=debian-13.8"
             },
             {
-              "@id": "pkg:deb/debian/ncurses-base@6.5%2B20250216-2?arch=all&distro=debian-13.7"
+              "@id": "pkg:deb/debian/ncurses-base@6.5%2B20250216-2?arch=all&distro=debian-13.8"
             },
             {
-              "@id": "pkg:deb/debian/ncurses-bin@6.5%2B20250216-2?arch=amd64&distro=debian-13.7"
+              "@id": "pkg:deb/debian/ncurses-bin@6.5%2B20250216-2?arch=amd64&distro=debian-13.8"
             }
           ]
         }
@@ -36,10 +36,10 @@
       },
       "products": [
         {
-          "@id": "pkg:oci/voxis-oss-llama@sha256:21389eaa2d93f68c5d25f406be81f9700d8cb2124769bb4ab2bded07ebefd743?arch=amd64&repository_url=index.docker.io%2Flibrary%2Fvoxis-oss-llama",
+          "@id": "pkg:oci/voxis-release-check-llama-os@sha256:344bd2287e526297501ebc644a734635397da57bf9e44e396b828585ea981890?arch=amd64",
           "subcomponents": [
             {
-              "@id": "pkg:deb/debian/libsqlite3-0@3.46.1-7%2Bdeb13u2?arch=amd64&distro=debian-13.7"
+              "@id": "pkg:deb/debian/libsqlite3-0@3.46.1-7%2Bdeb13u2?arch=amd64&distro=debian-13.8"
             }
           ]
         }
@@ -51,17 +51,55 @@
     },
     {
       "vulnerability": {
+        "name": "CVE-2026-119374"
+      },
+      "products": [
+        {
+          "@id": "pkg:oci/voxis-release-check-llama-os@sha256:344bd2287e526297501ebc644a734635397da57bf9e44e396b828585ea981890?arch=amd64",
+          "subcomponents": [
+            {
+              "@id": "pkg:deb/debian/libsqlite3-0@3.46.1-7%2Bdeb13u2?arch=amd64&distro=debian-13.8"
+            }
+          ]
+        }
+      ],
+      "status": "not_affected",
+      "justification": "vulnerable_code_not_in_execute_path",
+      "status_notes": "Review when the derived runtime image, runtime Dockerfile, Compose model service, model environment, or Gemma request builder changes.",
+      "impact_statement": "This issue requires a modified SQLite FTS5 index. The model API handles text and reads a local GGUF model. The only installed package depending on SQLite is liblastlog2, which the model service does not use."
+    },
+    {
+      "vulnerability": {
+        "name": "CVE-2026-119379"
+      },
+      "products": [
+        {
+          "@id": "pkg:oci/voxis-release-check-llama-os@sha256:344bd2287e526297501ebc644a734635397da57bf9e44e396b828585ea981890?arch=amd64",
+          "subcomponents": [
+            {
+              "@id": "pkg:deb/debian/libsqlite3-0@3.46.1-7%2Bdeb13u2?arch=amd64&distro=debian-13.8"
+            }
+          ]
+        }
+      ],
+      "status": "not_affected",
+      "justification": "vulnerable_code_not_in_execute_path",
+      "status_notes": "Review when the derived runtime image, runtime Dockerfile, Compose model service, model environment, or Gemma request builder changes.",
+      "impact_statement": "This issue requires applying a SQLite session changeset. The model service has no changeset input or SQLite integration. The only installed package depending on SQLite is liblastlog2, which the service does not use."
+    },
+    {
+      "vulnerability": {
         "name": "CVE-2026-12064"
       },
       "products": [
         {
-          "@id": "pkg:oci/voxis-oss-llama@sha256:21389eaa2d93f68c5d25f406be81f9700d8cb2124769bb4ab2bded07ebefd743?arch=amd64&repository_url=index.docker.io%2Flibrary%2Fvoxis-oss-llama",
+          "@id": "pkg:oci/voxis-release-check-llama-os@sha256:344bd2287e526297501ebc644a734635397da57bf9e44e396b828585ea981890?arch=amd64",
           "subcomponents": [
             {
-              "@id": "pkg:deb/debian/curl@8.14.1-2%2Bdeb13u7?arch=amd64&distro=debian-13.7"
+              "@id": "pkg:deb/debian/curl@8.14.1-2%2Bdeb13u7?arch=amd64&distro=debian-13.8"
             },
             {
-              "@id": "pkg:deb/debian/libcurl4t64@8.14.1-2%2Bdeb13u7?arch=amd64&distro=debian-13.7"
+              "@id": "pkg:deb/debian/libcurl4t64@8.14.1-2%2Bdeb13u7?arch=amd64&distro=debian-13.8"
             }
           ]
         }
@@ -77,13 +115,13 @@
       },
       "products": [
         {
-          "@id": "pkg:oci/voxis-oss-llama@sha256:21389eaa2d93f68c5d25f406be81f9700d8cb2124769bb4ab2bded07ebefd743?arch=amd64&repository_url=index.docker.io%2Flibrary%2Fvoxis-oss-llama",
+          "@id": "pkg:oci/voxis-release-check-llama-os@sha256:344bd2287e526297501ebc644a734635397da57bf9e44e396b828585ea981890?arch=amd64",
           "subcomponents": [
             {
-              "@id": "pkg:deb/debian/libsystemd0@257.13-1~deb13u1?arch=amd64&distro=debian-13.7"
+              "@id": "pkg:deb/debian/libsystemd0@257.13-1~deb13u1?arch=amd64&distro=debian-13.8"
             },
             {
-              "@id": "pkg:deb/debian/libudev1@257.13-1~deb13u1?arch=amd64&distro=debian-13.7"
+              "@id": "pkg:deb/debian/libudev1@257.13-1~deb13u1?arch=amd64&distro=debian-13.8"
             }
           ]
         }
@@ -99,10 +137,10 @@
       },
       "products": [
         {
-          "@id": "pkg:oci/voxis-oss-llama@sha256:21389eaa2d93f68c5d25f406be81f9700d8cb2124769bb4ab2bded07ebefd743?arch=amd64&repository_url=index.docker.io%2Flibrary%2Fvoxis-oss-llama",
+          "@id": "pkg:oci/voxis-release-check-llama-os@sha256:344bd2287e526297501ebc644a734635397da57bf9e44e396b828585ea981890?arch=amd64",
           "subcomponents": [
             {
-              "@id": "pkg:deb/debian/libacl1@2.3.2-2%2Bb1?arch=amd64&distro=debian-13.7"
+              "@id": "pkg:deb/debian/libacl1@2.3.2-2%2Bb1?arch=amd64&distro=debian-13.8"
             }
           ]
         }
@@ -118,34 +156,34 @@
       },
       "products": [
         {
-          "@id": "pkg:oci/voxis-oss-llama@sha256:21389eaa2d93f68c5d25f406be81f9700d8cb2124769bb4ab2bded07ebefd743?arch=amd64&repository_url=index.docker.io%2Flibrary%2Fvoxis-oss-llama",
+          "@id": "pkg:oci/voxis-release-check-llama-os@sha256:344bd2287e526297501ebc644a734635397da57bf9e44e396b828585ea981890?arch=amd64",
           "subcomponents": [
             {
-              "@id": "pkg:deb/debian/bsdutils@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.7&epoch=1"
+              "@id": "pkg:deb/debian/bsdutils@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8&epoch=1"
             },
             {
-              "@id": "pkg:deb/debian/libblkid1@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.7"
+              "@id": "pkg:deb/debian/libblkid1@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8"
             },
             {
-              "@id": "pkg:deb/debian/liblastlog2-2@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.7"
+              "@id": "pkg:deb/debian/liblastlog2-2@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8"
             },
             {
-              "@id": "pkg:deb/debian/libmount1@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.7"
+              "@id": "pkg:deb/debian/libmount1@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8"
             },
             {
-              "@id": "pkg:deb/debian/libsmartcols1@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.7"
+              "@id": "pkg:deb/debian/libsmartcols1@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8"
             },
             {
-              "@id": "pkg:deb/debian/libuuid1@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.7"
+              "@id": "pkg:deb/debian/libuuid1@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8"
             },
             {
-              "@id": "pkg:deb/debian/login@4.16.0-2%2Breally2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.7&epoch=1"
+              "@id": "pkg:deb/debian/login@4.16.0-2%2Breally2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8&epoch=1"
             },
             {
-              "@id": "pkg:deb/debian/mount@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.7"
+              "@id": "pkg:deb/debian/mount@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8"
             },
             {
-              "@id": "pkg:deb/debian/util-linux@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.7"
+              "@id": "pkg:deb/debian/util-linux@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8"
             }
           ]
         }
@@ -161,34 +199,34 @@
       },
       "products": [
         {
-          "@id": "pkg:oci/voxis-oss-llama@sha256:21389eaa2d93f68c5d25f406be81f9700d8cb2124769bb4ab2bded07ebefd743?arch=amd64&repository_url=index.docker.io%2Flibrary%2Fvoxis-oss-llama",
+          "@id": "pkg:oci/voxis-release-check-llama-os@sha256:344bd2287e526297501ebc644a734635397da57bf9e44e396b828585ea981890?arch=amd64",
           "subcomponents": [
             {
-              "@id": "pkg:deb/debian/bsdutils@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.7&epoch=1"
+              "@id": "pkg:deb/debian/bsdutils@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8&epoch=1"
             },
             {
-              "@id": "pkg:deb/debian/libblkid1@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.7"
+              "@id": "pkg:deb/debian/libblkid1@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8"
             },
             {
-              "@id": "pkg:deb/debian/liblastlog2-2@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.7"
+              "@id": "pkg:deb/debian/liblastlog2-2@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8"
             },
             {
-              "@id": "pkg:deb/debian/libmount1@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.7"
+              "@id": "pkg:deb/debian/libmount1@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8"
             },
             {
-              "@id": "pkg:deb/debian/libsmartcols1@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.7"
+              "@id": "pkg:deb/debian/libsmartcols1@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8"
             },
             {
-              "@id": "pkg:deb/debian/libuuid1@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.7"
+              "@id": "pkg:deb/debian/libuuid1@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8"
             },
             {
-              "@id": "pkg:deb/debian/login@4.16.0-2%2Breally2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.7&epoch=1"
+              "@id": "pkg:deb/debian/login@4.16.0-2%2Breally2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8&epoch=1"
             },
             {
-              "@id": "pkg:deb/debian/mount@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.7"
+              "@id": "pkg:deb/debian/mount@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8"
             },
             {
-              "@id": "pkg:deb/debian/util-linux@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.7"
+              "@id": "pkg:deb/debian/util-linux@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8"
             }
           ]
         }
@@ -204,34 +242,34 @@
       },
       "products": [
         {
-          "@id": "pkg:oci/voxis-oss-llama@sha256:21389eaa2d93f68c5d25f406be81f9700d8cb2124769bb4ab2bded07ebefd743?arch=amd64&repository_url=index.docker.io%2Flibrary%2Fvoxis-oss-llama",
+          "@id": "pkg:oci/voxis-release-check-llama-os@sha256:344bd2287e526297501ebc644a734635397da57bf9e44e396b828585ea981890?arch=amd64",
           "subcomponents": [
             {
-              "@id": "pkg:deb/debian/bsdutils@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.7&epoch=1"
+              "@id": "pkg:deb/debian/bsdutils@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8&epoch=1"
             },
             {
-              "@id": "pkg:deb/debian/libblkid1@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.7"
+              "@id": "pkg:deb/debian/libblkid1@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8"
             },
             {
-              "@id": "pkg:deb/debian/liblastlog2-2@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.7"
+              "@id": "pkg:deb/debian/liblastlog2-2@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8"
             },
             {
-              "@id": "pkg:deb/debian/libmount1@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.7"
+              "@id": "pkg:deb/debian/libmount1@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8"
             },
             {
-              "@id": "pkg:deb/debian/libsmartcols1@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.7"
+              "@id": "pkg:deb/debian/libsmartcols1@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8"
             },
             {
-              "@id": "pkg:deb/debian/libuuid1@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.7"
+              "@id": "pkg:deb/debian/libuuid1@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8"
             },
             {
-              "@id": "pkg:deb/debian/login@4.16.0-2%2Breally2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.7&epoch=1"
+              "@id": "pkg:deb/debian/login@4.16.0-2%2Breally2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8&epoch=1"
             },
             {
-              "@id": "pkg:deb/debian/mount@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.7"
+              "@id": "pkg:deb/debian/mount@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8"
             },
             {
-              "@id": "pkg:deb/debian/util-linux@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.7"
+              "@id": "pkg:deb/debian/util-linux@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8"
             }
           ]
         }
@@ -247,34 +285,34 @@
       },
       "products": [
         {
-          "@id": "pkg:oci/voxis-oss-llama@sha256:21389eaa2d93f68c5d25f406be81f9700d8cb2124769bb4ab2bded07ebefd743?arch=amd64&repository_url=index.docker.io%2Flibrary%2Fvoxis-oss-llama",
+          "@id": "pkg:oci/voxis-release-check-llama-os@sha256:344bd2287e526297501ebc644a734635397da57bf9e44e396b828585ea981890?arch=amd64",
           "subcomponents": [
             {
-              "@id": "pkg:deb/debian/bsdutils@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.7&epoch=1"
+              "@id": "pkg:deb/debian/bsdutils@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8&epoch=1"
             },
             {
-              "@id": "pkg:deb/debian/libblkid1@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.7"
+              "@id": "pkg:deb/debian/libblkid1@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8"
             },
             {
-              "@id": "pkg:deb/debian/liblastlog2-2@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.7"
+              "@id": "pkg:deb/debian/liblastlog2-2@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8"
             },
             {
-              "@id": "pkg:deb/debian/libmount1@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.7"
+              "@id": "pkg:deb/debian/libmount1@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8"
             },
             {
-              "@id": "pkg:deb/debian/libsmartcols1@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.7"
+              "@id": "pkg:deb/debian/libsmartcols1@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8"
             },
             {
-              "@id": "pkg:deb/debian/libuuid1@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.7"
+              "@id": "pkg:deb/debian/libuuid1@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8"
             },
             {
-              "@id": "pkg:deb/debian/login@4.16.0-2%2Breally2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.7&epoch=1"
+              "@id": "pkg:deb/debian/login@4.16.0-2%2Breally2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8&epoch=1"
             },
             {
-              "@id": "pkg:deb/debian/mount@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.7"
+              "@id": "pkg:deb/debian/mount@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8"
             },
             {
-              "@id": "pkg:deb/debian/util-linux@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.7"
+              "@id": "pkg:deb/debian/util-linux@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8"
             }
           ]
         }
@@ -290,13 +328,13 @@
       },
       "products": [
         {
-          "@id": "pkg:oci/voxis-oss-llama@sha256:21389eaa2d93f68c5d25f406be81f9700d8cb2124769bb4ab2bded07ebefd743?arch=amd64&repository_url=index.docker.io%2Flibrary%2Fvoxis-oss-llama",
+          "@id": "pkg:oci/voxis-release-check-llama-os@sha256:344bd2287e526297501ebc644a734635397da57bf9e44e396b828585ea981890?arch=amd64",
           "subcomponents": [
             {
-              "@id": "pkg:deb/debian/curl@8.14.1-2%2Bdeb13u7?arch=amd64&distro=debian-13.7"
+              "@id": "pkg:deb/debian/curl@8.14.1-2%2Bdeb13u7?arch=amd64&distro=debian-13.8"
             },
             {
-              "@id": "pkg:deb/debian/libcurl4t64@8.14.1-2%2Bdeb13u7?arch=amd64&distro=debian-13.7"
+              "@id": "pkg:deb/debian/libcurl4t64@8.14.1-2%2Bdeb13u7?arch=amd64&distro=debian-13.8"
             }
           ]
         }
@@ -312,10 +350,10 @@
       },
       "products": [
         {
-          "@id": "pkg:oci/voxis-oss-llama@sha256:21389eaa2d93f68c5d25f406be81f9700d8cb2124769bb4ab2bded07ebefd743?arch=amd64&repository_url=index.docker.io%2Flibrary%2Fvoxis-oss-llama",
+          "@id": "pkg:oci/voxis-release-check-llama-os@sha256:344bd2287e526297501ebc644a734635397da57bf9e44e396b828585ea981890?arch=amd64",
           "subcomponents": [
             {
-              "@id": "pkg:deb/debian/perl-base@5.40.1-6%2Bdeb13u1?arch=amd64&distro=debian-13.7"
+              "@id": "pkg:deb/debian/perl-base@5.40.1-6%2Bdeb13u1?arch=amd64&distro=debian-13.8"
             }
           ]
         }

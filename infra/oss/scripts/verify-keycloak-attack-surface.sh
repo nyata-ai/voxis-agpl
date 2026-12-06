@@ -8,11 +8,11 @@ caddy_file="$root/caddy/Caddyfile"
 env_file="$root/.env.example"
 runtime_dockerfile=${OSS_KEYCLOAK_RUNTIME_DOCKERFILE:-"$root/../../editions/oss/runtime/keycloak/Dockerfile"}
 expected_image='quay.io/keycloak/keycloak@sha256:6529db34610ce6328824218dce3bbe55c4ba4757bc5c8a09b5a4c746e28b6e9d'
-expected_temurin_image='eclipse-temurin@sha256:db724162e4ff5f71fa0a2815026314d9e5e0e9a139f49be1d4717e6930e93341'
-expected_compose_sha256='21695759a8b93f5be81fbd94a8b467b6d9e44347d9eef7dfbe1110fd9c3a7d0f'
+expected_temurin_image='eclipse-temurin@sha256:4f118fe06b935715b14d033eeb156ceaf9cbd5707ef6d0d668aa9c9159f8a5ef'
+expected_compose_sha256='ac35d7840eb5bb51707fce982a8da8761a199d1c2b8332811196594f374b81d6'
 expected_realm_sha256='c287ba158d3f807d3a2636d18fb04be723638a587846fb6e3699279159b3f88b'
 expected_caddy_sha256='12f5e85785161f2f7d88c04efd69659b0c52e6e1ba2b91f57ff8ab82b039bc3b'
-expected_runtime_dockerfile_sha256='cf45d9fe7c2e2f799c791b728e9160dba9ad639e113f62759a06f1cc0c1b022f'
+expected_runtime_dockerfile_sha256='359ce80c37cbe5d79905fc6de4ec453d2ae04db950918c4071950382431415d0'
 
 require_sha256() {
   local file=$1 expected=$2 description=$3 actual

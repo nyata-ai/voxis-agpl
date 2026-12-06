@@ -6,8 +6,8 @@ env_file="$root/.env.example"
 compose_file="$root/compose.yaml"
 runtime_file=$(CDPATH= cd -- "$root/../../editions/oss/runtime/llama" && pwd)/Dockerfile
 request_builder="$root/../../backend/internal/adapter/gemma/client.go"
-expected_env_sha256='52a17bcf7b6b390f89c4196a98bc04f4024efeb34bc29502a5b06950f93b174e'
-expected_compose_sha256='21695759a8b93f5be81fbd94a8b467b6d9e44347d9eef7dfbe1110fd9c3a7d0f'
+expected_env_sha256='15b6e5e2e3bcdafd60cc1552ef0e0593ee00d7b9a233cfd042bc641c098e659a'
+expected_compose_sha256='ac35d7840eb5bb51707fce982a8da8761a199d1c2b8332811196594f374b81d6'
 expected_runtime_sha256='2ded27b51d165853a07877b3241904b7bc27522662d75f2cd434ffde6053818f'
 expected_request_builder_sha256='470e9403481a19800b122c6f2d209a04714c27d85ac4d62413a2d128cf8f5b8b'
 

@@ -57,7 +57,7 @@ carried forward. The 26.7.5 release also fixes Keycloak advisories including
 CVE-2026-89298, CVE-2026-18206, and CVE-2026-18211; see the
 [release notes](https://github.com/keycloak/keycloak/releases/tag/26.7.5).
 The Temurin 21 JRE image is re-locked when its packages gain a finding. The
-current digest clears `libbrotli1` CVE-2026-111497.
+current digest includes apt and libapt-pkg 2.8.4ubuntu0.1, which fix CVE-2026-109518.
 
 The upstream `26.7.5` source tag resolves to commit
 `44299f39868f252ea02236134618c8c5c70a6e9d`. The runtime contains
@@ -83,21 +83,20 @@ Guava 33.7.2 or later.
 
 ## OpenBao image dispositions
 
-`openbao-2.6.5.openvex.json` records the HIGH matches that Trivy 0.74 reports
-for the locked OpenBao 2.6.5 image
-(`quay.io/openbao/openbao@sha256:09f1eaaee351c329d75a5a89654d6e1ad4792998650c3cbf0c3513a76d9d9b6e`,
-amd64 manifest `sha256:f97a61a1814dccc70d04d45d15fed1827442f82d3848c3579a5e951c979d045b`).
+`openbao-2.6.6.openvex.json` records the HIGH matches that Trivy 0.74 reports
+for the locked OpenBao 2.6.6 image
+(`quay.io/openbao/openbao@sha256:91f37e006ca5a1ea274b146c5406e2abfb67e5338267ce56c0874285879d9e2d`,
+amd64 manifest `sha256:1a76758b261a78549fd310be6043d6d973dd7565b9b2663f01942e9110b03bdf`).
 
 Five are on the OpenBao module itself, which Trivy names by the pseudo-version
-`v0.0.0-20261026193202-b814361ea234` of release commit
-`b814361ea23440b881b43882e9d1bd950342471c`. Each advisory was fixed in an
+`v0.0.0-20261119232548-f8b155203a25` of release commit
+`f8b155203a250347dc0866a3b615d44dbfec111f`. Each advisory was fixed in an
 earlier release (CVE-2024-8185 and CVE-2024-9180 in 2.0.3, CVE-2025-59043 in
-2.4.1, CVE-2025-64761 in 2.4.4, CVE-2026-45808 in 2.5.4), so 2.6.5 does not
+2.4.1, CVE-2025-64761 in 2.4.4, CVE-2026-45808 in 2.5.4), so 2.6.6 does not
 contain the vulnerable code.
 
-The sixth is CVE-2026-116587, on go-jose v3.0.5 and v4.1.4. Unlike the others,
-this code is linked into `bao`, and OpenBao 2.7.2 also still ships these
-versions. The advisory needs an attacker-supplied RSA JWK. The initialization
+The sixth advisory, CVE-2026-116587, matches two modules linked into `bao`,
+go-jose v3.0.5 and v4.1.4. The advisory needs an attacker-supplied RSA JWK. The initialization
 policy enables only the transit engine and AppRole auth, so no JWT or OIDC auth
 method parses external JWKs. Replace this statement when OpenBao ships go-jose
 4.1.6 or later. An operator who enables JWT or OIDC auth is outside this review.
@@ -134,10 +133,10 @@ operator adds at deployment. An operator who enables them is outside this review
 
 ## Local model image dispositions
 
-The 2 November 2026 review covers the 11 CVEs that Trivy 0.74 reports for the
-packages this Dockerfile installs on Debian 13.7, measured from its runtime
-stage. Two earlier Curl rows, CVE-2026-8286 and CVE-2026-8927, no longer match
-now that the image installs Curl `8.14.1-2+deb13u7`. CVE-2026-119373 is new.
+On 6 December 2026, Trivy 0.74.0 found 50 HIGH or CRITICAL package matches
+across 13 CVEs in the Debian 13.8 OS stage of the local model runtime. The
+reviewed package list covers that stage. CI builds the complete model server
+image and checks every package identifier against its own inventory.
 The attack-surface guard binds this review to the Dockerfile, Compose file,
 model environment, and Gemma request builder.
 Before each scan, `render-vex-for-image.py` replaces each statement's product
@@ -159,8 +158,9 @@ transcript cannot add an `image_url`, file, or model-download field.
 
 The Curl rows require the missing options or protocols described in
 [CVE-2026-12064](https://curl.se/docs/CVE-2026-12064.html) and
-[CVE-2026-8458](https://curl.se/docs/CVE-2026-8458.html). CVE-2026-119373 needs
-crafted SQLite FTS5 data: only `liblastlog2` depends on `libsqlite3` here,
+[CVE-2026-8458](https://curl.se/docs/CVE-2026-8458.html). CVE-2026-119373
+and CVE-2026-119374 require crafted SQLite FTS5 data. CVE-2026-119379
+requires applying a SQLite session changeset. Only `liblastlog2` depends on `libsqlite3` here,
 `libcurl` and `libgomp` do not link it, and llama.cpp has no SQLite code at the
 reviewed revision. The remaining rows
 require `infocmp` [CVE-2025-69720](https://ubuntu.com/security/CVE-2025-69720),

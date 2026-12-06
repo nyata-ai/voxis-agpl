@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1.7
 
-ARG GO_IMAGE=golang@sha256:23ce71337b726608afb1bc00986e630a05034a87a87ea1fc2cd1ae5cf33387eb
-ARG ALPINE_IMAGE=alpine@sha256:79ff19e9084a00eece421b2523fb93e22d730e2c0e525905de047e848e56d95f
+ARG GO_IMAGE=golang@sha256:ea47ee45f1284d60f9cc09cb2c3bb4f508c256b640bd8bb30342ff13d1adcb52
+ARG ALPINE_IMAGE=alpine@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf
 ARG CADDY_VERSION=2.11.7
 ARG CADDY_REVISION=72dd0fb067f6d7826c7f79907670ba4a713bfe37
 ARG CADDY_CUSTOM_VERSION=v2.11.7-voxis.1+72dd0fb0
@@ -39,7 +39,8 @@ LABEL org.opencontainers.image.title="Voxis-OSS Caddy runtime" \
       org.voxis.runtime.caddy.source-sha256="${CADDY_SOURCE_SHA256}" \
       org.voxis.runtime.caddy.module-floors="github.com/go-jose/go-jose/v4=v4.1.7,golang.org/x/crypto=v0.58.0,golang.org/x/net=v0.62.0,golang.org/x/text=v0.43.0,google.golang.org/grpc=v1.83.2"
 
-RUN apk add --no-cache ca-certificates 'libcrypto3>=3.5.8-r0' 'libssl3>=3.5.8-r0' \
+RUN apk add --no-cache ca-certificates 'busybox>=1.37.0-r32' 'busybox-binsh>=1.37.0-r32' 'ssl_client>=1.37.0-r32' \
+    'libcrypto3>=3.5.8-r0' 'libssl3>=3.5.8-r0' \
     && install -d --mode=0755 /etc/caddy /usr/share/licenses/caddy /usr/share/doc/caddy /usr/share/src/caddy \
     && install -d -o 10001 -g 10001 -m 0700 /config /data
 COPY --from=build /out/caddy /usr/bin/caddy

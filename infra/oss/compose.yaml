@@ -25,7 +25,7 @@ x-openbao-runtime: &openbao-runtime
     context: ../../editions/oss/runtime/openbao
     args:
       OPENBAO_IMAGE: ${OPENBAO_IMAGE:?set OPENBAO_IMAGE to a locked digest}
-  image: ${VOXIS_OSS_OPENBAO_IMAGE:-voxis-oss-openbao:2.6.5-security}
+  image: ${VOXIS_OSS_OPENBAO_IMAGE:-voxis-oss-openbao:2.6.6-security}
 
 x-clamav-runtime: &clamav-runtime
   build:
