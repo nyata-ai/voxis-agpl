@@ -13,7 +13,7 @@ For a security problem, do not open a pull request or issue. Follow [SECURITY.md
 - Test on the supported Linux container setup when your change affects containers, media tools, sign-in, storage, backups, or recovery. A Windows-only or macOS-only check is not enough for those areas.
 - Update the documentation when a workflow or data boundary changes. User-visible changes need the in-app guide updated in all four guide languages (English, Indonesian, German, and Simplified Chinese).
 
-This edition deliberately leaves out URL transcription, privileged recording, billing, payments, credit purchasing, Gemini controls, self-service sign-up, social login, Turnstile, and contact-email workflows. Pull requests that add them will not be accepted.
+This edition deliberately leaves out URL transcription, privileged recording, billing, payments, credit purchasing, self-service sign-up, social login, Turnstile, and contact-email workflows. Pull requests that add them will not be accepted.
 
 ## Contribution license
 

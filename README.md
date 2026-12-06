@@ -47,6 +47,6 @@ Third-party components retain their own licenses. Speechmatics access and charge
 
 ## Contribute or get in touch
 
-Read the [contribution guide](CONTRIBUTING.md) before sending a change. Report suspected vulnerabilities privately using the [security policy](SECURITY.md). For licensing questions, contact [oss@nyata.ai](mailto:oss@nyata.ai).
+Read the [contribution guide](CONTRIBUTING.md) before sending a change. Report suspected vulnerabilities privately using the [security policy](SECURITY.md). For licensing questions, contact [pranata@nyata.ai](mailto:pranata@nyata.ai).
 
 For more detail, see the [capability limits](docs/capability-limits.md), [model validation](docs/model-validation.md), and [roadmap](docs/roadmap.md).
