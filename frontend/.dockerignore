@@ -1,6 +1,5 @@
-# Local build and test artifacts are never Docker build inputs. The web image
-# runs its own npm ci and build; a host node_modules, dist, or .env file copied
-# by `COPY . .` would replace or change them.
+# Exclude local files when this directory is used as a Docker build context.
+# The release web image builds from the public Git source archive.
 node_modules/
 dist/
 coverage/

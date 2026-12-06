@@ -1,6 +1,8 @@
-## {#welcome} Willkommen bei Voxis Source-Available
+## {#welcome} Willkommen bei Voxis
 
-Voxis Source-Available macht aus Audio durchsuchbare Transkripte und KI-Zusammenfassungen. Sie können Ihre Ergebnisse auch exportieren und andere Werkzeuge über die API oder MCP anbinden.
+Voxis macht aus Audio durchsuchbare Transkripte und KI-Zusammenfassungen. Sie können Ihre Ergebnisse auch exportieren und andere Werkzeuge über die API oder MCP anbinden.
+
+Voxis steht unter der AGPL-3.0-only. Über **Quellcode herunterladen** auf der Startseite erhalten Sie den Quellcode dieser Installation. Die Lizenz finden Sie unter **Bedingungen und Lizenz**.
 
 Ihre Organisation betreibt Voxis auf einem eigenen Server. Für ein Transkript sendet der Server Ihr Audio an Speechmatics, einen Cloud-Transkriptionsdienst, und nutzt dabei das Speechmatics-Konto Ihrer Organisation. Das Audio wird unter einem neutralen Dateinamen gesendet, nicht unter Ihrem ursprünglichen Dateinamen. Danach bittet Voxis Speechmatics, den Auftrag zu löschen.
 
@@ -15,7 +17,7 @@ Ihre Installation verwendet den gebündelten Keycloak-Realm `voxis-oss` und den 
 - Bitten Sie Ihren Administrator, Ihr Konto anzulegen und ihm Zugriff auf Voxis zu geben.
 - Wenn Sie sich anmelden können, aber eine Meldung sehen, dass Sie sich an Ihren Administrator wenden sollen, hat Ihr Konto noch keinen Zugriff. Ihr Administrator kann das in Keycloak ändern.
 - Ändern Sie Passwort und Mehrfaktor-Authentifizierung in der Keycloak-Kontokonsole.
-- Voxis Source-Available bietet keine Selbstregistrierung, kein Social Login, keine E-Mail-Verifizierung und keine Kontolöschung. Wenden Sie sich an Ihren Administrator.
+- Voxis bietet keine Selbstregistrierung, kein Social Login, keine E-Mail-Verifizierung und keine Kontolöschung. Wenden Sie sich an Ihren Administrator.
 
 ## {#upload} Audio hochladen
 
@@ -45,7 +47,7 @@ Bis zum Upload bleiben Teile Ihrer Aufnahme in diesem Browser gespeichert. Sie s
 
 Wenn Ihr Administrator eine Aufbewahrungsfrist für Aufnahmen festgelegt hat, wird das Audio von Browser-Aufnahmen nach Ablauf dieser Frist endgültig gelöscht. Transkript und Zusammenfassungen bleiben erhalten.
 
-Standardaufnahmen werden unterstützt. Privilegierte Aufnahmen sind nicht Teil von Voxis Source-Available.
+Standardaufnahmen werden unterstützt. Privilegierte Aufnahmen sind nicht Teil von Voxis.
 
 Wenn eine Transkription fehlschlägt, zeigt ihre Aktivitätskarte eine sichere Fehlerkategorie. Öffnen Sie den Eintrag, prüfen Sie bei Bedarf die Anbieter-Einstellung und versuchen Sie es erneut.
 

@@ -173,11 +173,11 @@ type dependencies struct {
 
 func initDependencies(cfg *config.OSSConfig, logger *slog.Logger) (*dependencies, error) {
 	if strings.TrimSpace(cfg.Database.URL) == "" {
-		return nil, errors.New("DATABASE_URL is required by Voxis Source-Available")
+		return nil, errors.New("DATABASE_URL is required by Voxis")
 	}
 	localDir := strings.TrimSpace(os.Getenv("LOCAL_STORAGE_DIR"))
 	if localDir == "" {
-		return nil, errors.New("LOCAL_STORAGE_DIR is required by Voxis Source-Available")
+		return nil, errors.New("LOCAL_STORAGE_DIR is required by Voxis")
 	}
 	poolCfg := postgres.DefaultPoolConfig(cfg.Database.URL)
 	maxConns, maxConnsErr := boundedPoolConnectionCount(cfg.Database.MaxOpenConns, 1, 100)
@@ -348,7 +348,7 @@ func setupRouter(cfg *config.OSSConfig, deps *dependencies, logger *slog.Logger)
 	stitcher := ffmpeg.New(logger, ffmpeg.WithTimeout(time.Duration(cfg.Recording.StitchFFmpegTimeoutMin)*time.Minute),
 		ffmpeg.WithSandboxRequired(cfg.Media.SandboxRequired), ffmpeg.WithMaxOutputDuration(ffmpegOutputCap(cfg)))
 	if !prober.Available() || !stitcher.Available() {
-		return nil, errors.New("ffprobe and ffmpeg are required by Voxis Source-Available")
+		return nil, errors.New("ffprobe and ffmpeg are required by Voxis")
 	}
 	preprocessor, enhancedPreprocessor, err := newOSSPreprocessors(cfg, logger)
 	if err != nil {
@@ -447,7 +447,7 @@ func newOSSPreprocessors(cfg *config.OSSConfig, logger *slog.Logger) (defaultPre
 		ffmpeg.WithPreprocessorMaxOutputDuration(ffmpegOutputCap(cfg)),
 		ffmpeg.WithOutputSampleRate(ossPreprocessorSampleRate(enhanced != nil)))
 	if !preprocessor.Available() {
-		return nil, nil, errors.New("ffmpeg preprocessor is required by Voxis Source-Available")
+		return nil, nil, errors.New("ffmpeg preprocessor is required by Voxis")
 	}
 	return preprocessor, enhanced, nil
 }

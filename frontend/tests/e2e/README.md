@@ -1,4 +1,4 @@
-# Voxis Source-Available browser tests
+# Voxis browser tests
 
 Run these tests against a completed local or staged OSS installation. The test account must already belong to a disposable organization and have the administrator role. The suite creates a browser session only; it does not create accounts or use a shared login.
 

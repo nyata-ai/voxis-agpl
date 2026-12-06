@@ -1,6 +1,6 @@
 # Data handling and trust boundaries
 
-This document explains what Voxis Source-Available stores, where data goes, how deletion works, and which limits remain. It is written for operators, data-protection officers, and auditors. It describes the software's behaviour; each operator is still responsible for how an installation is run.
+This document explains what Voxis stores, where data goes, how deletion works, and which limits remain. It is written for operators, data-protection officers, and auditors. It describes the software's behaviour; each operator is still responsible for how an installation is run.
 
 ## What is stored
 
@@ -13,11 +13,15 @@ This document explains what Voxis Source-Available stores, where data goes, how 
 | Scratch files | While a file is checked, scanned, converted, or sent to Speechmatics, a plaintext copy can exist briefly in protected scratch storage on the server. Scratch storage is not part of the encrypted-storage or backup design. |
 | Logs | Record IDs, status values, and error categories. They do not record filenames, titles, descriptions, or transcript text. Raw error bodies from HTTP requests and providers are left out. Treat logs as sensitive all the same. |
 
+## Source downloads
+
+Each installation offers the corresponding Voxis source at `/source.tar.gz`. This is a public download. Include only software and build materials. Keep media, databases, backups, private configuration, and credentials outside the archive.
+
 ## Where data goes
 
 **Speechmatics (cloud transcription).** The server sends the audio to Speechmatics using the operator's own Speechmatics account. It sends a generic filename, not the original one, and tries to strip embedded media metadata first. If stripping fails, it sends the original file, so embedded metadata can reach Speechmatics. Speechmatics returns the transcript. After a job finishes, Voxis asks Speechmatics to delete it. A periodic cleaner retries any deletion that failed.
 
-The default endpoint is Speechmatics' EU region, `https://eu1.asr.api.speechmatics.com` (`SPEECHMATICS_API_URL` in `infra/oss/.env.example`). Operators can choose another Speechmatics region. The operator is responsible for the Speechmatics account, its charges, its terms, and any data-processing agreement. Speechmatics also offers on-premises deployments by separate arrangement; Voxis Source-Available has not been verified with one.
+The default endpoint is Speechmatics' EU region, `https://eu1.asr.api.speechmatics.com` (`SPEECHMATICS_API_URL` in `infra/oss/.env.example`). Operators can choose another Speechmatics region. The operator is responsible for the Speechmatics account, its charges, its terms, and any data-processing agreement. Speechmatics also offers on-premises deployments by separate arrangement; Voxis has not been verified with one.
 
 **Local Gemma model (summaries and questions).** Summaries, key points, action items, and answers to questions are produced by the Gemma model that the operator runs, normally on the same host. Transcript text is sent only to that endpoint. The endpoint must stay on a private network. The application warns if it is configured with a public address. High-stakes summary profiles are off by default.
 

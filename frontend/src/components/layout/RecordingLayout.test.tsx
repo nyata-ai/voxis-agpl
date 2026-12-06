@@ -27,7 +27,7 @@ describe('RecordingLayout', () => {
       </MemoryRouter>
     )
 
-    expect(screen.getByText('Voxis Source-Available')).toBeInTheDocument()
+    expect(screen.getByText('Voxis')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Cancel' })).toBeInTheDocument()
     expect(screen.getByText('Recording child')).toBeInTheDocument()
   })

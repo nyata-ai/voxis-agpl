@@ -1,20 +1,9 @@
 # Built-in vocabulary packs
 
-## Purpose
-
-Each JSON file in `packs/` is a curated list of domain terms that the user can
-attach to a transcription at submission time. The worker resolves the selected
-pack ids into terms and sends them to the transcription provider as
-`custom_vocabulary_config`, biasing the decoder towards spellings it would
-otherwise get wrong (Indonesian legal vocabulary, distressed-debt jargon,
-acronyms).
-
-Pack ids — never the terms — are what get persisted on the transcription row.
-The terms themselves are public, built-in content, so nothing
-client-confidential is stored in plaintext or sent beyond the audio's existing
-zero-retention path. Ad-hoc free-text terms are deliberately **not** supported:
-those would be client data and would need envelope encryption before a worker
-could read them back.
+The self-hosted Voxis edition uses the Speechmatics Melia model. The app
+rejects `CUSTOM_VOCABULARY_ENABLED=true`. Users cannot attach vocabulary packs
+to new transcriptions in this edition. The shared transcription code still
+contains these two term lists.
 
 ## Packs
 
@@ -23,7 +12,7 @@ could read them back.
 | `sea-restructuring` | Indonesian insolvency (PKPU, homologasi, kurator), Indonesian criminal procedure (BAP, tersangka, penyidik), Indonesian institutions (OJK, LPS, KPK, PPATK), Singapore (IRDA, judicial management) and Malaysia (CDRC, PN17, restraining order) |
 | `distressed-core` | Cross-regional distressed debt and leveraged finance (PIK, DIP, LME, uptier, fulcrum security) |
 
-## Authoring rules
+## Pack format
 
 - **Shape.** `{ "id", "description", "terms": [ { "value", "pronunciations"?, "intensity"?, "language"?, "gloss"? } ] }`.
   The `id` must match the filename stem. `gloss` is documentation for
@@ -50,13 +39,12 @@ Enforced in `vocab.go`, not by the provider (which documents no hard limit):
 6 packs per request, 500 merged terms per request, 1000 terms per pack.
 
 A malformed pack or term is dropped rather than fatal; `LoadIssues()` reports
-what was rejected and `TestPacks_LoadCleanly` fails the build if anything is.
+what was rejected.
 
 ## Sources and review cadence
 
 Authored 2026-08-30 from the regional restructuring/insolvency terminology
-research that accompanied `docs/plans/2026-08-30-meeting-profiles-vocabulary-bap-plan.md`
-(Phase C). Sources: Indonesian Law 37/2004 (PKPU/bankruptcy) and KUHAP
+research. Sources: Indonesian Law 37/2004 (PKPU/bankruptcy) and KUHAP
 (UU 8/1981, as replaced by UU 20/2025) terminology, Singapore IRDA 2018,
 Bursa Malaysia PN17 and BNM CDRC materials, and standard distressed-debt
 market usage.

@@ -1,6 +1,8 @@
-## {#welcome} Welcome to Voxis Source-Available
+## {#welcome} Welcome to Voxis
 
-Voxis Source-Available turns audio into searchable transcripts and AI summaries. You can also export your work and connect other tools through the API or MCP.
+Voxis turns audio into searchable transcripts and AI summaries. You can also export your work and connect other tools through the API or MCP.
+
+Voxis is published under AGPL-3.0-only. Choose **Download source code** on the home page to get the source for this installation. Open **Terms and licensing** to read the license.
 
 Your organization runs Voxis on its own server. To make a transcript, the server sends your audio to Speechmatics, a cloud transcription service, using your organization's Speechmatics account. It sends the audio under a generic filename, not your original filename. Voxis then asks Speechmatics to delete its copy of the job.
 
@@ -15,7 +17,7 @@ Your installation uses the bundled Keycloak realm `voxis-oss` and the `voxis-oss
 - Ask your administrator to create your account and give it access to Voxis.
 - If you can sign in but see a message asking you to contact your administrator, your account does not have access yet. Your administrator can fix this in Keycloak.
 - Change your password and multi-factor authentication in the Keycloak account console.
-- There is no self-service sign-up, social login, email verification, or account deletion in Voxis Source-Available. Ask your administrator.
+- There is no self-service sign-up, social login, email verification, or account deletion in Voxis. Ask your administrator.
 
 ## {#upload} Upload audio
 
@@ -45,7 +47,7 @@ Until they are uploaded, pieces of your recording are kept in this browser. They
 
 If your administrator has set recording retention, the audio of browser recordings is deleted permanently after that period. The transcript and summaries stay.
 
-Standard recording is supported. Privileged recording is not part of Voxis Source-Available.
+Standard recording is supported. Privileged recording is not part of Voxis.
 
 If a transcription fails, its activity card shows a safe failure category. Open the item, check the provider setting when appropriate, and retry.
 

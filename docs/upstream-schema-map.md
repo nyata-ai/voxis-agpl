@@ -1,6 +1,6 @@
 # Upstream schema map
 
-Voxis Source-Available creates a new database with
+Voxis creates a new database with
 `backend/db/migrations/000001_initial.up.sql`. It does not apply, renumber, or
 convert the migration history of Nyata's commercial Voxis source. Existing
 commercial databases are not supported as inputs.

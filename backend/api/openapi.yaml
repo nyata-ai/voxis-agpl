@@ -1,8 +1,12 @@
 openapi: "3.1.0"
 info:
-  title: Voxis Source-Available API
+  title: Voxis API
   version: "1.0.0"
+  license:
+    name: GNU Affero General Public License v3.0 only
+    identifier: AGPL-3.0-only
   description: >-
+    Download the source for this installation at /source.tar.gz and its license at /COPYING on the same origin.
     Route-level contract for secure local transcription, recording, summaries, exports, API keys, and MCP.
     Request and response schemas are expanded as each retained workflow is documented.
     Every bearer-authenticated operation under /api/v1 and /mcp can also return
@@ -14,7 +18,7 @@ servers:
     variables:
       baseUrl:
         default: "http://localhost:8080"
-        description: Public Voxis Source-Available API origin selected by the operator.
+        description: Public Voxis API origin selected by the operator.
 security:
   - BearerAuth: []
 paths:

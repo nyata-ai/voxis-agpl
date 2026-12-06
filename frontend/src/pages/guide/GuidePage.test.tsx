@@ -9,7 +9,7 @@ function screenshotNames(language: string) {
   )
 }
 
-describe('Voxis Source-Available guide content', () => {
+describe('Voxis guide content', () => {
   it('keeps the four guides structurally aligned', () => {
     const english = getGuideChapters('en').map((chapter) => chapter.slug)
     expect(english).toEqual(['welcome', 'sign-in', 'upload', 'record', 'summaries', 'admin'])
@@ -17,7 +17,7 @@ describe('Voxis Source-Available guide content', () => {
       expect(getGuideChapters(language).map((chapter) => chapter.slug)).toEqual(english)
   })
 
-  it('uses the same captured Voxis Source-Available screens in every guide', () => {
+  it('uses the same captured Voxis screens in every guide', () => {
     for (const language of ['en', 'id', 'de', 'zh-CN'])
       expect(screenshotNames(language)).toEqual(expectedScreenshots)
   })

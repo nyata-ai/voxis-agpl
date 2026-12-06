@@ -291,8 +291,8 @@ services:
     <<: *long-running
     profiles: ["app"]
     build:
-      context: ../../backend
-      dockerfile: ../editions/oss/runtime/api/Dockerfile
+      context: ./.source-build
+      dockerfile: ../../../editions/oss/runtime/api/Dockerfile
     image: ${VOXIS_OSS_API_IMAGE:-voxis-oss-api:local}
     environment:
       DATABASE_URL: postgresql://${POSTGRES_APP_USER}:${POSTGRES_APP_PASSWORD}@postgres:5432/${POSTGRES_DB:-voxis}?sslmode=disable
@@ -388,8 +388,8 @@ services:
     <<: *long-running
     profiles: ["app"]
     build:
-      context: ../../frontend
-      dockerfile: ../editions/oss/runtime/web/Dockerfile
+      context: ./.source-build
+      dockerfile: ../../../editions/oss/runtime/web/Dockerfile
       additional_contexts:
         caddy-runtime: service:proxy
       args:

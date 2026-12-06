@@ -1,12 +1,20 @@
-# Voxis Source-Available local runtime
+# Voxis local runtime
 
 This Compose template runs the whole stack on one operator-owned host:
 PostgreSQL, Keycloak, OpenBao Raft storage, ClamAV, local encrypted media, and a
 local Gemma runtime. The `app` profile adds the API and web images plus Caddy,
 which owns ports 80 and 443 and obtains TLS certificates.
 
-Compose builds the API and web images from the reviewed edition sources. Record
-their resulting digests in the release manifest before deployment.
+The API and web images build from the same source archive. The web app serves
+that archive at `/source.tar.gz` and the license at `/COPYING`. The preparation
+command below packages your committed public checkout. Review any fork changes
+before committing them. Keep credentials, recordings, and local deployment
+configuration outside Git. Rerun the command after changing revisions, then
+rebuild and deploy the API and web images together.
+
+To rebuild from a downloaded source archive, extract it into an empty directory.
+In the extracted tree, put the original archive at
+`infra/oss/.source-build/source.tar.gz` and skip the preparation command.
 
 Each PostgreSQL container initializes a bootstrap superuser and a separate
 application database owner. The API and Keycloak receive only the application
@@ -24,7 +32,7 @@ if the backup comes from an earlier candidate.
 
 ## Host prerequisites
 
-Use a Linux host with Docker Engine, the Docker Compose plugin, Bash, `jq`,
+Use a Linux host with Docker Engine, the Docker Compose plugin, Git, Bash, `jq`,
 OpenSSL, `age`, and AppArmor tooling including `apparmor_parser`. A normal
 operator also needs Docker access and `sudo`; a root-operated host runs the
 same commands directly. The API media sandbox has been tested on Debian 12
@@ -86,6 +94,7 @@ credential, and `BACKUP_AGE_RECIPIENT` (the public key of an age identity kept
 off this host). Then run, in order:
 
 ```bash
+bash scripts/prepare-source.sh
 bash scripts/bootstrap.sh
 docker compose --env-file .env -f compose.yaml --profile app build
 docker compose --env-file .env -f compose.yaml up -d --no-build --wait --wait-timeout 240 keycloak openbao

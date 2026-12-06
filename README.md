@@ -1,142 +1,52 @@
-# Voxis Source-Available
+# Voxis
 
-Voxis Source-Available is a self-hosted web app for turning audio into searchable transcripts and AI summaries. You run it on your own Linux server. Speechmatics, a cloud service, does the transcription. A Gemma model running on your own hardware writes the summaries.
+Voxis turns audio into searchable transcripts and summaries. You can upload a file or record in your browser. You run the app on your own Linux server. Speechmatics transcribes the audio using your account, and a local Gemma model writes the summaries.
 
-It is **source-available, not open source**. You can read, run, and change the code, but the [license](LICENSE) limits who may use it for free and for what. It is not an Open Source Initiative (OSI) approved license.
+PT Karya Nyata Teknologi, Indonesia publishes this self-hosted edition under the **GNU Affero General Public License, version 3 only (AGPL-3.0-only)**. Anyone can use it commercially, host it for clients, or change and redistribute it under the license. [License](LICENSE)
 
-It is made by PT. Karya Nyata Teknologi (Nyata.AI). Nyata also runs Voxis as a hosted service. This edition is for people who want to run it themselves.
+![The Voxis reader with an audio player, export options, and speaker-labelled text](docs/images/reader.jpg)
 
-**Free for schools, universities, nonprofits, and religious organizations**, and for personal use. Businesses can inspect and test the code before deciding on a commercial license. See [the license in brief](#license-in-brief).
+## What you can do
 
-![A transcript in the Voxis reader: audio player, export options, and speaker-labelled text](docs/images/reader.jpg)
+- Upload audio or record in the browser. The recorder keeps unsent audio chunks in the browser so an interrupted recording can recover.
+- Search the library for file details or transcript text. In the reader, follow the conversation with speaker labels and change the speaker names.
+- Generate a summary, key points, action items, or a question-and-answer list on your server.
+- Download audio and export transcripts and summaries as PDF, DOCX, or JSON. Use DOCX or JSON for Chinese, Japanese, and Korean text because the PDF exporter has limited font support.
+- Connect another application through the REST API or the Model Context Protocol (MCP) server.
 
-## Why it is public
+![A Voxis briefing with a summary, key points, action items, and questions and answers](docs/images/briefing.jpg)
 
-Voxis handles sensitive recordings: client meetings and counselling sessions. People who hold recordings like these should not have to take a privacy policy on trust.
+## Install Voxis
 
-- **You can check our claims.** The code shows how audio, transcripts, and summaries are stored, encrypted, and deleted. Read it yourself, or ask someone you trust to review it.
-- **Your data is stored with you.** Recordings, transcripts, and summaries are stored on your own server, under your own access rules. For transcription, the audio is sent to Speechmatics under your own account, and Voxis asks Speechmatics to delete each job when it finishes. See [how your data moves](#how-your-data-moves).
-- **Transcription is a deliberate choice.** We use Speechmatics because it handles speakers who switch languages mid-sentence, and because it also offers an on-premises option (not yet tested with this edition).
-- **Changes are reviewed.** Updates reach this repository as reviewed changes.
+Start with a Linux x86_64 host, Docker Engine with the Compose plugin, a domain name for HTTPS, and a Speechmatics API key. The supported media sandbox uses AppArmor. The bundled model runs on CPU. The tested host had eight CPU threads and about 32 GiB of RAM. The model used 6.50 GiB of storage. Allow additional space for Docker images, recordings, temporary files, and backups. [Installation guide](infra/oss/README.md) and [Test results](docs/acceptance-evidence.md)
 
-Read the announcement: [A promise you can audit](https://nyata.ai/blog/voxis-source-available).
-
-## Who it is for
-
-- Schools, universities, charities, community groups, and religious organizations that want to transcribe meetings, lessons, or talks on their own server.
-- Individuals using it for personal, noncommercial purposes.
-- Businesses and auditors who want to inspect or test the code before deciding on a commercial license.
-
-You will need someone comfortable running Docker on a Linux server. The [installation guide](infra/oss/README.md) walks through every step.
-
-## What it does
-
-- Upload audio files, or record in the browser with recovery if the page closes or the network drops.
-- Transcribe with speaker labels, then read, search, and edit transcripts.
-- Create summaries, key points, action items, and question-and-answer lists with a local AI model.
-- Export transcripts and summaries as PDF, DOCX, or JSON.
-- Use API keys and a Model Context Protocol (MCP) server to connect other tools.
-- Manage sign-in, multifactor authentication, and user access through a bundled Keycloak service.
-
-![A briefing generated by the local model: general summary, key points, action items, and questions and answers](docs/images/briefing.jpg)
-
-It does **not** include URL or YouTube transcription, privileged recording, billing or credit purchases, self-service sign-up, social login, or email workflows.
-
-## How your data moves
-
-- Audio you upload or record is checked for malware and stored encrypted on your server.
-- For transcription, the server sends the audio to Speechmatics under your own Speechmatics account. It uses a generic filename, not the original one.
-- The default Speechmatics endpoint is in the EU (`eu1.asr.api.speechmatics.com`). You can choose another Speechmatics region.
-- Speechmatics returns the transcript. Voxis then asks Speechmatics to delete the job, and retries later if that fails.
-- Transcripts are stored encrypted on your server.
-- Summaries are written by the Gemma model on your own hardware. The transcript text goes only to that local model.
-- Logs record IDs, status, and error categories. They do not record filenames, titles, or transcript text.
-- Deleting a recording removes its audio, transcripts, summaries, and file details from the server. Copies in existing backups remain until those backups are deleted.
-
-The [data-handling guide](docs/data-handling.md) covers each step in detail.
-
-## Trying it: what it takes
-
-- **Time:** plan an afternoon for the first installation. Most of it goes to building the container images and downloading the 6.5 GB model.
-- **A server:** a Linux machine with Docker and about 32 GB of RAM. A spare desktop or a cloud virtual machine is fine for a trial. No GPU is needed.
-- **A Speechmatics account:** at the time of writing (October 2026), [Speechmatics](https://www.speechmatics.com/pricing) gives new accounts free starting credit without a credit card. That is enough to transcribe many hours of audio in a trial. Check their pricing page for the current offer.
-- **Someone comfortable with Docker** on a Linux server. The [installation guide](infra/oss/README.md) walks through every step.
-
-Summaries run on the server's CPU, so a long recording can take several minutes to summarize.
-
-## What you need
-
-- A Linux x86_64 server with Docker Engine and the Docker Compose plugin. The media sandbox is tested on Debian 12. Docker Desktop is not supported for production use.
-- A Speechmatics account and API key. You pay Speechmatics directly and accept its terms.
-- Enough hardware for the Gemma 4 12B model. Our tested setup used 8 CPU threads and about 32 GB of RAM, with about 7 GB of disk for the model. The bundled setup runs the model on CPU, so a summary of a long transcript can take many minutes.
-- Disk space for audio, scratch files, Docker images, and backups. The installation guide lists the minimums.
-- A domain name and HTTPS certificate, so browsers can sign in securely.
-
-## Install
-
-Follow the [installation guide](infra/oss/README.md). It covers setup, the first administrator, user access, key storage, backups, and restores. This release needs a fresh installation: upgrading from, or restoring a backup of, an earlier pre-release candidate is not supported.
-
-```bash
+```sh
 git clone https://github.com/nyata-ai/voxis-source-available.git
 cd voxis-source-available/infra/oss
 ```
 
-Users need the `voxis-user` role in Keycloak to use the app. Administrators also need `voxis-admin`. Someone without the role sees a message asking them to contact their administrator.
+Follow the [installation guide](infra/oss/README.md) to configure the hostname and credentials, build the images, and initialize the key store. The guide also covers backups, restores, and account setup. Administrators create accounts in the bundled Keycloak service. Users need the `voxis-user` role. Administrators need `voxis-admin` as well.
 
-## Security and privacy
+## Where your data goes
 
-What the installation does:
+Voxis stores recordings, transcripts, and summaries on your server, encrypted with per-organization keys managed by OpenBao. File names, titles, account details, and job records are ordinary database data. A host administrator with access to the running application and its keys can read the content.
 
-- Stored audio, transcripts, and summaries are encrypted with per-organization keys held in OpenBao.
-- The OpenBao root token is revoked after setup. The unseal key shares are meant to be held by named people, away from the server, and are not included in backups.
-- The Keycloak admin console is not exposed to the internet. Administrators reach it over an SSH tunnel.
-- Backups are encrypted with `age`.
-- Containers are split into networks. The databases, key store, and AI model have no internet access.
-- Uploaded media is parsed inside a sandbox. Operators can turn this off, but we do not recommend it.
-- The web app sends security headers, including a Content Security Policy.
-- API keys stop working within about a minute after a user is disabled in Keycloak or loses the `voxis-user` role.
+When you request transcription, Voxis sends audio to Speechmatics using a generic filename. The default endpoint is in the EU. After transcription Voxis asks Speechmatics to delete the job and retries if deletion fails. You manage the Speechmatics account, region, and charges. For summaries, Voxis sends transcript text to your configured Gemma endpoint.
 
-Honest limits:
+Deleting a recording removes its audio, transcripts, summaries, and file details from the live installation. Earlier backups retain their copies until they expire or you delete them. For encryption limits, temporary plaintext files, and backup handling, see [Data handling](docs/data-handling.md).
 
-- **Speechmatics is a cloud service.** It receives your audio. Check that this is acceptable for your recordings.
-- **Server administrators are trusted.** Anyone with administrator access to the server can reach the running app and its keys, and therefore the data.
-- **Some data is not encrypted.** Filenames, titles, descriptions, account details, and job records are stored as ordinary database data.
-- **Encrypted fields are not tied to their records.** Someone who can write to the database could swap encrypted values between records within the same organization.
-- **Backups are encrypted but not signed.** Keep them off the server, ideally on write-once storage.
-- **Release images are not signed.** Build from source or check image digests yourself.
-- **Browser recording backup is light protection.** Unsent recording pieces are encrypted in the browser, but the key is stored in the same browser. They are cleared at sign-out.
+## License and source
 
-See [data handling](docs/data-handling.md), [capability limits](docs/capability-limits.md), and [model validation](docs/model-validation.md).
+Copyright © 2026 PT Karya Nyata Teknologi, Indonesia. Contributors retain copyright in their contributions.
 
-## License in brief
+Voxis is free software. You can run, modify, host, and redistribute it under the [GNU Affero General Public License, version 3 only](LICENSE) (`AGPL-3.0-only`). Voxis comes without warranty to the extent permitted by law. If you distribute copies, preserve the required notices and provide the license. Mark and date your changes when you distribute a modified version. If you distribute binaries, including the compiled web app, provide the corresponding source as required by section 6. If you modify Voxis and let people use that version over a network, section 13 requires you to offer those users its corresponding source at no charge.
 
-The [Voxis Source-Available License 1.0](LICENSE) is the binding text. In short:
+The self-hosted app links to its source at `/source.tar.gz` and the full license at `/COPYING`. If you run a modified build, include your changes and the scripts needed to build and install that version. Your recordings, transcripts, credentials, and private configuration belong outside the source archive.
 
-- **Free for personal, noncommercial use** by individuals.
-- **Free for the own operations of educational institutions** of any kind: public or private, nonprofit or for-profit, including government-run schools and universities.
-- **Free for the own operations of nonprofit organizations and religious institutions** that are not part of government. This includes informal community and charitable groups that do not distribute profits.
-- **Contractors and volunteers** may install and run it for one of these users, only for that user's own operations. They may charge for their work, but may not resell the software or host it for several customers as a commercial service.
-- **Anyone may evaluate it**: inspect, build, test, and modify it to check security or decide on a purchase.
-- **A commercial license is needed** for business operations, client work, resale, commercial hosting, and government use outside education.
+Third-party components retain their own licenses. Speechmatics access and charges are separate. The software license grants no trademark rights in the Voxis or Nyata names or logos. The historical [v1.0.0 release](https://github.com/nyata-ai/voxis-source-available/blob/v1.0.0/LICENSE) shipped under the Voxis Source-Available License 1.0. [Third-party notices](THIRD_PARTY_NOTICES.md)
 
-If you share copies, keep the license and notices, mark your changes, and do not charge for the software. Third-party services, models, container images, and dependencies keep their own terms; see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+## Contribute or get in touch
 
-## Contact
+Read the [contribution guide](CONTRIBUTING.md) before sending a change. Report suspected vulnerabilities privately using the [security policy](SECURITY.md). For licensing questions, contact [oss@nyata.ai](mailto:oss@nyata.ai).
 
-- Licensing and commercial questions: [oss@nyata.ai](mailto:oss@nyata.ai)
-- Security vulnerabilities: [security@nyata.ai](mailto:security@nyata.ai). Please read [SECURITY.md](SECURITY.md) first.
-
-## Contributing
-
-Contributions are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull request. It explains the contribution license you grant and the rule that test data must be synthetic.
-
-## Further reading
-
-- [Announcement: A promise you can audit](https://nyata.ai/blog/voxis-source-available)
-- [Installation guide](infra/oss/README.md)
-- [Data handling and trust boundaries](docs/data-handling.md)
-- [Capability limits](docs/capability-limits.md)
-- [Model validation](docs/model-validation.md)
-- [Acceptance evidence](docs/acceptance-evidence.md)
-- [Roadmap](docs/roadmap.md)
-- [Third-party notices](THIRD_PARTY_NOTICES.md)
+For more detail, see the [capability limits](docs/capability-limits.md), [model validation](docs/model-validation.md), and [roadmap](docs/roadmap.md).

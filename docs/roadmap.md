@@ -1,10 +1,10 @@
 # Roadmap
 
-Voxis Source-Available is at an early stage. This page describes what the first release contains and the gaps we know about. It is not a promise of features or dates.
+This page describes the self-hosted edition and its known limits.
 
-## What the first release contains
+## What this edition contains
 
-A Linux Docker Compose installation with:
+Voxis runs on a Linux host with Docker Compose. The installation includes:
 
 - the web app and API;
 - PostgreSQL, a local Keycloak for sign-in, and OpenBao for encryption keys;
@@ -21,7 +21,7 @@ It leaves out URL transcription, privileged recording, billing, payments, credit
 
 These are areas where the software is limited today. We may address some of them; none has a date.
 
-- **Signed releases.** Release images are not signed yet.
+- **Release images.** Operators build the images locally from the published source and pinned inputs.
 - **Record binding for encrypted fields.** Encrypted values are not yet bound to the ID of the record they belong to.
 - **Signed backups.** Backups are encrypted but not signed.
 - **Storage quotas.** Not enforced in this edition.

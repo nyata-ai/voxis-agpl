@@ -14,6 +14,8 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Prepare the public source archive
+        run: bash infra/oss/scripts/prepare-source.sh
       - name: Bootstrap the disposable installation
         run: |
           cp editions/oss/.env.ci infra/oss/.env
@@ -89,6 +91,10 @@ jobs:
           grep -qi '^permissions-policy: .*microphone=(self)' <<<"$headers"
           ! grep -qi '^server:' <<<"$headers"
           test "$(curl --silent --output /dev/null --write-out '%{http_code}' http://127.0.0.1:18080/api/v1/media)" = 401
+      - name: Check the installed license and the exact source served to users
+        run: |
+          curl --fail --silent --show-error http://127.0.0.1:18080/COPYING | cmp - LICENSE
+          curl --fail --silent --show-error http://127.0.0.1:18080/source.tar.gz | cmp - infra/oss/.source-build/source.tar.gz
       - name: Verify anonymous Keycloak DCR through the same-origin proxy
         run: |
           KEYCLOAK_DCR_TEST_URL=http://localhost:18080/auth/realms/voxis-oss/clients-registrations/openid-connect \

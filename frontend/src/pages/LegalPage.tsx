@@ -7,22 +7,28 @@ export function LegalPage() {
   return (
     <main className="mx-auto min-h-screen max-w-3xl px-6 py-16">
       <Link to="/" className="text-sm underline">
-        Voxis Source-Available
+        Voxis
       </Link>
       {privacy ? <DataFlow t={t} /> : <Terms t={t} />}
     </main>
   )
 }
 
-type Translate = (key: string) => string
+type Translate = (key: string, options?: { publisher: string }) => string
 
 function Terms({ t }: { t: Translate }) {
   return (
     <article className="prose mt-8 max-w-none">
       <h1>{t('legal.termsTitle')}</h1>
-      <p>{t('legal.sourceAvailable')}</p>
-      <p>{t('legal.allowedUse')}</p>
-      <p>{t('legal.evaluation')}</p>
+      <p>{t('legal.licenseNotice', { publisher: 'PT Karya Nyata Teknologi, Indonesia' })}</p>
+      <p>{t('landing.licenseBody')}</p>
+      <p>{t('legal.distribution')}</p>
+      <p>{t('legal.network')}</p>
+      <p className="flex flex-wrap gap-4">
+        <a className="underline" href="/COPYING">{t('legal.license')}</a>
+        <a className="underline" href="/third-party-licenses.md">{t('legal.thirdParty')}</a>
+        <a className="underline" href="/source.tar.gz">{t('legal.source')}</a>
+      </p>
     </article>
   )
 }

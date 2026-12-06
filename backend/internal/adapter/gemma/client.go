@@ -1,4 +1,4 @@
-// Package gemma adapts the local Voxis Source-Available Gemma runtime to application ports.
+// Package gemma adapts the local Voxis Gemma runtime to application ports.
 package gemma
 
 import (
@@ -166,7 +166,7 @@ func validateRuntimeBounds(cfg config.GemmaConfig) error {
 // GenerateSummary implements port.SummaryProvider with structured output only.
 func (c *Client) GenerateSummary(ctx context.Context, req port.SummaryRequest) (*port.SummaryResult, error) {
 	if req.ForceLegacy {
-		return nil, fmt.Errorf("gemma: unstructured summary fallback is disabled in Voxis Source-Available: %w", domain.ErrGenerationUnsupported)
+		return nil, fmt.Errorf("gemma: unstructured summary fallback is disabled in Voxis: %w", domain.ErrGenerationUnsupported)
 	}
 	parts, promptRevision, err := c.summaryParts(ctx, req)
 	if err != nil {

@@ -2,9 +2,7 @@ import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 
-// The web Dockerfile runs `npm ci`, then `COPY . .`, then the build. Anything
-// local that reaches the context overrides that clean install or build input.
-describe('web image build context', () => {
+describe('frontend Docker ignore rules', () => {
   const entries = readFileSync(path.resolve(__dirname, '../.dockerignore'), 'utf8')
     .split('\n')
     .map((line) => line.trim())
@@ -14,7 +12,7 @@ describe('web image build context', () => {
     expect(entries).toContain(entry)
   })
 
-  it('keeps the files the Dockerfile copies before npm ci', () => {
+  it('keeps the files npm ci needs', () => {
     for (const needed of ['package.json', 'package-lock.json', '.npmrc']) {
       expect(entries).not.toContain(needed)
     }

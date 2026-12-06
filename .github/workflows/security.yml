@@ -204,12 +204,13 @@ jobs:
           tools="$RUNNER_TEMP/oss-tools"
           lock() { awk -F= -v key="$1" '$1 == key { print $2; exit }' infra/oss/.env.example; }
           image="voxis-oss-$IMAGE-security"
+          if [[ "$IMAGE" == api || "$IMAGE" == web ]]; then bash infra/oss/scripts/prepare-source.sh; fi
           case "$IMAGE" in
-            api) docker build --file editions/oss/runtime/api/Dockerfile --tag "$image" backend ;;
+            api) docker build --file editions/oss/runtime/api/Dockerfile --tag "$image" infra/oss/.source-build ;;
             caddy) docker build --tag "$image" editions/oss/runtime/caddy ;;
             web)
               docker build --tag voxis-oss-caddy-security editions/oss/runtime/caddy
-              docker build --file editions/oss/runtime/web/Dockerfile --build-arg CADDY_IMAGE=voxis-oss-caddy-security --tag "$image" frontend ;;
+              docker build --file editions/oss/runtime/web/Dockerfile --build-arg CADDY_IMAGE=voxis-oss-caddy-security --tag "$image" infra/oss/.source-build ;;
             postgres) docker build --build-arg "POSTGRES_IMAGE=$(lock POSTGRES_IMAGE)" --tag "$image" editions/oss/runtime/postgres ;;
             clamav) docker build --build-arg "CLAMAV_IMAGE=$(lock CLAMAV_IMAGE)" --tag "$image" editions/oss/runtime/clamav ;;
           esac

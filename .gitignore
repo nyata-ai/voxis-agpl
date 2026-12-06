@@ -13,6 +13,7 @@ backups/
 # Generated OpenBao recovery material and disposable CI state
 infra/oss/secrets/
 infra/oss/.oss-ci/
+infra/oss/.source-build/
 infra/oss/keycloak/realm-voxis-oss.json
 
 # Generated files

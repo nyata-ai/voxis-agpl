@@ -11,10 +11,9 @@ ARG BWRAP_SOURCE_ARCHIVE=https://github.com/containers/bubblewrap/archive/refs/t
 ARG BWRAP_SHA256=3f66d9e3f85396f6d7d7fbd2859f277e4fd3a9303341bfe2ff325251bda65fd4
 
 FROM ${GO_IMAGE} AS build
-WORKDIR /src
-COPY go.mod go.sum ./
+ADD source.tar.gz /snapshot/
+WORKDIR /snapshot/backend
 RUN go mod download && go mod verify
-COPY . .
 
 ARG VERSION=dev
 ARG COMMIT=unknown
@@ -24,6 +23,21 @@ RUN CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build \
     -ldflags="-s -w -X github.com/voxis/backend/internal/config.Version=${VERSION} -X github.com/voxis/backend/internal/config.Commit=${COMMIT} -X github.com/voxis/backend/internal/config.BuildTime=${BUILD_TIME}" \
     -o /out/voxis-api \
     ./cmd/server
+
+# Keep copyright and patent notices alongside the Go executable.
+RUN set -eu; \
+    mkdir -p /out/licenses/go; \
+    cp "$(go env GOROOT)/LICENSE" /out/licenses/go/LICENSE; \
+    CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go list -deps -f '{{if and .Module (not .Module.Main)}}{{.Module.Dir}}{{end}}' ./cmd/server > /tmp/module-dirs; \
+    sort -u /tmp/module-dirs > /tmp/unique-dirs; \
+    cache=$(go env GOMODCACHE); \
+    while IFS= read -r dir; do \
+      [ -n "$dir" ] || continue; \
+      dest="/out/licenses/${dir#"$cache"/}"; mkdir -p "$dest"; \
+      for notice in "$dir"/LICENSE* "$dir"/LICENCE* "$dir"/COPYING* "$dir"/NOTICE* "$dir"/PATENTS* "$dir"/AUTHORS*; do \
+        if [ -f "$notice" ]; then cp "$notice" "$dest/"; fi; \
+      done; \
+    done < /tmp/unique-dirs
 
 FROM ${FFMPEG_IMAGE} AS fftools
 
@@ -57,7 +71,8 @@ ARG BWRAP_VERSION
 ARG BWRAP_REVISION
 ARG BWRAP_SOURCE_ARCHIVE
 ARG BWRAP_SHA256
-LABEL org.opencontainers.image.title="Voxis-OSS API" \
+LABEL org.opencontainers.image.authors="PT Karya Nyata Teknologi, Indonesia" \
+      org.opencontainers.image.title="Voxis-OSS API" \
       org.opencontainers.image.description="Voxis-OSS API with isolated local media tooling" \
       org.voxis.runtime.bubblewrap.license="LGPL-2.1-or-later" \
       org.voxis.runtime.bubblewrap.release="${BWRAP_VERSION}" \
@@ -72,6 +87,9 @@ RUN apk add --no-cache 'libcrypto3>=3.5.8-r0' 'libssl3>=3.5.8-r0' ca-certificate
     && adduser --system --disabled-password --no-create-home --uid 10001 --ingroup voxis voxis \
     && install -d --owner=voxis --group=voxis --mode=0700 /var/lib/voxis /var/lib/voxis/scratch /tmp
 
+COPY --from=build /snapshot/LICENSE /usr/share/licenses/voxis/COPYING
+COPY --from=build /snapshot/THIRD_PARTY_NOTICES.md /usr/share/licenses/voxis/THIRD_PARTY_NOTICES.md
+COPY --from=build /out/licenses /usr/share/licenses/voxis/dependencies
 COPY --from=fftools /ffmpeg /usr/local/bin/ffmpeg
 COPY --from=fftools /ffprobe /usr/local/bin/ffprobe
 COPY --from=fftools /doc /usr/share/doc/voxis-oss/media-tools/doc

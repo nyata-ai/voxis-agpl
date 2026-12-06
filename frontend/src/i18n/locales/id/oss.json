@@ -50,7 +50,7 @@
     "page": "Halaman {{page}} dari {{pages}} hasil audio dan metadata."
   },
   "login": {
-    "title": "Masuk ke Voxis Source-Available",
+    "title": "Masuk ke Voxis",
     "body": "Masuk dengan akun Keycloak lokal yang diatur instalasi ini.",
     "button": "Masuk",
     "accountNote": "Administrator membuat dan mengelola akun dalam layanan Keycloak yang dibundel.",
@@ -58,7 +58,7 @@
     "back": "Kembali ke penyiapan"
   },
   "landing": {
-    "eyebrow": "Transkripsi dengan sumber tersedia",
+    "eyebrow": "Transkripsi sumber terbuka",
     "title": "Transkripsi audio yang dapat diperiksa dengan rangkuman AI lokal.",
     "summary": "Pemilik instalasi mengelola aplikasi, penyimpanan terenkripsi, layanan identitas, dan endpoint Gemma. Speechmatics memproses audio lewat API cloud dengan kredensial pemilik.",
     "signIn": "Masuk",
@@ -71,7 +71,7 @@
     "securityTitle": "Batas keamanan",
     "securityBody": "Konten audio, transkrip, dan rangkuman yang tersimpan dienkripsi. Metadata identitas dan operasional tetap berupa data basis data biasa. Administrator host lokal yang dapat mengakses proses dan kunci berada dalam batas kepercayaan.",
     "licenseTitle": "Penggunaan dan lisensi",
-    "licenseBody": "Gratis untuk penggunaan pribadi nonkomersial, serta untuk kegiatan operasional sendiri lembaga pendidikan (negeri atau swasta, termasuk sekolah dan universitas pemerintah), organisasi nirlaba, dan lembaga keagamaan. Kontraktor boleh menjalankannya untuk mereka, tetapi tidak boleh menjualnya kembali atau menyediakannya sebagai layanan hosting bagi banyak pelanggan. Siapa pun boleh mengevaluasinya. Penggunaan bisnis, pekerjaan untuk klien, hosting komersial, dan penggunaan pemerintah lainnya memerlukan lisensi komersial.",
+    "licenseBody": "Siapa pun boleh menjalankan, menyediakan layanan hosting, mengubah, dan membagikan Voxis, termasuk untuk usaha, sesuai dengan AGPL-3.0-only.",
     "pdfLimit": "Ekspor PDF memiliki batasan: teks Tionghoa, Jepang, dan Korea belum didukung dengan andal. Gunakan DOCX atau JSON untuk aksara tersebut.",
     "terms": "Ketentuan dan lisensi",
     "security": "Aliran data dan keamanan"
@@ -83,18 +83,21 @@
     "boundary": "Administrator host berada dalam batas kepercayaan"
   },
   "legal": {
-    "termsTitle": "Ketentuan dan lisensi Voxis Source-Available",
-    "sourceAvailable": "Voxis Source-Available adalah perangkat lunak yang kode sumbernya tersedia (source-available), tetapi bukan perangkat lunak open source. Lisensinya tidak disetujui oleh Open Source Initiative (OSI). Teks yang mengikat adalah berkas LICENSE di repositori kode sumber; halaman ini hanya ringkasan.",
-    "allowedUse": "Penggunaan gratis diizinkan untuk penggunaan pribadi nonkomersial oleh perorangan, serta untuk kegiatan operasional sendiri yang wajar oleh: lembaga pendidikan jenis apa pun (negeri atau swasta, nirlaba atau berorientasi laba, termasuk sekolah dan universitas yang dikelola pemerintah); organisasi nirlaba nonpemerintah, termasuk kelompok komunitas dan sosial informal yang tidak membagikan keuntungan; dan lembaga keagamaan. Kegiatan yang didanai uang sekolah, biaya, hibah, atau donasi juga termasuk. Kontraktor, penyedia jasa, atau relawan boleh memasang dan menjalankan Voxis untuk salah satu pengguna tersebut, hanya untuk kegiatan operasional pengguna itu sendiri. Mereka boleh menagih biaya jasa, tetapi tidak boleh menjual kembali perangkat lunaknya atau menyediakannya sebagai layanan hosting komersial bagi banyak pelanggan. Operasi bisnis, pekerjaan untuk klien, penjualan kembali, hosting komersial, dan operasi pemerintah lainnya memerlukan lisensi komersial. Hubungi oss@nyata.ai.",
-    "evaluation": "Siapa pun, baik perorangan, pekerja lepas, bisnis, instansi pemerintah, maupun auditor, boleh memeriksa, membangun, menguji, dan memodifikasi Voxis Source-Available untuk mengevaluasi keamanannya atau rencana pembelian. Izin ini tidak mencakup penggunaan produksi. Salinan yang dibagikan harus tetap menyertakan lisensi dan pemberitahuan, menandai perubahan, dan tidak boleh dijual. Ketentuan Speechmatics, perangkat keras, penyimpanan, listrik, hosting, dan model menjadi tanggung jawab operator.",
+    "termsTitle": "Ketentuan dan lisensi Voxis",
+    "licenseNotice": "{{publisher}} menerbitkan Voxis sebagai perangkat lunak sumber terbuka dengan GNU Affero General Public License versi 3 saja (AGPL-3.0-only). Voxis tersedia tanpa jaminan.",
+    "distribution": "Saat membagikan salinan Voxis, sertakan lisensi dan keterangan hak cipta. Jika Anda membagikan program yang sudah dikompilasi, sediakan kode sumber yang sesuai dengan ketentuan lisensi.",
+    "network": "Jika Anda mengubah Voxis dan pengguna mengakses versi itu melalui jaringan, tawarkan kode sumber lengkap versi tersebut secara gratis di tempat yang mudah mereka temukan. Perangkat lunak dan layanan pihak ketiga memiliki ketentuan masing-masing.",
+    "source": "Unduh kode sumber",
+    "license": "Baca lisensi lengkap",
+    "thirdParty": "Lisensi pihak ketiga",
     "dataTitle": "Aliran data dan batas keamanan",
-    "dataFlow": "Voxis Source-Available mengirim audio ke API cloud Speechmatics dengan kredensial pemilik instalasi, memakai nama berkas umum. Speechmatics mengembalikan transkrip, lalu Voxis meminta Speechmatics menghapus pekerjaan tersebut. Transkrip dikirim ke endpoint Gemma lokal untuk fitur AI. Aplikasi menyimpan media, transkrip, dan rangkuman dalam bentuk terenkripsi.",
+    "dataFlow": "Voxis mengirim audio ke API cloud Speechmatics dengan kredensial pemilik instalasi, memakai nama berkas umum. Speechmatics mengembalikan transkrip, lalu Voxis meminta Speechmatics menghapus pekerjaan tersebut. Transkrip dikirim ke endpoint Gemma lokal untuk fitur AI. Aplikasi menyimpan media, transkrip, dan rangkuman dalam bentuk terenkripsi.",
     "boundary": "Teks biasa dapat ada sementara saat media divalidasi, diproses, atau dikirim ke Speechmatics. Layanan kunci lokal mengekspor kunci ke aplikasi yang berjalan, yang menyimpan materi kunci dalam memori. Administrator host yang dapat mengakses proses berjalan dan kunci berada dalam batas kepercayaan.",
     "retention": "Menghapus rekaman berarti menghapus permanen audio, transkrip, rangkuman, dan rincian berkasnya dari server. Salinan dalam cadangan yang sudah ada tetap tersimpan sampai operator menghapus atau merotasi cadangan tersebut."
   },
   "admin": {
     "title": "Administrasi",
-    "description": "Kontrol operasional untuk instalasi Voxis Source-Available ini.",
+    "description": "Kontrol operasional untuk instalasi Voxis ini.",
     "system": "Sistem",
     "systemDescription": "Kesehatan host, penyimpanan, dan dependensi.",
     "refresh": "Muat ulang",

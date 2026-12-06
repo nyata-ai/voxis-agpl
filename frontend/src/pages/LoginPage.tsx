@@ -14,7 +14,7 @@ export function LoginPage() {
   return (
     <main className="flex min-h-screen items-center justify-center p-6">
       <section className="w-full max-w-md rounded-lg border bg-card p-8">
-        <p className="text-sm font-semibold uppercase tracking-[0.18em]">Voxis Source-Available</p>
+        <p className="text-sm font-semibold uppercase tracking-[0.18em]">Voxis</p>
         <h1 className="mt-4 text-2xl font-semibold">{t('login.title')}</h1>
         <p className="mt-2 text-muted-foreground">{t('login.body')}</p>
         {!supportsPkce && (

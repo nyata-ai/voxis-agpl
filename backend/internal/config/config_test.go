@@ -10,7 +10,7 @@ func TestLoadOSSRequiresSpeechmaticsOnly(t *testing.T) {
 	t.Setenv("TRANSCRIPTION_PROVIDER", "gladia")
 
 	_, err := LoadOSS()
-	if err == nil || err.Error() != "TRANSCRIPTION_PROVIDER must be speechmatics in Voxis Source-Available" {
+	if err == nil || err.Error() != "TRANSCRIPTION_PROVIDER must be speechmatics in Voxis" {
 		t.Fatalf("LoadOSS() error = %v, want Speechmatics-only error", err)
 	}
 }
@@ -20,7 +20,7 @@ func TestLoadOSSRejectsCustomVocabularyForMelia(t *testing.T) {
 	t.Setenv("CUSTOM_VOCABULARY_ENABLED", "true")
 
 	_, err := LoadOSS()
-	if err == nil || err.Error() != "CUSTOM_VOCABULARY_ENABLED is not supported by the Speechmatics Melia model in Voxis Source-Available" {
+	if err == nil || err.Error() != "CUSTOM_VOCABULARY_ENABLED is not supported by the Speechmatics Melia model in Voxis" {
 		t.Fatalf("LoadOSS() error = %v, want Melia vocabulary capability error", err)
 	}
 }
@@ -30,7 +30,7 @@ func TestLoadOSSRejectsExcludedProviderSettings(t *testing.T) {
 	t.Setenv("GLADIA_API_KEY", "not-a-secret")
 
 	_, err := LoadOSS()
-	if err == nil || err.Error() != "GLADIA_API_KEY is not supported by Voxis Source-Available" {
+	if err == nil || err.Error() != "GLADIA_API_KEY is not supported by Voxis" {
 		t.Fatalf("LoadOSS() error = %v, want excluded provider error", err)
 	}
 }
