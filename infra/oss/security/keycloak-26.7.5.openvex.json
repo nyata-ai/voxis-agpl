@@ -1,6 +1,6 @@
 {
   "@context": "https://openvex.dev/ns/v0.2.0",
-  "@id": "https://github.com/nyata-ai/voxis-source-available/blob/main/infra/oss/security/keycloak-26.7.5.openvex.json",
+  "@id": "https://github.com/nyata-ai/voxis-agpl/blob/main/infra/oss/security/keycloak-26.7.5.openvex.json",
   "author": "Voxis Source-Available maintainers",
   "timestamp": "2026-11-02T00:00:00Z",
   "version": 1,

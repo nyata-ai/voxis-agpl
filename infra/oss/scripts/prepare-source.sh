@@ -7,7 +7,7 @@ root=$(CDPATH= cd -- "$(dirname -- "$0")/../../.." && pwd)
 cd "$root"
 revision=$(git rev-parse --verify 'HEAD^{commit}')
 [[ "$(git rev-parse --show-prefix)" == "" ]] &&
-  git show "${revision}:UPSTREAM.json" | jq -e '.target_repository == "nyata-ai/voxis-source-available"' >/dev/null || {
+  git show "${revision}:UPSTREAM.json" | jq -e '.target_repository == "nyata-ai/voxis-agpl"' >/dev/null || {
   echo 'Run this in a clone of the public Voxis edition.' >&2
   exit 1
 }

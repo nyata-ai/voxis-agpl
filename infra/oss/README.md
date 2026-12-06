@@ -84,8 +84,8 @@ limits recordings to `MEDIA_MAX_DURATION`.
 Start in a clean source checkout:
 
 ```bash
-git clone https://github.com/nyata-ai/voxis-source-available.git
-cd voxis-source-available/infra/oss
+git clone https://github.com/nyata-ai/voxis-agpl.git
+cd voxis-agpl/infra/oss
 ```
 
 Copy `.env.example` to `.env`. Set the public hostname, URLs, CORS and MCP

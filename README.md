@@ -21,8 +21,8 @@ PT Karya Nyata Teknologi, Indonesia publishes this self-hosted edition under the
 Start with a Linux x86_64 host, Docker Engine with the Compose plugin, a domain name for HTTPS, and a Speechmatics API key. The supported media sandbox uses AppArmor. The bundled model runs on CPU. The tested host had eight CPU threads and about 32 GiB of RAM. The model used 6.50 GiB of storage. Allow additional space for Docker images, recordings, temporary files, and backups. [Installation guide](infra/oss/README.md) and [Test results](docs/acceptance-evidence.md)
 
 ```sh
-git clone https://github.com/nyata-ai/voxis-source-available.git
-cd voxis-source-available/infra/oss
+git clone https://github.com/nyata-ai/voxis-agpl.git
+cd voxis-agpl/infra/oss
 ```
 
 Follow the [installation guide](infra/oss/README.md) to configure the hostname and credentials, build the images, and initialize the key store. The guide also covers backups, restores, and account setup. Administrators create accounts in the bundled Keycloak service. Users need the `voxis-user` role. Administrators need `voxis-admin` as well.
@@ -43,7 +43,7 @@ Voxis is free software. You can run, modify, host, and redistribute it under the
 
 The self-hosted app links to its source at `/source.tar.gz` and the full license at `/COPYING`. If you run a modified build, include your changes and the scripts needed to build and install that version. Your recordings, transcripts, credentials, and private configuration belong outside the source archive.
 
-Third-party components retain their own licenses. Speechmatics access and charges are separate. The software license grants no trademark rights in the Voxis or Nyata names or logos. The historical [v1.0.0 release](https://github.com/nyata-ai/voxis-source-available/blob/v1.0.0/LICENSE) shipped under the Voxis Source-Available License 1.0. [Third-party notices](THIRD_PARTY_NOTICES.md)
+Third-party components retain their own licenses. Speechmatics access and charges are separate. The software license grants no trademark rights in the Voxis or Nyata names or logos. The historical [v1.0.0 release](https://github.com/nyata-ai/voxis-agpl/blob/v1.0.0/LICENSE) shipped under the Voxis Source-Available License 1.0. [Third-party notices](THIRD_PARTY_NOTICES.md)
 
 ## Contribute or get in touch
 
