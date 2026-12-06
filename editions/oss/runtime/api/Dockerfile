@@ -83,7 +83,7 @@ LABEL org.opencontainers.image.authors="PT Karya Nyata Teknologi, Indonesia" \
       org.voxis.runtime.bubblewrap.meson-options="-Dman=disabled,-Dselinux=disabled,-Dtests=false,-Dbash_completion=disabled,-Dzsh_completion=disabled"
 
 RUN apk add --no-cache 'busybox>=1.37.0-r32' 'busybox-binsh>=1.37.0-r32' 'ssl_client>=1.37.0-r32' \
-    'libcrypto3>=3.5.8-r0' 'libssl3>=3.5.8-r0' ca-certificates curl libcap tzdata \
+    'libcrypto3>=3.5.10-r0' 'libssl3>=3.5.10-r0' ca-certificates curl libcap tzdata \
     && addgroup --system --gid 10001 voxis \
     && adduser --system --disabled-password --no-create-home --uid 10001 --ingroup voxis voxis \
     && install -d --owner=voxis --group=voxis --mode=0700 /var/lib/voxis /var/lib/voxis/scratch /tmp

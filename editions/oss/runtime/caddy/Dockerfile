@@ -40,7 +40,7 @@ LABEL org.opencontainers.image.title="Voxis-OSS Caddy runtime" \
       org.voxis.runtime.caddy.module-floors="github.com/go-jose/go-jose/v4=v4.1.7,golang.org/x/crypto=v0.58.0,golang.org/x/net=v0.62.0,golang.org/x/text=v0.43.0,google.golang.org/grpc=v1.83.2"
 
 RUN apk add --no-cache ca-certificates 'busybox>=1.37.0-r32' 'busybox-binsh>=1.37.0-r32' 'ssl_client>=1.37.0-r32' \
-    'libcrypto3>=3.5.8-r0' 'libssl3>=3.5.8-r0' \
+    'libcrypto3>=3.5.10-r0' 'libssl3>=3.5.10-r0' \
     && install -d --mode=0755 /etc/caddy /usr/share/licenses/caddy /usr/share/doc/caddy /usr/share/src/caddy \
     && install -d -o 10001 -g 10001 -m 0700 /config /data
 COPY --from=build /out/caddy /usr/bin/caddy

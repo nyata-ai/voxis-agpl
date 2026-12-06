@@ -9,7 +9,7 @@ caddy_dockerfile="$root/../../editions/oss/runtime/caddy/Dockerfile"
 expected_caddy_sha256='12f5e85785161f2f7d88c04efd69659b0c52e6e1ba2b91f57ff8ab82b039bc3b'
 expected_smoke_sha256='a776182942319265f02e43cc388ecd81e5860e2bbc6cfb6938bbee9e3c6853c0'
 expected_web_sha256='4e78196b8b823f2066c44ebfcf407b671373cfdf36d818fbd70531294242b2bd'
-expected_runtime_sha256='6e3993f4060b1e5371fbaa43170dfecb84f15e5795a51e6461d47082200ecbcc'
+expected_runtime_sha256='048ec0fc94d73d44bb933042656ccea5a67cc32970d72657d1556091902fcf91'
 
 # Any mention fails, quoted or not, because the web image writes its Caddyfile
 # from quoted printf arguments in its Dockerfile.
