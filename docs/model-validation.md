@@ -1,6 +1,6 @@
 # Model validation
 
-This page explains which summary model Voxis Source-Available uses, why it was chosen, and what has and has not been checked. All checks used synthetic material only; no real transcript was used. Detailed measurements are in [acceptance evidence](acceptance-evidence.md).
+This page explains which summary model Voxis uses, why it was chosen, and what has and has not been checked. All checks used synthetic material only; no real transcript was used. Detailed measurements are in [acceptance evidence](acceptance-evidence.md).
 
 ## Default model
 

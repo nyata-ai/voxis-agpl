@@ -25,7 +25,7 @@ x-openbao-runtime: &openbao-runtime
     context: ../../editions/oss/runtime/openbao
     args:
       OPENBAO_IMAGE: ${OPENBAO_IMAGE:?set OPENBAO_IMAGE to a locked digest}
-  image: ${VOXIS_OSS_OPENBAO_IMAGE:-voxis-oss-openbao:2.6.5-security}
+  image: ${VOXIS_OSS_OPENBAO_IMAGE:-voxis-oss-openbao:2.6.6-security}
 
 x-clamav-runtime: &clamav-runtime
   build:
@@ -291,8 +291,8 @@ services:
     <<: *long-running
     profiles: ["app"]
     build:
-      context: ../../backend
-      dockerfile: ../editions/oss/runtime/api/Dockerfile
+      context: ./.source-build
+      dockerfile: ../../../editions/oss/runtime/api/Dockerfile
     image: ${VOXIS_OSS_API_IMAGE:-voxis-oss-api:local}
     environment:
       DATABASE_URL: postgresql://${POSTGRES_APP_USER}:${POSTGRES_APP_PASSWORD}@postgres:5432/${POSTGRES_DB:-voxis}?sslmode=disable
@@ -388,8 +388,8 @@ services:
     <<: *long-running
     profiles: ["app"]
     build:
-      context: ../../frontend
-      dockerfile: ../editions/oss/runtime/web/Dockerfile
+      context: ./.source-build
+      dockerfile: ../../../editions/oss/runtime/web/Dockerfile
       additional_contexts:
         caddy-runtime: service:proxy
       args:

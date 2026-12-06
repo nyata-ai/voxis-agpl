@@ -51,7 +51,7 @@ func registerProtectedRoutes(
 	if cfg.PublicBaseURL != "" {
 		router.GET("/.well-known/oauth-protected-resource", handler.OAuthProtectedResourceMetadata(handler.OAuthMetadataConfig{
 			ResourceURL: cfg.PublicBaseURL + "/mcp", AuthServerURLs: []string{cfg.Auth.IssuerURL()},
-			ScopesSupported: mcpScopes, ResourceName: "Voxis Source-Available MCP Server",
+			ScopesSupported: mcpScopes, ResourceName: "Voxis MCP Server",
 		}))
 	}
 

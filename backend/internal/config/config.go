@@ -1,4 +1,4 @@
-// Package config loads and validates the bounded Voxis Source-Available runtime settings.
+// Package config loads and validates the bounded Voxis runtime settings.
 package config
 
 import (
@@ -151,7 +151,7 @@ func LoadOSS() (*OSSConfig, error) {
 		return nil, providerErr
 	}
 	if cfg.CustomVocabularyEnabled {
-		return nil, fmt.Errorf("CUSTOM_VOCABULARY_ENABLED is not supported by the Speechmatics Melia model in Voxis Source-Available")
+		return nil, fmt.Errorf("CUSTOM_VOCABULARY_ENABLED is not supported by the Speechmatics Melia model in Voxis")
 	}
 	gemma, err := loadGemmaConfig()
 	if err != nil {
@@ -198,14 +198,14 @@ func rejectOSSExcludedSettings() error {
 		"GCS_PRIVILEGE_BUCKET",
 	} {
 		if strings.TrimSpace(os.Getenv(key)) != "" {
-			return fmt.Errorf("%s is not supported by Voxis Source-Available", key)
+			return fmt.Errorf("%s is not supported by Voxis", key)
 		}
 	}
 	if getEnvBool("BILLING_ENABLED", false) {
-		return fmt.Errorf("BILLING_ENABLED=true is not supported by Voxis Source-Available")
+		return fmt.Errorf("BILLING_ENABLED=true is not supported by Voxis")
 	}
 	if strings.TrimSpace(os.Getenv("SUMMARY_STRUCTURED_OUTPUT_ENABLED")) != "" {
-		return fmt.Errorf("SUMMARY_STRUCTURED_OUTPUT_ENABLED is always enabled in Voxis Source-Available and must not be configured")
+		return fmt.Errorf("SUMMARY_STRUCTURED_OUTPUT_ENABLED is always enabled in Voxis and must not be configured")
 	}
 	return nil
 }
@@ -213,14 +213,14 @@ func rejectOSSExcludedSettings() error {
 func validateOSSSpeechmatics() error {
 	provider := strings.ToLower(strings.TrimSpace(getEnv("TRANSCRIPTION_PROVIDER", "speechmatics")))
 	if provider != "speechmatics" {
-		return fmt.Errorf("TRANSCRIPTION_PROVIDER must be speechmatics in Voxis Source-Available")
+		return fmt.Errorf("TRANSCRIPTION_PROVIDER must be speechmatics in Voxis")
 	}
 	if strings.ToLower(strings.TrimSpace(getEnv("SPEECHMATICS_MODE", "saas"))) != "saas" {
-		return fmt.Errorf("SPEECHMATICS_MODE must be saas in Voxis Source-Available; on-premises mode is not yet supported")
+		return fmt.Errorf("SPEECHMATICS_MODE must be saas in Voxis; on-premises mode is not yet supported")
 	}
 	apiKey := strings.TrimSpace(os.Getenv("SPEECHMATICS_API_KEY"))
 	if apiKey == "" {
-		return fmt.Errorf("SPEECHMATICS_API_KEY is required by Voxis Source-Available")
+		return fmt.Errorf("SPEECHMATICS_API_KEY is required by Voxis")
 	}
 	if strings.EqualFold(apiKey, envExamplePlaceholder) {
 		return fmt.Errorf("SPEECHMATICS_API_KEY still holds the %s placeholder from .env.example; set your Speechmatics API key", envExamplePlaceholder)
@@ -229,7 +229,7 @@ func validateOSSSpeechmatics() error {
 	apiURL := strings.TrimSpace(getEnv("SPEECHMATICS_API_URL", "https://eu1.asr.api.speechmatics.com"))
 	u, err := url.Parse(apiURL)
 	if err != nil || u.Scheme != "https" || u.Host == "" {
-		return fmt.Errorf("SPEECHMATICS_API_URL must be an absolute https URL in Voxis Source-Available")
+		return fmt.Errorf("SPEECHMATICS_API_URL must be an absolute https URL in Voxis")
 	}
 	return nil
 }
@@ -257,7 +257,7 @@ func loadGemmaConfig() (GemmaConfig, error) {
 	}
 	if cfg.Model != OSSGemmaModel && cfg.Model != OSSGemmaQATModel {
 		return GemmaConfig{}, fmt.Errorf(
-			"GEMMA_MODEL must be %q or %q in Voxis Source-Available", OSSGemmaModel, OSSGemmaQATModel)
+			"GEMMA_MODEL must be %q or %q in Voxis", OSSGemmaModel, OSSGemmaQATModel)
 	}
 	for _, required := range []struct {
 		name  string
@@ -270,17 +270,17 @@ func loadGemmaConfig() (GemmaConfig, error) {
 		{"GEMMA_QUANTIZATION", cfg.Quantization},
 	} {
 		if required.value == "" {
-			return GemmaConfig{}, fmt.Errorf("%s is required by Voxis Source-Available", required.name)
+			return GemmaConfig{}, fmt.Errorf("%s is required by Voxis", required.name)
 		}
 	}
 	if endpointErr := validateGemmaBaseURL(cfg.BaseURL, cfg.AllowHTTPInternal); endpointErr != nil {
 		return GemmaConfig{}, endpointErr
 	}
 	if cfg.MaxRequestBytes > 32<<20 || cfg.MaxResponseBytes > 32<<20 || cfg.MaxContextTokens > 131072 || cfg.MaxAttempts > 5 {
-		return GemmaConfig{}, fmt.Errorf("gemma limits exceed Voxis Source-Available safety bounds")
+		return GemmaConfig{}, fmt.Errorf("gemma limits exceed Voxis safety bounds")
 	}
 	if cfg.MaxContextTokens < minOSSGemmaContextTokens {
-		return GemmaConfig{}, fmt.Errorf("GEMMA_MAX_CONTEXT_TOKENS must be at least %d in Voxis Source-Available", minOSSGemmaContextTokens)
+		return GemmaConfig{}, fmt.Errorf("GEMMA_MAX_CONTEXT_TOKENS must be at least %d in Voxis", minOSSGemmaContextTokens)
 	}
 	return cfg, nil
 }

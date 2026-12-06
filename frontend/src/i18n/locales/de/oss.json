@@ -50,7 +50,7 @@
     "page": "Seite {{page}} von {{pages}} mit Audio- und Metadatenergebnissen."
   },
   "login": {
-    "title": "Bei Voxis Source-Available anmelden",
+    "title": "Bei Voxis anmelden",
     "body": "Melden Sie sich mit dem lokalen Keycloak-Konto dieser Installation an.",
     "button": "Anmelden",
     "accountNote": "Ein Administrator erstellt und verwaltet Konten im gebündelten Keycloak-Dienst.",
@@ -58,7 +58,7 @@
     "back": "Zurück zur Einrichtung"
   },
   "landing": {
-    "eyebrow": "Quellverfügbare Transkription",
+    "eyebrow": "Open-Source-Transkription",
     "title": "Prüfbare Audiotranskription mit lokalen KI-Zusammenfassungen.",
     "summary": "Der Installationsinhaber kontrolliert Anwendung, verschlüsselten Speicher, Identitätsdienst und Gemma-Endpunkt. Speechmatics verarbeitet Audio per Cloud-API mit den eigenen Zugangsdaten.",
     "signIn": "Anmelden",
@@ -71,7 +71,7 @@
     "securityTitle": "Sicherheitsgrenze",
     "securityBody": "Gespeicherte Audio-, Transkript- und Zusammenfassungsinhalte sind verschlüsselt. Identitäts- und Betriebsmetadaten bleiben gewöhnliche Datenbankdaten. Lokale Host-Administratoren mit Prozess- und Schlüsselzugriff gehören zur Vertrauensgrenze.",
     "licenseTitle": "Nutzung und Lizenz",
-    "licenseBody": "Kostenlos für private, nichtkommerzielle Nutzung sowie für den eigenen gewöhnlichen Betrieb von Bildungseinrichtungen (öffentlich oder privat, einschließlich staatlicher Schulen und Hochschulen), gemeinnützigen Organisationen und religiösen Einrichtungen. Dienstleister dürfen die Software für sie betreiben, sie aber nicht weiterverkaufen oder für mehrere Kunden hosten. Jeder darf sie evaluieren. Geschäftliche Nutzung, Arbeit für Kunden, kommerzielles Hosting und sonstige staatliche Nutzung erfordern eine kommerzielle Lizenz.",
+    "licenseBody": "Alle dürfen Voxis unter der AGPL-3.0-only betreiben, hosten, ändern und weitergeben, auch gewerblich.",
     "pdfLimit": "PDF-Export hat eine bekannte Einschränkung: Chinesische, japanische und koreanische Schrift wird nicht zuverlässig unterstützt. Nutzen Sie dafür DOCX oder JSON.",
     "terms": "Bedingungen und Lizenz",
     "security": "Datenfluss und Sicherheit"
@@ -83,18 +83,21 @@
     "boundary": "Host-Administratoren gehören zur Vertrauensgrenze"
   },
   "legal": {
-    "termsTitle": "Voxis Source-Available: Bedingungen und Lizenzierung",
-    "sourceAvailable": "Voxis Source-Available ist quellverfügbare Software, keine Open-Source-Software. Die Lizenz ist nicht von der Open Source Initiative (OSI) anerkannt. Verbindlich ist die Datei LICENSE im Quellcode-Repository; diese Seite ist eine Zusammenfassung.",
-    "allowedUse": "Kostenlos erlaubt sind die private, nichtkommerzielle Nutzung durch Einzelpersonen sowie der eigene gewöhnliche Betrieb von: Bildungseinrichtungen jeder Art (öffentlich oder privat, gemeinnützig oder gewinnorientiert, einschließlich staatlicher Schulen und Hochschulen); nichtstaatlichen gemeinnützigen Organisationen, auch informellen Gemeinschafts- und Hilfsgruppen, die keine Gewinne ausschütten; und religiösen Einrichtungen. Dazu gehören auch Tätigkeiten, die durch Schul- oder Studiengebühren, Gebühren, Zuschüsse oder Spenden finanziert werden. Ein Auftragnehmer, Dienstleister oder Ehrenamtlicher darf Voxis für einen dieser Nutzer installieren und betreiben, aber nur für dessen eigenen Betrieb. Er darf seine Arbeit abrechnen, die Software aber nicht weiterverkaufen oder als kommerzielles Angebot für mehrere Kunden hosten. Geschäftsbetrieb, Arbeit für Kunden, Weiterverkauf, kommerzielles Hosting und sonstige staatliche Tätigkeiten erfordern eine kommerzielle Lizenz. Kontakt: oss@nyata.ai.",
-    "evaluation": "Jede Person und jede Organisation, auch Einzelpersonen, Freiberufler, Unternehmen, Behörden und Prüfer, darf Voxis Source-Available prüfen, bauen, testen und ändern, um die Sicherheit oder einen möglichen Kauf zu bewerten. Der produktive Einsatz ist davon nicht erfasst. Weitergegebene Kopien müssen Lizenz und Hinweise enthalten, Änderungen kennzeichnen und dürfen nicht verkauft werden. Bedingungen für Speechmatics, Hardware, Speicher, Strom, Hosting und Modelle liegen in der Verantwortung des Betreibers.",
+    "termsTitle": "Voxis: Bedingungen und Lizenzierung",
+    "licenseNotice": "{{publisher}} veröffentlicht Voxis als Open-Source-Software unter der GNU Affero General Public License, ausschließlich Version 3 (AGPL-3.0-only). Es besteht keine Gewährleistung.",
+    "distribution": "Wenn Sie Kopien weitergeben, behalten Sie die Lizenz und die Urheberrechtshinweise bei. Bei der Weitergabe kompilierter Programme stellen Sie den zugehörigen Quellcode gemäß der Lizenz bereit.",
+    "network": "Wenn Sie Voxis ändern und andere Ihre Version über ein Netzwerk nutzen, bieten Sie ihnen den vollständigen zugehörigen Quellcode gut sichtbar und kostenlos an. Für Software und Dienste Dritter gelten deren eigene Bedingungen.",
+    "source": "Quellcode herunterladen",
+    "license": "Vollständige Lizenz lesen",
+    "thirdParty": "Lizenzen von Drittanbietern",
     "dataTitle": "Datenfluss und Sicherheitsgrenzen",
-    "dataFlow": "Voxis Source-Available sendet Audio mit den Zugangsdaten des Installationsinhabers und unter einem neutralen Dateinamen an die Cloud-API von Speechmatics. Speechmatics liefert das Transkript zurück; anschließend bittet Voxis darum, den Auftrag zu löschen. Transkripte werden für KI-Funktionen an den lokalen Gemma-Endpunkt gesendet. Die Anwendung speichert Medien, Transkripte und Zusammenfassungen verschlüsselt.",
+    "dataFlow": "Voxis sendet Audio mit den Zugangsdaten des Installationsinhabers und unter einem neutralen Dateinamen an die Cloud-API von Speechmatics. Speechmatics liefert das Transkript zurück; anschließend bittet Voxis darum, den Auftrag zu löschen. Transkripte werden für KI-Funktionen an den lokalen Gemma-Endpunkt gesendet. Die Anwendung speichert Medien, Transkripte und Zusammenfassungen verschlüsselt.",
     "boundary": "Klartext kann vorübergehend vorhanden sein, während Medien geprüft, verarbeitet oder an Speechmatics gesendet werden. Der lokale Schlüsseldienst exportiert Schlüssel an die laufende Anwendung, die Schlüsselmaterial im Speicher zwischenspeichert. Ein Hostadministrator mit Zugriff auf den laufenden Prozess und die Schlüssel gehört zur Vertrauensgrenze.",
     "retention": "Das Löschen einer Aufnahme entfernt Audio, Transkripte, Zusammenfassungen und Dateiangaben endgültig vom Server. Kopien in bereits vorhandenen Sicherungen bleiben erhalten, bis der Betreiber diese Sicherungen löscht oder rotiert."
   },
   "admin": {
     "title": "Verwaltung",
-    "description": "Betriebssteuerung für diese Voxis-Source-Available-Installation.",
+    "description": "Betriebssteuerung für diese Voxis-Installation.",
     "system": "System",
     "systemDescription": "Host-, Speicher- und Abhängigkeitszustand.",
     "refresh": "Aktualisieren",

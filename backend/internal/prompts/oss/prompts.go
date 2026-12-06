@@ -1,4 +1,4 @@
-// Package oss contains the public prompts shipped with Voxis Source-Available.
+// Package oss contains the public prompts shipped with Voxis.
 package oss
 
 import (

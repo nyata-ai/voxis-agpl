@@ -1,4 +1,4 @@
-// Package api embeds the Voxis Source-Available OpenAPI contract.
+// Package api embeds the Voxis OpenAPI contract.
 package api
 
 import _ "embed"

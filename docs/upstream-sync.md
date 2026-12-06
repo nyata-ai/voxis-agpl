@@ -1,6 +1,6 @@
 # Upstream sync
 
-Voxis Source-Available is built from code shared with Nyata's commercial Voxis source, plus files that belong only to this edition. Each export includes `UPSTREAM.json`. It records the source revision, the edition revision, the exporter and manifest hashes, and a SHA-256 digest for every delivered file.
+Voxis is built from code shared with Nyata's commercial Voxis source, plus files that belong only to this edition. Each export includes `UPSTREAM.json`. It records the source revision, the edition revision, the exporter and manifest hashes, and a SHA-256 digest for every delivered file.
 
 For a file marked as shared, its digest shows that the delivered bytes match the reviewed source revision. Files that set up the local AI provider, identity, storage, deployment, and other choices for this edition are edition files. Their digests identify the delivered version, but they do not claim that another Voxis deployment uses the same settings.
 

@@ -1,4 +1,4 @@
-/* Voxis Source-Available local Keycloak authentication. See the repository licensing files. */
+/* Voxis local Keycloak authentication. See the repository licensing files. */
 
 import { createContext, useContext } from 'react'
 

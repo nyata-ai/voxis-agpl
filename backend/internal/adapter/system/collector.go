@@ -60,8 +60,8 @@ func (c *Collector) GetSystemStats(ctx context.Context) (*port.SystemStats, erro
 		Storage:      port.SystemStorageStats{Available: c.cfg.StorageBackend == "localfs", Backend: c.cfg.StorageBackend},
 		Database:     c.databaseStats(ctx),
 		Users:        c.userStats(ctx, now),
-		CreditExpiry: port.SystemCreditExpiryStats{Available: false, Reason: "billing is not included in Voxis Source-Available"},
-		Email:        port.SystemEmailStats{Available: false, Reason: "transactional email is not included in Voxis Source-Available"},
+		CreditExpiry: port.SystemCreditExpiryStats{Available: false, Reason: "billing is not included in Voxis"},
+		Email:        port.SystemEmailStats{Available: false, Reason: "transactional email is not included in Voxis"},
 		Dependencies: checkDependencies(ctx, c.cfg.DepChecks, c.cfg.Now, dependencyTimeout, dependencyBudget),
 	}
 	return stats, nil

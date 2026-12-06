@@ -1,7 +1,5 @@
-// Copyright © 2026 PT. Karya Nyata Teknologi (Nyata.AI).
-//
-// This file is part of Voxis Source-Available. Use, modification, and distribution are
-// governed by the license accompanying this distribution.
+// Copyright © 2026 PT Karya Nyata Teknologi, Indonesia
+// SPDX-License-Identifier: AGPL-3.0-only
 
 package service
 

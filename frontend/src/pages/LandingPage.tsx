@@ -33,7 +33,7 @@ export function LandingPage() {
             <Link to="/guide">{t('landing.guide')}</Link>
           </Button>
           <Button asChild variant="outline" size="lg">
-            <a href="https://github.com/nyata-ai/voxis-source-available" rel="noreferrer">
+            <a href="https://github.com/nyata-ai/voxis-source-available/blob/main/infra/oss/README.md" rel="noreferrer">
               {t('landing.setup')}
             </a>
           </Button>
@@ -52,6 +52,7 @@ export function LandingPage() {
       <footer className="border-t">
         <div className="mx-auto flex max-w-6xl flex-wrap gap-4 px-6 py-6 text-sm text-muted-foreground">
           <Link to="/terms">{t('landing.terms')}</Link>
+          <a href="/source.tar.gz">{t('legal.source')}</a>
           <Link to="/privacy">{t('landing.security')}</Link>
           <a href="mailto:oss@nyata.ai">oss@nyata.ai</a>
         </div>

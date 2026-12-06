@@ -63,7 +63,7 @@ export function GuidePage() {
   const chapters = getGuideChapters(i18n.resolvedLanguage ?? 'en')
   useEffect(() => {
     const previous = document.title
-    document.title = 'Voxis Source-Available — User guide'
+    document.title = 'Voxis — User guide'
     return () => {
       document.title = previous
     }
@@ -72,7 +72,7 @@ export function GuidePage() {
     <div className="min-h-screen bg-background text-foreground">
       <header className="sticky top-0 z-10 border-b bg-background/95 px-6 py-4 backdrop-blur">
         <h1 className="text-lg font-semibold">
-          Voxis Source-Available{' '}
+          Voxis{' '}
           <span className="font-normal text-muted-foreground">User guide</span>
         </h1>
       </header>

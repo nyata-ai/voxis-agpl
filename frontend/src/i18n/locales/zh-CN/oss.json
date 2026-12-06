@@ -50,7 +50,7 @@
     "page": "音频和元数据结果第 {{page}} / {{pages}} 页。"
   },
   "login": {
-    "title": "登录 Voxis Source-Available",
+    "title": "登录 Voxis",
     "body": "使用此安装配置的本地 Keycloak 帐户登录。",
     "button": "登录",
     "accountNote": "管理员在随附的 Keycloak 服务中创建和管理帐户。",
@@ -58,7 +58,7 @@
     "back": "返回设置"
   },
   "landing": {
-    "eyebrow": "源代码可用的转录",
+    "eyebrow": "开源音频转录",
     "title": "可检查的音频转录和本地 AI 摘要。",
     "summary": "安装所有者控制应用、加密存储、身份服务和 Gemma 端点。Speechmatics 使用所有者凭据通过云 API 处理音频。",
     "signIn": "登录",
@@ -71,7 +71,7 @@
     "securityTitle": "安全边界",
     "securityBody": "存储的音频、转录和摘要内容会加密。身份和运行元数据仍是普通数据库数据。能访问运行进程和密钥的本地主机管理员仍在信任边界内。",
     "licenseTitle": "使用和许可",
-    "licenseBody": "个人非商业用途免费；教育机构（公立或私立，包括政府开办的学校和大学）、非营利组织和宗教机构用于自身日常运营也免费。服务商可以代为运行，但不得转售，也不得为多个客户托管。任何人都可以进行评估。商业运营、客户项目、商业托管以及其他政府用途需要商业许可。",
+    "licenseBody": "任何人都可以按照 AGPL-3.0-only 运行、托管、修改和分发 Voxis，包括用于商业用途。",
     "pdfLimit": "PDF 导出存在已知限制：中文、日文和韩文文本不能可靠支持。请为这些文字使用 DOCX 或 JSON。",
     "terms": "条款和许可",
     "security": "数据流和安全"
@@ -83,18 +83,21 @@
     "boundary": "主机管理员在信任边界内"
   },
   "legal": {
-    "termsTitle": "Voxis Source-Available 条款与许可",
-    "sourceAvailable": "Voxis Source-Available 是源代码可用（source-available）软件，不是开源软件，其许可证未经开放源代码促进会（OSI）认可。具有约束力的是源代码仓库中的 LICENSE 文件，本页仅为摘要。",
-    "allowedUse": "以下情形可免费使用：个人的非商业用途；各类教育机构（公立或私立、非营利或营利，包括政府开办的学校和大学）、非政府的非营利组织（包括不分配利润的非正式社区和公益团体）以及宗教机构的自身日常运营，包括以学费、费用、资助或捐赠支持的活动。承包商、服务商或志愿者可以为上述用户安装和运行 Voxis，但只能用于该用户自身的运营；可以收取服务费用，但不得转售软件，也不得将其作为商业服务为多个客户托管。商业运营、客户项目、转售、商业托管以及其他政府运营需要商业许可证。请联系 oss@nyata.ai。",
-    "evaluation": "任何个人或组织，包括个人、自由职业者、企业、政府机构和审计人员，都可以为评估安全性或考虑采购而检查、构建、测试和修改 Voxis Source-Available，但不包括生产使用。对外分享的副本必须保留许可证和声明、标明修改内容，且不得出售。Speechmatics、硬件、存储、电力、托管和模型的条款由运营者负责。",
+    "termsTitle": "Voxis 条款与许可",
+    "licenseNotice": "Voxis 是由 {{publisher}} 发布的开源软件，采用 GNU Affero 通用公共许可证，仅限第 3 版（AGPL-3.0-only）。本软件不提供担保。",
+    "distribution": "分发副本时，请保留许可证和版权声明。分发编译后的程序时，请按照许可证的规定提供相应的源代码。",
+    "network": "如果您修改了 Voxis，且用户通过网络使用您的版本，您必须在显著位置向这些用户提供免费获取该版本完整对应源代码的方式。第三方软件和服务适用各自的条款。",
+    "source": "下载源代码",
+    "license": "阅读完整许可证",
+    "thirdParty": "第三方软件许可证",
     "dataTitle": "数据流和安全边界",
-    "dataFlow": "Voxis Source-Available 使用安装所有者的凭据，以通用文件名将音频发送到 Speechmatics 云 API。Speechmatics 返回转录文本后，Voxis 会请求其删除该任务。转录文本会发送到本地 Gemma 端点以提供 AI 功能。应用程序以加密形式存储媒体、转录文本和摘要。",
+    "dataFlow": "Voxis 使用安装所有者的凭据，以通用文件名将音频发送到 Speechmatics 云 API。Speechmatics 返回转录文本后，Voxis 会请求其删除该任务。转录文本会发送到本地 Gemma 端点以提供 AI 功能。应用程序以加密形式存储媒体、转录文本和摘要。",
     "boundary": "在验证、处理媒体或将其发送给 Speechmatics 时，明文可能会暂时存在。本地密钥服务会将密钥导出到运行中的应用程序，应用程序会在内存中缓存密钥材料。能够访问运行中进程和密钥的主机管理员属于信任边界的一部分。",
     "retention": "删除录音会从服务器上永久删除其音频、转录文本、摘要和文件信息。现有备份中的副本会一直保留，直到运营者删除或轮换这些备份。"
   },
   "admin": {
     "title": "管理",
-    "description": "此 Voxis Source-Available 安装的运行控制。",
+    "description": "此 Voxis 安装的运行控制。",
     "system": "系统",
     "systemDescription": "主机、存储和依赖项运行状况。",
     "refresh": "刷新",

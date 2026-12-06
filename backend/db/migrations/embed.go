@@ -1,4 +1,4 @@
-// Package migrations embeds the independent Voxis Source-Available schema migrations.
+// Package migrations embeds the independent Voxis schema migrations.
 package migrations
 
 import "embed"

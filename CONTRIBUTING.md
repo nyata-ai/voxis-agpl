@@ -1,6 +1,6 @@
-# Contributing to Voxis Source-Available
+# Contributing to Voxis
 
-Thank you for helping. Voxis Source-Available is source-available software under the [Voxis Source-Available License](LICENSE). Maintainers review every pull request. Opening one does not guarantee that it will be merged.
+Voxis is published under the [GNU Affero General Public License, version 3 only](LICENSE) (`AGPL-3.0-only`). Maintainers review every pull request.
 
 For a security problem, do not open a pull request or issue. Follow [SECURITY.md](SECURITY.md) instead.
 
@@ -17,9 +17,11 @@ This edition deliberately leaves out URL transcription, privileged recording, bi
 
 ## Contribution license
 
-By submitting a contribution, you represent that you have the right to submit it. You grant PT. Karya Nyata Teknologi a perpetual, worldwide, non-exclusive, royalty-free, irrevocable copyright license to use, reproduce, modify, prepare derivative works of, sublicense, distribute, publicly display, and publicly perform that contribution in Voxis Source-Available and in commercial Voxis products, under any terms.
+PT Karya Nyata Teknologi, Indonesia is the publisher of Voxis. The grant below lets the publisher distribute your contribution in the AGPL edition and in separately licensed commercial Voxis products.
 
-You also grant PT. Karya Nyata Teknologi a perpetual, worldwide, non-exclusive, royalty-free, irrevocable patent license under patent claims that you can license and that are necessarily infringed by the contribution alone or by its combination with the project. The patent license permits making, having made, using, offering to sell, selling, importing, and otherwise transferring the contribution and those combinations.
+By submitting a contribution, you represent that you have the right to submit it. You grant the publisher a perpetual, worldwide, non-exclusive, royalty-free, irrevocable copyright license to use, reproduce, modify, prepare derivative works of, sublicense, distribute, publicly display, and publicly perform that contribution in the self-hosted edition of Voxis and in commercial Voxis products, under any terms.
+
+You also grant the publisher a perpetual, worldwide, non-exclusive, royalty-free, irrevocable patent license under patent claims that you can license and that are necessarily infringed by the contribution alone or by its combination with the project. The patent license permits making, having made, using, offering to sell, selling, importing, and otherwise transferring the contribution and those combinations.
 
 You keep ownership of your contribution. This grant does not override a third-party license that you are not authorized to relicense. Do not submit code or material with terms that conflict with this grant. We may accept, reject, modify, or remove a contribution.
 

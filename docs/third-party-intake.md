@@ -1,6 +1,6 @@
 # Third-party intake rules
 
-Every file added to Voxis Source-Available needs a known source, a version, a rights classification, and a reason for inclusion. Preserve every copyright and third-party notice.
+Every file added to Voxis needs a known source, a version, a rights classification, and a reason for inclusion. Preserve every copyright and third-party notice.
 
 - **Fonts.** Proprietary fonts are excluded. The web app uses system font stacks.
 - **Separate intake classes.** Treat images, screenshots, audio, model weights, container images, media binaries, and code dependencies as separate classes. Each needs its own license check. Being tracked in version control does not by itself give a right to publish.

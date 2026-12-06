@@ -1,6 +1,6 @@
 # Capability limits
 
-This page lists the limits that matter when you use or run Voxis Source-Available. The tests behind these statements are described in [acceptance evidence](acceptance-evidence.md).
+This page lists the limits that matter when you use or run Voxis. The tests behind these statements are described in [acceptance evidence](acceptance-evidence.md).
 
 ## Audio and uploads
 
@@ -21,7 +21,7 @@ These limits keep one person or one address from using up the server. They are f
 
 ## Transcription
 
-Voxis Source-Available uses Speechmatics Melia 1 for batch transcription through Speechmatics' cloud API. Speechmatics' feature list shows custom dictionary support for Melia 1 as "Not yet". Voxis therefore does not send vocabulary terms, and setting `CUSTOM_VOCABULARY_ENABLED=true` stops startup with a clear error. The app, the API, and MCP all report custom vocabulary as unavailable. This is a limit of the provider model, not a setting an operator can switch on. (Source checked 2026-09-13: <https://www.speechmatics.com/product/features-and-deployments>.)
+Voxis uses Speechmatics Melia 1 for batch transcription through Speechmatics' cloud API. Speechmatics' feature list shows custom dictionary support for Melia 1 as "Not yet". Voxis therefore does not send vocabulary terms, and setting `CUSTOM_VOCABULARY_ENABLED=true` stops startup with a clear error. The app, the API, and MCP all report custom vocabulary as unavailable. This is a limit of the provider model, not a setting an operator can switch on. (Source checked 2026-09-13: <https://www.speechmatics.com/product/features-and-deployments>.)
 
 Recognition accuracy, speaker labelling quality, and speed depend on Speechmatics and on the recording. This project has not measured them.
 

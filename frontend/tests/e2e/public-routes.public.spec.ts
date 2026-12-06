@@ -7,14 +7,16 @@ test.describe('Public Voxis-OSS routes', () => {
     await expect(page.getByRole('link', { name: 'Sign in' }).first()).toHaveAttribute('href', '/login')
     await expect(page.getByRole('link', { name: 'Terms and licensing' })).toHaveAttribute('href', '/terms')
     await expect(page.getByRole('link', { name: 'Data flow and security' })).toHaveAttribute('href', '/privacy')
+    await expect(page.getByRole('link', { name: 'Download source code' })).toHaveAttribute('href', '/source.tar.gz')
   })
 
   test('terms and data-flow pages render without a SaaS legal dialog', async ({ page }) => {
     await page.goto('/terms')
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
-    // The product name itself now contains "Source-Available", so match the
-    // licensing sentence rather than the bare word.
-    await expect(page.getByText('is source-available software', { exact: false })).toBeVisible()
+    await expect(page.getByText(/published by PT Karya Nyata Teknologi, Indonesia.*AGPL-3\.0-only/)).toBeVisible()
+    await expect(page.getByRole('link', { name: 'Read the full license' })).toHaveAttribute('href', '/COPYING')
+    await expect(page.getByRole('link', { name: 'Third-party licenses' })).toHaveAttribute('href', '/third-party-licenses.md')
+    await expect(page.getByRole('link', { name: 'Download source code' })).toHaveAttribute('href', '/source.tar.gz')
     await page.goto('/privacy')
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
     await expect(page.getByText('Speechmatics', { exact: false }).first()).toBeVisible()

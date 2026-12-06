@@ -1,6 +1,8 @@
-## {#welcome} Selamat datang di Voxis Source-Available
+## {#welcome} Selamat datang di Voxis
 
-Voxis Source-Available mengubah audio menjadi transkrip yang dapat dicari dan rangkuman AI. Anda juga dapat mengekspor hasil kerja dan menghubungkan alat lain melalui API atau MCP.
+Voxis mengubah audio menjadi transkrip yang dapat dicari dan rangkuman AI. Anda juga dapat mengekspor hasil kerja dan menghubungkan alat lain melalui API atau MCP.
+
+Voxis menggunakan lisensi AGPL-3.0-only. Pilih **Unduh kode sumber** di halaman awal untuk mendapatkan kode sumber versi yang Anda gunakan. Buka **Ketentuan dan lisensi** untuk membaca lisensinya.
 
 Organisasi Anda menjalankan Voxis di servernya sendiri. Untuk membuat transkrip, server mengirim audio Anda ke Speechmatics, layanan transkripsi berbasis cloud, memakai akun Speechmatics milik organisasi Anda. Audio dikirim dengan nama berkas umum, bukan nama berkas asli Anda. Setelah itu, Voxis meminta Speechmatics menghapus salinan pekerjaan tersebut.
 
@@ -15,7 +17,7 @@ Instalasi Anda memakai realm Keycloak bawaan `voxis-oss` dan klien `voxis-oss-we
 - Minta administrator membuatkan akun dan memberinya akses ke Voxis.
 - Jika Anda berhasil masuk tetapi melihat pesan yang meminta Anda menghubungi administrator, akun Anda belum memiliki akses. Administrator dapat memperbaikinya di Keycloak.
 - Ubah kata sandi dan autentikasi multifaktor di konsol akun Keycloak.
-- Voxis Source-Available tidak menyediakan pendaftaran mandiri, login sosial, verifikasi email, atau penghapusan akun. Hubungi administrator Anda.
+- Voxis tidak menyediakan pendaftaran mandiri, login sosial, verifikasi email, atau penghapusan akun. Hubungi administrator Anda.
 
 ## {#upload} Unggah audio
 
@@ -45,7 +47,7 @@ Sebelum terunggah, potongan rekaman Anda disimpan di peramban ini. Potongan itu 
 
 Jika administrator menetapkan retensi rekaman, audio rekaman peramban dihapus permanen setelah jangka waktu itu. Transkrip dan rangkumannya tetap ada.
 
-Rekaman standar didukung. Rekaman berprivilese tidak termasuk dalam Voxis Source-Available.
+Rekaman standar didukung. Rekaman berprivilese tidak termasuk dalam Voxis.
 
 Jika transkripsi gagal, kartu aktivitasnya menampilkan kategori kegagalan yang aman. Buka item tersebut, periksa pengaturan penyedia bila perlu, lalu coba lagi.
 

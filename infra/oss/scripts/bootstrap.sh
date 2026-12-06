@@ -8,7 +8,7 @@ umask 077
 host_os=$(uname -s)
 host_arch=$(uname -m)
 [[ "$host_os" == Linux && "$host_arch" == x86_64 ]] || {
-  printf 'Voxis Source-Available requires Linux x86_64/amd64; found %s %s.\n' "$host_os" "$host_arch" >&2
+  printf 'Voxis requires Linux x86_64/amd64; found %s %s.\n' "$host_os" "$host_arch" >&2
   exit 1
 }
 
@@ -33,6 +33,8 @@ if [[ ! -f "$env_file" ]]; then
   printf 'Created %s. Set public URLs and the Speechmatics credential, then rerun this script.\n' "$env_file"
   exit 1
 fi
+
+[[ -s "$root/.source-build/source.tar.gz" ]] || { echo "Prepare the source archive first. See the installation guide." >&2; exit 1; }
 
 set -a
 # shellcheck disable=SC1090

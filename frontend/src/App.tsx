@@ -1,4 +1,4 @@
-/* Voxis Source-Available frontend entry point. See the repository licensing files. */
+/* Voxis frontend entry point. See the repository licensing files. */
 
 import { useEffect, useSyncExternalStore } from 'react'
 import { RouterProvider } from 'react-router-dom'

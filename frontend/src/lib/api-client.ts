@@ -1,4 +1,4 @@
-/* Voxis Source-Available API client. See the repository licensing files. */
+/* Voxis API client. See the repository licensing files. */
 
 import { keycloak } from './keycloak'
 import { useAccessStore } from '@/stores/access'
@@ -22,7 +22,7 @@ export const API_BASE_URL = import.meta.env.VITE_API_URL || '/api/v1'
  * preflights it. The backend already answers OPTIONS; nginx on the upload host
  * must route OPTIONS as well as POST.
  *
- * Not supported in Voxis Source-Available: the bundled Caddy proxy sends
+ * Not supported in Voxis: the bundled Caddy proxy sends
  * `connect-src 'self'` in its Content Security Policy, so the browser blocks
  * any request to a separate upload origin. Leave VITE_UPLOAD_URL unset; the
  * bundled proxy has no request-size cap below the upload limit.

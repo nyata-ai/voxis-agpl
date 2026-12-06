@@ -64,6 +64,7 @@ func buildAPIInfoText(toolNames []string) string {
 	var b strings.Builder
 	b.WriteString("Voxis Transcription Platform - MCP API\n\n")
 	b.WriteString("Voxis exposes organization-scoped tools for secure audio ingestion, transcription, transcript search, citation-grounded answers, summaries, professional briefs, collections, and exports.\n\n")
+	b.WriteString("Voxis is licensed under AGPL-3.0-only. Download this installation’s source at /source.tar.gz and its license at /COPYING on the same origin as the MCP endpoint.\n\n")
 	b.WriteString("Capability groups:\n")
 	for _, group := range registeredCapabilityGroups(toolNames) {
 		b.WriteString("- ")

@@ -80,11 +80,20 @@ describe('i18n locale catalogs', () => {
     }
   })
 
-  it('names the product "Voxis Source-Available", never the old repository name', () => {
+  it('names the product Voxis in all user-facing strings', () => {
     for (const [path, catalog] of Object.entries(modules)) {
       for (const [key, value] of flatten(catalog)) {
-        expect(value, `${path} ${key}`).not.toMatch(/Voxis[- ]OSS|nyata-ai\/Voxis-OSS/i)
+        expect(value, `${path} ${key}`).not.toMatch(/Voxis[- ](?:OSS|Source-Available)/i)
       }
+    }
+  })
+
+  it('identifies the license and publisher in every language', () => {
+    for (const locale of SUPPORTED_LANGUAGE_CODES) {
+      const strings = flatten(readNamespace(locale, 'oss'))
+      expect(strings.get('landing.licenseBody')).toContain('AGPL-3.0-only')
+      expect(strings.get('legal.licenseNotice')).toContain('AGPL-3.0-only')
+      expect(strings.get('legal.licenseNotice')).toContain('{{publisher}}')
     }
   })
 })

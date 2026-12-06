@@ -183,7 +183,7 @@ func validateScanEnforcement(mode, environment string) error {
 
 func validateEncryption(enc EncryptionConfig, _ string) error {
 	if enc.Provider != EncryptionProviderVault {
-		return fmt.Errorf("ENCRYPTION_PROVIDER must be %q in Voxis Source-Available", EncryptionProviderVault)
+		return fmt.Errorf("ENCRYPTION_PROVIDER must be %q in Voxis", EncryptionProviderVault)
 	}
 	if enc.KEKCacheTTL <= 0 || enc.KEKCacheTTL > maxKEKCacheTTL {
 		return fmt.Errorf("KEK_CACHE_TTL must be a positive duration no greater than %s", maxKEKCacheTTL)

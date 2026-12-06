@@ -50,7 +50,7 @@
     "page": "Page {{page}} sur {{pages}} de résultats audio et métadonnées."
   },
   "login": {
-    "title": "Se connecter à Voxis Source-Available",
+    "title": "Se connecter à Voxis",
     "body": "Connectez-vous avec le compte Keycloak local configuré pour cette installation.",
     "button": "Se connecter",
     "accountNote": "Un administrateur crée et gère les comptes dans le service Keycloak fourni.",
@@ -58,7 +58,7 @@
     "back": "Retour à la configuration"
   },
   "landing": {
-    "eyebrow": "Transcription à source disponible",
+    "eyebrow": "Transcription open source",
     "title": "Transcription audio vérifiable avec résumés IA locaux.",
     "summary": "Le propriétaire de l’installation contrôle l’application, le stockage chiffré, le service d’identité et le point de terminaison Gemma. Speechmatics traite l’audio avec l’API cloud et les identifiants du propriétaire.",
     "signIn": "Se connecter",
@@ -71,7 +71,7 @@
     "securityTitle": "Limite de sécurité",
     "securityBody": "Le contenu audio, les transcriptions et les résumés stockés sont chiffrés. Les métadonnées d’identité et d’exploitation restent des données ordinaires de la base de données. Les administrateurs hôtes ayant accès au processus et aux clés restent dans la limite de confiance.",
     "licenseTitle": "Utilisation et licence",
-    "licenseBody": "Gratuit pour un usage personnel non commercial, et pour les activités ordinaires propres des établissements d’enseignement (publics ou privés, y compris les écoles et universités publiques), des organisations à but non lucratif et des institutions religieuses. Des prestataires peuvent l’exploiter pour eux, sans le revendre ni l’héberger pour plusieurs clients. Chacun peut l’évaluer. L’usage en entreprise, le travail pour des clients, l’hébergement commercial et les autres usages gouvernementaux exigent une licence commerciale.",
+    "licenseBody": "La licence AGPL-3.0-only permet à chacun d’utiliser, d’héberger, de modifier et de distribuer Voxis, y compris à des fins commerciales.",
     "pdfLimit": "L’export PDF a une limite connue : les textes chinois, japonais et coréens ne sont pas pris en charge de façon fiable. Utilisez DOCX ou JSON.",
     "terms": "Conditions et licence",
     "security": "Flux de données et sécurité"
@@ -83,18 +83,21 @@
     "boundary": "Les administrateurs hôtes sont dans la limite de confiance"
   },
   "legal": {
-    "termsTitle": "Conditions et licence de Voxis Source-Available",
-    "sourceAvailable": "Voxis Source-Available est un logiciel à code source disponible, et non un logiciel open source. Sa licence n’est pas approuvée par l’Open Source Initiative (OSI). Le texte qui fait foi est le fichier LICENSE du dépôt de code source ; cette page n’en est qu’un résumé.",
-    "allowedUse": "L’utilisation gratuite est autorisée pour l’usage personnel et non commercial par des particuliers, et pour les activités ordinaires propres : des établissements d’enseignement de tout type (publics ou privés, à but lucratif ou non, y compris les écoles et universités publiques) ; des organisations non gouvernementales à but non lucratif, y compris les groupes communautaires ou caritatifs informels qui ne distribuent pas de bénéfices ; et des institutions religieuses. Cela inclut les activités financées par des frais de scolarité, des droits, des subventions ou des dons. Un prestataire, sous-traitant ou bénévole peut installer et exploiter Voxis pour l’un de ces utilisateurs, uniquement pour les activités propres de cet utilisateur. Il peut facturer son travail, mais ne peut ni revendre le logiciel ni l’héberger comme offre commerciale pour plusieurs clients. Les activités commerciales, le travail pour des clients, la revente, l’hébergement commercial et les autres activités gouvernementales exigent une licence commerciale. Contact : oss@nyata.ai.",
-    "evaluation": "Toute personne ou organisation, y compris les particuliers, les indépendants, les entreprises, les organismes publics et les auditeurs, peut inspecter, compiler, tester et modifier Voxis Source-Available pour évaluer sa sécurité ou un éventuel achat. Cela ne couvre pas l’utilisation en production. Les copies partagées doivent conserver la licence et les mentions, signaler les modifications et ne pas être vendues. Les conditions de Speechmatics, du matériel, du stockage, de l’électricité, de l’hébergement et des modèles relèvent de l’opérateur.",
+    "termsTitle": "Conditions et licence de Voxis",
+    "licenseNotice": "{{publisher}} publie Voxis sous la GNU Affero General Public License, version 3 uniquement (AGPL-3.0-only). Le logiciel est fourni sans garantie.",
+    "distribution": "Si vous distribuez des copies, conservez la licence et les mentions de droit d’auteur. Si vous distribuez le programme compilé, fournissez le code source correspondant selon les modalités de la licence.",
+    "network": "Si vous modifiez Voxis et que des utilisateurs accèdent à votre version par le réseau, proposez-leur, de manière bien visible, d’en obtenir gratuitement le code source correspondant complet. Les logiciels et services tiers ont leurs propres conditions.",
+    "source": "Télécharger le code source",
+    "license": "Lire la licence complète",
+    "thirdParty": "Licences des composants tiers",
     "dataTitle": "Flux de données et limites de sécurité",
-    "dataFlow": "Voxis Source-Available envoie l’audio à l’API cloud de Speechmatics avec les identifiants du propriétaire de l’installation, sous un nom de fichier générique. Speechmatics renvoie la transcription, puis Voxis lui demande de supprimer la tâche. Les transcriptions sont envoyées au point de terminaison Gemma local pour les fonctions d’IA. L’application stocke les médias, transcriptions et résumés sous forme chiffrée.",
+    "dataFlow": "Voxis envoie l’audio à l’API cloud de Speechmatics avec les identifiants du propriétaire de l’installation, sous un nom de fichier générique. Speechmatics renvoie la transcription, puis Voxis lui demande de supprimer la tâche. Les transcriptions sont envoyées au point de terminaison Gemma local pour les fonctions d’IA. L’application stocke les médias, transcriptions et résumés sous forme chiffrée.",
     "boundary": "Du texte en clair peut exister temporairement pendant la validation ou le traitement des médias, ou leur envoi à Speechmatics. Le service de clés local exporte les clés vers l’application en cours d’exécution, qui met en cache le matériel de clé en mémoire. Un administrateur hôte ayant accès au processus en cours et aux clés fait partie de la limite de confiance.",
     "retention": "Supprimer un enregistrement efface définitivement du serveur son audio, ses transcriptions, ses résumés et les informations du fichier. Les copies présentes dans les sauvegardes existantes subsistent jusqu’à ce que l’opérateur supprime ou renouvelle ces sauvegardes."
   },
   "admin": {
     "title": "Administration",
-    "description": "Commandes opérationnelles de cette installation Voxis Source-Available.",
+    "description": "Commandes opérationnelles de cette installation Voxis.",
     "system": "Système",
     "systemDescription": "État de l’hôte, du stockage et des dépendances.",
     "refresh": "Actualiser",

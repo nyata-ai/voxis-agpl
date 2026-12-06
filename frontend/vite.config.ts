@@ -2,9 +2,11 @@ import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import path from 'path'
+import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'url'
 
 const here = path.dirname(fileURLToPath(import.meta.url))
+const licenseFileName = 'third-party-licenses.md'
 const devProxyTarget = process.env.VITE_DEV_PROXY_TARGET ?? 'http://localhost:8080'
 
 // Dev-server proxy only. `changeOrigin` rewrites Host to the backend, so the
@@ -20,6 +22,24 @@ const stripBrowserOrigin = (proxy: {
 }
 
 export default defineConfig({
+  build: {
+    license: { fileName: licenseFileName },
+    rollupOptions: {
+      plugins: [{
+        name: 'voxis-browser-notices',
+        generateBundle: {
+          order: 'post',
+          handler(_, bundle) {
+            const asset = bundle[licenseFileName]
+            if (asset?.type !== 'asset' || typeof asset.source !== 'string') {
+              this.error('Vite did not emit the browser dependency licenses.')
+            }
+            asset.source += '\n' + readFileSync(path.join(here, 'THIRD_PARTY_BROWSER_NOTICES.txt'), 'utf8')
+          },
+        },
+      }],
+    },
+  },
   plugins: [react({ babel: { plugins: [['babel-plugin-react-compiler', {}]] } }), tailwindcss()],
   resolve: { alias: { '@': path.resolve(here, './src') } },
   server: {

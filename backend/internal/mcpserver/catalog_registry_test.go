@@ -75,6 +75,9 @@ func TestAPIInfoResourceListsOnlyRegisteredTools(t *testing.T) {
 	names := registeredToolNames(t)
 
 	text := buildAPIInfoText(names)
+	assert.Contains(t, text, "AGPL-3.0-only")
+	assert.Contains(t, text, "/source.tar.gz")
+	assert.Contains(t, text, "/COPYING")
 
 	assert.Contains(t, text, "Available tools ("+strconv.Itoa(len(names))+")")
 	for _, name := range names {

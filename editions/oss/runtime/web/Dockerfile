@@ -4,10 +4,9 @@ ARG NODE_IMAGE=node@sha256:6dac556d980b7f0e5498d08f08cee0ca67798b4ad6c23964a9214
 ARG CADDY_IMAGE=voxis-oss-caddy:2.11.7-voxis.1-72dd0fb0
 
 FROM ${NODE_IMAGE} AS build
-WORKDIR /src
-COPY package.json package-lock.json .npmrc ./
+ADD source.tar.gz /snapshot/
+WORKDIR /snapshot/frontend
 RUN npm ci
-COPY . .
 
 # The public browser bundle must stay on the same HTTPS origin that Caddy owns.
 ARG VITE_API_URL=/api/v1
@@ -21,6 +20,7 @@ ENV VITE_API_URL=${VITE_API_URL} \
 RUN npm run build:strict
 
 FROM ${CADDY_IMAGE}
+LABEL org.opencontainers.image.authors="PT Karya Nyata Teknologi, Indonesia"
 USER 0
 RUN printf '%s\n' \
     '{' \
@@ -31,10 +31,14 @@ RUN printf '%s\n' \
     ':8080 {' \
     '  root * /srv' \
     '  encode zstd gzip' \
+    '  header /COPYING Content-Type "text/plain; charset=utf-8"' \
+    '  header /source.tar.gz Content-Type application/gzip' \
     '  try_files {path} /index.html' \
     '  file_server' \
     '}' > /etc/caddy/Caddyfile
-COPY --from=build --chown=10001:10001 /src/dist /srv
+COPY --from=build --chown=10001:10001 /snapshot/frontend/dist /srv
+COPY --from=build --chown=10001:10001 /snapshot/LICENSE /srv/COPYING
+COPY --chown=10001:10001 --chmod=0444 source.tar.gz /srv/source.tar.gz
 ENV HOME=/tmp \
     XDG_CONFIG_HOME=/tmp \
     XDG_DATA_HOME=/tmp
