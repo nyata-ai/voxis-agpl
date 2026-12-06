@@ -15,7 +15,9 @@ Voxis runs on a Linux host with Docker Compose. The installation includes:
 
 It supports uploads, browser recording with recovery, the library and reader, editing, search, summaries, exports, activity tracking, API keys, MCP, settings, and administration.
 
-It leaves out URL transcription, privileged recording, billing, payments, credit purchases, Gemini provider controls, self-service sign-up, social login, Turnstile, and contact-email workflows. These are not planned for this edition.
+It leaves out URL transcription, privileged recording, billing, payments, credit purchases, self-service sign-up, social login, Turnstile, and contact-email workflows. These are not planned for this edition.
+
+Gemini 4 Live is planned as an additional transcription engine. It has no date yet.
 
 ## Known gaps
 

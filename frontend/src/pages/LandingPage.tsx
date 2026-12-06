@@ -54,7 +54,7 @@ export function LandingPage() {
           <Link to="/terms">{t('landing.terms')}</Link>
           <a href="/source.tar.gz">{t('legal.source')}</a>
           <Link to="/privacy">{t('landing.security')}</Link>
-          <a href="mailto:oss@nyata.ai">oss@nyata.ai</a>
+          <a href="mailto:pranata@nyata.ai">pranata@nyata.ai</a>
         </div>
       </footer>
     </main>
