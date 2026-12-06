@@ -1,6 +1,6 @@
 {
   "@context": "https://openvex.dev/ns/v0.2.0",
-  "@id": "https://github.com/nyata-ai/voxis-source-available/blob/main/infra/oss/security/llama-5266f24.openvex.json",
+  "@id": "https://github.com/nyata-ai/voxis-agpl/blob/main/infra/oss/security/llama-5266f24.openvex.json",
   "author": "PT Karya Nyata Teknologi, Indonesia",
   "timestamp": "2026-12-06T03:43:00Z",
   "version": 2,

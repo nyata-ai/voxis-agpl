@@ -33,7 +33,7 @@ export function LandingPage() {
             <Link to="/guide">{t('landing.guide')}</Link>
           </Button>
           <Button asChild variant="outline" size="lg">
-            <a href="https://github.com/nyata-ai/voxis-source-available/blob/main/infra/oss/README.md" rel="noreferrer">
+            <a href="https://github.com/nyata-ai/voxis-agpl/blob/main/infra/oss/README.md" rel="noreferrer">
               {t('landing.setup')}
             </a>
           </Button>
