@@ -6,11 +6,11 @@ This document explains what Voxis stores, where data goes, how deletion works, a
 
 | Data | How it is stored |
 | --- | --- |
-| Audio, transcripts, and summaries | Encrypted by the application with a per-organization key before they reach disk or the database. |
+| Audio, transcripts, and summaries | Encrypted by the application with a per-organisation key before they reach disk or the database. |
 | Media details: filename, title, description, type, size, duration, hash, timestamps | Ordinary database columns, not encrypted. Collection names and descriptions are also ordinary data. |
 | Accounts, jobs, errors, model metadata | Ordinary database data. Voxis does not encrypt the whole database. |
-| Organization keys | Managed by the bundled OpenBao key store. The application loads organization keys into its own memory while it runs. |
-| Scratch files | While a file is checked, scanned, converted, or sent to Speechmatics, a plaintext copy can exist briefly in protected scratch storage on the server. Scratch storage is not part of the encrypted-storage or backup design. |
+| Organisation keys | Managed by the bundled OpenBao key store. The application loads organisation keys into its own memory while it runs. |
+| Scratch files | While a file is checked, scanned, converted, or sent to the transcription service, a plaintext copy can exist briefly in protected scratch storage on the server. Scratch storage is not part of the encrypted-storage or backup design. |
 | Logs | Record IDs, status values, and error categories. They do not record filenames, titles, descriptions, or transcript text. Raw error bodies from HTTP requests and providers are left out. Treat logs as sensitive all the same. |
 
 ## Source downloads
@@ -21,7 +21,11 @@ Each installation offers the corresponding Voxis source at `/source.tar.gz`. Thi
 
 **Speechmatics (cloud transcription).** The server sends the audio to Speechmatics using the operator's own Speechmatics account. It sends a generic filename, not the original one, and tries to strip embedded media metadata first. If stripping fails, it sends the original file, so embedded metadata can reach Speechmatics. Speechmatics returns the transcript. After a job finishes, Voxis asks Speechmatics to delete it. A periodic cleaner retries any deletion that failed.
 
-The default endpoint is Speechmatics' EU region, `https://eu1.asr.api.speechmatics.com` (`SPEECHMATICS_API_URL` in `infra/oss/.env.example`). Operators can choose another Speechmatics region. The operator is responsible for the Speechmatics account, its charges, its terms, and any data-processing agreement. Speechmatics also offers on-premises deployments by separate arrangement; Voxis has not been verified with one.
+The default endpoint is Speechmatics' EU region, `https://eu1.asr.api.speechmatics.com` (`SPEECHMATICS_API_URL` in `infra/oss/.env.example`). Operators can choose another Speechmatics region. The operator is responsible for the Speechmatics account, its charges, its terms, and any data-processing agreement. Speechmatics also offers on-premises deployments by separate arrangement.
+
+**Speechmatics on your own hardware (optional).** With `SPEECHMATICS_MODE=container`, Voxis sends the audio to Speechmatics' batch container on a server the operator runs, so the audio does not leave the operator's network. No API key is used. The container cannot delete jobs, so Voxis marks them deleted without a request; the container's own job history and output files are the operator's to purge. Voxis has been tested against a simulated container built from Speechmatics' documentation, not against a real one.
+
+**Microsoft MAI-Transcribe (optional).** With `TRANSCRIPTION_PROVIDER=mai`, Voxis sends the audio to MAI-Transcribe on the operator's own Azure Speech resource instead of Speechmatics. It first converts the audio to 16 kHz mono WAV, which leaves out embedded media metadata, and sends long recordings in pieces of up to 30 minutes. Microsoft documents that its fast transcription keeps no audio or transcript after answering, so Voxis has no deletion step for MAI. The operator is responsible for the Azure resource, its region, its charges, its terms, and any data-processing agreement.
 
 **Local Gemma model (summaries and questions).** Summaries, key points, action items, and answers to questions are produced by the Gemma model that the operator runs, normally on the same host. Transcript text is sent only to that endpoint. The endpoint must stay on a private network. The application warns if it is configured with a public address. High-stakes summary profiles are off by default.
 
@@ -59,6 +63,8 @@ This is permanent removal, not a hidden "deleted" flag. Existing backups keep th
 
 Deleting a transcript permanently removes it and its summaries in the same way. Deleting a single summary through the API only hides it, because regenerating that summary type restores it; its text is removed when the transcript or media is deleted.
 
+When a transcription fails or is deleted, the database clears the text of its segments as well, and refuses to store segment text for it later. Pieces of a browser recording that remain on the server after the recording has finished or been abandoned are purged by a periodic cleaner.
+
 Recording retention, when an administrator turns it on, deletes the audio of browser recordings after the chosen period, using the same permanent removal. The transcripts and summaries of those recordings stay until someone deletes the recording.
 
 ### Removing all data for one person
@@ -93,9 +99,9 @@ Containers are split into separate networks. The databases, the OpenBao key stor
 
 ## Known limits
 
-- **Host administrators are inside the trust boundary.** The application loads organization keys into its memory. Anyone who controls the host, the running containers, or the key store can read the data.
-- **Encrypted fields are not bound to their records.** Encrypted values do not carry the ID of the record they belong to (no additional authenticated data). Someone with write access to the database could move an encrypted value from one record to another within the same organization, and the application would decrypt it without noticing.
-- **Speechmatics is a cloud processor.** It receives the audio. Its handling is governed by the operator's agreement with Speechmatics.
+- **Host administrators are inside the trust boundary.** The application loads organisation keys into its memory. Anyone who controls the host, the running containers, or the key store can read the data.
+- **Encrypted fields are not bound to their records.** Encrypted values do not carry the ID of the record they belong to (no additional authenticated data). Someone with write access to the database could move an encrypted value from one record to another within the same organisation, and the application would decrypt it without noticing.
+- **The transcription service receives the audio.** Speechmatics' cloud service, or Microsoft when MAI-Transcribe is chosen, processes the audio under the operator's agreement with that provider. Only the on-premises Speechmatics container keeps audio on the operator's network.
 - **Metadata is not encrypted.** See the table above.
 - **Release images are not signed.** Build from source or verify image digests.
 - **Storage quotas are not enforced** in this edition. Monitor disk space on the host.

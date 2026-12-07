@@ -11,7 +11,7 @@ Voxis runs on a Linux host with Docker Compose. The installation includes:
 - ClamAV malware scanning and a media-parsing sandbox;
 - encrypted local storage for audio, transcripts, and summaries;
 - a local Gemma 4 12B model for summaries; and
-- transcription through the operator's own Speechmatics cloud account.
+- transcription through the operator's own Speechmatics cloud account by default, Speechmatics' batch container on the operator's own hardware, or, as an opt-in, Microsoft MAI-Transcribe.
 
 It supports uploads, browser recording with recovery, the library and reader, editing, search, summaries, exports, activity tracking, API keys, MCP, settings, and administration.
 
@@ -27,7 +27,8 @@ These are areas where the software is limited today. We may address some of them
 - **Record binding for encrypted fields.** Encrypted values are not yet bound to the ID of the record they belong to.
 - **Signed backups.** Backups are encrypted but not signed.
 - **Storage quotas.** Not enforced in this edition.
-- **On-premises transcription.** Speechmatics offers on-premises deployments by separate arrangement. Voxis has not been verified end to end with one.
+- **On-premises transcription.** Voxis can connect to Speechmatics' batch container on the operator's own hardware. It has been tested only against a simulated container, not a real one.
+- **Speaker labels with MAI-Transcribe.** MAI numbers speakers afresh in every 30-minute piece and ignores a declared speaker count, so long recordings can show more speakers than took part until they are renamed.
 - **Larger summary context on CPU.** The bundled CPU setup uses a 16K context. A 32K context has been tested only on a GPU.
 - **Summary evidence.** Timestamp and speaker grounding, anchored summaries across several chunks, and speed on typical hardware have not been measured. See [model validation](model-validation.md).
 
