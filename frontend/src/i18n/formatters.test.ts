@@ -25,8 +25,8 @@ describe('createFormatters', () => {
   it('formats long dates with the requested locale', () => {
     const date = new Date(Date.UTC(2026, 4, 22, 12, 0, 0))
 
-    expect(createFormatters('fr').longDate(date)).toBe(
-      new Intl.DateTimeFormat('fr', {
+    expect(createFormatters('de').longDate(date)).toBe(
+      new Intl.DateTimeFormat('de', {
         weekday: 'long',
         day: 'numeric',
         month: 'long',
@@ -45,12 +45,12 @@ describe('createFormatters', () => {
   })
 
   it('formats relative days with Intl.RelativeTimeFormat', () => {
-    const formatters = createFormatters('es')
+    const formatters = createFormatters('id')
     const now = new Date(Date.UTC(2026, 5, 7, 12, 0, 0))
     const yesterday = new Date(Date.UTC(2026, 5, 6, 12, 0, 0))
 
     expect(formatters.relativeDate(yesterday, now)).toBe(
-      new Intl.RelativeTimeFormat('es', { numeric: 'auto' }).format(-1, 'day')
+      new Intl.RelativeTimeFormat('id', { numeric: 'auto' }).format(-1, 'day')
     )
   })
 
@@ -107,9 +107,9 @@ describe('createFormatters', () => {
   })
 
   it('formats UTC month ranges with localized month names', () => {
-    const formatters = createFormatters('ja')
+    const formatters = createFormatters('zh-CN')
     const now = new Date(Date.UTC(2026, 0, 15, 12, 0, 0))
 
-    expect(formatters.monthRangeUTC(now)).toBe('1月 1–15')
+    expect(formatters.monthRangeUTC(now)).toBe('一月 1–15')
   })
 })

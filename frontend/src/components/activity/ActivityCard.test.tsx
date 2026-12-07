@@ -55,7 +55,7 @@ describe('ActivityCard', () => {
 
     expect(screen.getByText('Morning standup')).toBeInTheDocument()
     expect(screen.getByText('Saving')).toBeInTheDocument()
-    expect(screen.getByText(/2m/)).toBeInTheDocument()
+    expect(screen.getByText('2 minutes ago')).toBeInTheDocument()
     // Saving → Ready, decorative, with the current step pulsing in place of a spinner.
     const track = screen.getByTestId('step-track')
     expect(track).toHaveAttribute('aria-hidden', 'true')
@@ -64,36 +64,36 @@ describe('ActivityCard', () => {
       'pending',
     ])
     expect(container.querySelector('[class*="animate-spin"]')).not.toBeInTheDocument()
-    // Peach intake disc for a recording.
+    // A neutral microphone icon for a recording (no intake colour).
     expect(container.querySelector('[data-intake="record"]')).toBeInTheDocument()
   })
 
-  it('uses inverse surface tokens and readable in-progress controls', () => {
+  // Counsel: a white card on a hairline with at most a soft shadow (it
+  // floats), ink text and the running step in ink at 600: running work is
+  // never green. No ink slab.
+  it('is a white card with ink text and the running step in ink, not green', () => {
     renderCard(baseItem)
 
-    expect(screen.getByTestId('activity-card')).toHaveClass(
-      'border-background/20',
-      'bg-foreground',
-      'text-background',
-    )
-    expect(screen.getByText('Saving').closest('div')).toHaveClass('text-background/70')
-    expect(screen.getByRole('button', { name: 'Dismiss' })).toHaveClass(
-      'text-background',
-      'hover:bg-background/15',
-    )
+    const card = screen.getByTestId('activity-card')
+    expect(card).toHaveClass('border', 'bg-card', 'text-foreground', 'shadow-sm')
+    expect(card.className).not.toMatch(/bg-foreground|text-background|shadow-lg/)
+    expect(screen.getByText('Saving')).toHaveClass('font-semibold', 'text-foreground')
+    expect(screen.getByText('Saving')).not.toHaveClass('text-mark')
+    expect(screen.getByText('Saving').closest('div')).toHaveClass('text-muted-foreground')
+    expect(screen.getByRole('button', { name: 'Dismiss' })).toHaveClass('h-11', 'md:h-8')
   })
 
   it('ticks elapsed time while an item remains in progress', () => {
     vi.useFakeTimers()
     renderCard({ ...baseItem, started_at: '2026-07-09T05:59:01Z' })
 
-    expect(screen.getByText('59s')).toBeInTheDocument()
+    expect(screen.getByText('59 seconds ago')).toBeInTheDocument()
 
     act(() => {
       vi.advanceTimersByTime(1000)
     })
 
-    expect(screen.getByText('1m')).toBeInTheDocument()
+    expect(screen.getByText('1 minute ago')).toBeInTheDocument()
   })
 
   it('shows ready actions for a completed item', async () => {
@@ -116,7 +116,7 @@ describe('ActivityCard', () => {
       stage: 'transcribing',
     })
 
-    expect(screen.getByText('Transcription failed')).toHaveClass('text-destructive-inverse')
+    expect(screen.getByText('Transcription failed')).toHaveClass('text-destructive')
     expect(screen.queryByRole('button', { name: 'Try again' })).not.toBeInTheDocument()
   })
 
@@ -165,7 +165,7 @@ describe('ActivityCard', () => {
       detail: { terminal: 2, total: 4 },
     })
 
-    expect(screen.getByText('Briefing 2 of 4')).toBeInTheDocument()
+    expect(screen.getByText('Summary 2 of 4')).toBeInTheDocument()
     expect(
       [...screen.getByTestId('step-track').querySelectorAll('[data-step]')].map((dot) =>
         dot.getAttribute('data-step'),

@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { afterEach, describe, it, expect, vi, beforeEach } from 'vitest'
 import { act, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { TranscriptViewer } from './TranscriptViewer'
@@ -62,20 +62,189 @@ function renderViewer(props: ViewerProps = {}) {
   return { ...view, onFollowingChange, rerenderViewer }
 }
 
-describe('TranscriptViewer', () => {
-  // The tray's pill and this one share a band on phones; side by side they
-  // overlapped by 23 to 69 px at 375 px, depending on the language.
-  it('keeps the Follow pill clear of the activity tray at phone and tablet widths', () => {
-    renderViewer({ following: false })
-    expect(screen.getByRole('button', { name: /follow/i })).toHaveClass(
-      'md:max-lg:left-[calc(var(--app-sidebar-w)_+_1.5rem)]',
-      'max-md:[body:has([data-activity-tray])_&]:bottom-[calc(var(--reader-dock-h,0rem)_+_5rem)]',
-    )
-  })
+function box(left: number, top: number, width: number, height: number): DOMRect {
+  return { left, top, width, height, right: left + width, bottom: top + height, x: left, y: top } as DOMRect
+}
 
+/** A stand-in activity tray: its one drawn part at `rect`. */
+function mountTray(rect: DOMRect): () => void {
+  const tray = document.createElement('aside')
+  tray.setAttribute('data-activity-tray', '')
+  const part = document.createElement('div')
+  part.setAttribute('data-tray-part', '')
+  tray.appendChild(part)
+  document.body.appendChild(tray)
+  const layout = vi.spyOn(Element.prototype, 'getBoundingClientRect')
+  layout.mockImplementation(function (this: Element) {
+    if (this.matches('[data-tray-part]')) return rect
+    if (this.matches('[data-testid="transcript-scroll-container"]')) return box(0, 0, 800, 600)
+    if (this.matches('button[aria-label="Follow playback"]')) return box(140, 700, 110, 44)
+    return box(0, 0, 0, 0)
+  })
+  return () => {
+    layout.mockRestore()
+    tray.remove()
+  }
+}
+
+/** Below `lg`: the page scrolls, not the transcript's box. */
+function narrowScreen(): () => void {
+  const original = window.matchMedia
+  window.matchMedia = ((query: string) => ({
+    matches: false,
+    media: query,
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
+  })) as unknown as typeof window.matchMedia
+  return () => {
+    window.matchMedia = original
+  }
+}
+
+describe('TranscriptViewer', () => {
   beforeEach(() => {
     // jsdom has no layout engine; scrollTo is a stub that logs "not implemented".
     Element.prototype.scrollTo = vi.fn()
+    Element.prototype.scrollBy = vi.fn()
+  })
+
+  describe('activity tray clearance', () => {
+    let cleanups: (() => void)[] = []
+    afterEach(() => {
+      for (const cleanup of cleanups) cleanup()
+      cleanups = []
+    })
+
+    // From `lg` the tray stands on the box's bottom-right corner: the box gets
+    // room at its foot for the last turn, and the Follow pill takes the other
+    // corner. Measured from the tray, whatever its size.
+    it('pads the scroll box by what the tray covers and moves the pill left', () => {
+      cleanups.push(mountTray(box(600, 520, 300, 60)))
+      const { container } = renderViewer({ following: false })
+      const scrollBox = container.querySelector<HTMLElement>('[data-testid="transcript-scroll-container"]')
+      // 600 - 520 = 80 px covered, plus 12 px of air.
+      expect(scrollBox!.style.paddingBottom).toBe('92px')
+      expect(screen.getByRole('button', { name: /follow playback/i })).toHaveClass('lg:left-3', 'lg:right-auto')
+    })
+
+    it('leaves the box alone when the tray stands beside it', () => {
+      cleanups.push(mountTray(box(820, 520, 300, 60)))
+      const { container } = renderViewer({ following: false })
+      const scrollBox = container.querySelector<HTMLElement>('[data-testid="transcript-scroll-container"]')
+      expect(scrollBox!.style.paddingBottom).toBe('')
+      expect(screen.getByRole('button', { name: /follow playback/i })).not.toHaveClass('lg:left-3')
+    })
+
+    // The tray's pill and this one share a band on phones; side by side they
+    // overlapped by 23 to 69 px at 375 px, depending on the language.
+    it('lifts the Follow pill above the tray where they share a column', () => {
+      cleanups.push(narrowScreen())
+      cleanups.push(mountTray(box(54, window.innerHeight - 100, 320, 44)))
+      renderViewer({ following: false })
+      // 100 px above the window's foot, plus 12 px of air.
+      expect(screen.getByRole('button', { name: /follow playback/i }).style.bottom).toBe(
+        'max(calc(var(--reader-dock-h, 0rem) + 1rem), 112px)',
+      )
+    })
+
+    it('keeps the pill in place without a tray', () => {
+      cleanups.push(narrowScreen())
+      renderViewer({ following: false })
+      const pill = screen.getByRole('button', { name: /follow playback/i })
+      expect(pill.style.bottom).toBe('')
+      expect(pill).toHaveClass('md:max-lg:left-[calc(var(--app-sidebar-w)_+_1.5rem)]')
+    })
+  })
+
+  describe('keyboard', () => {
+    const turns = () => screen.getAllByRole('button')
+
+    it('makes the transcript one Tab stop, on the playing turn', () => {
+      renderViewer({ currentTime: 4.0 })
+      expect(turns().map((turn) => turn.tabIndex)).toEqual([-1, 0, -1])
+    })
+
+    it('starts on the first turn when nothing is playing', () => {
+      renderViewer()
+      expect(turns().map((turn) => turn.tabIndex)).toEqual([0, -1, -1])
+    })
+
+    it('moves between turns with the arrows, Home and End, and stays inside', async () => {
+      renderViewer()
+      const user = userEvent.setup()
+      await user.tab()
+      expect(turns()[0]).toHaveFocus()
+
+      await user.keyboard('{ArrowDown}')
+      expect(turns()[1]).toHaveFocus()
+      expect(turns().map((turn) => turn.tabIndex)).toEqual([-1, 0, -1])
+
+      await user.keyboard('{End}')
+      expect(turns()[2]).toHaveFocus()
+      await user.keyboard('{ArrowDown}')
+      expect(turns()[2]).toHaveFocus()
+
+      await user.keyboard('{Home}')
+      expect(turns()[0]).toHaveFocus()
+      await user.keyboard('{ArrowUp}')
+      expect(turns()[0]).toHaveFocus()
+    })
+
+    it('jumps ten turns with PageDown and PageUp, stopping at the ends', async () => {
+      const many: Utterance[] = Array.from({ length: 25 }, (_, i) => ({
+        ...mockUtterances[0]!,
+        id: i,
+        start: i * 2,
+        end: i * 2 + 2,
+        text: `Turn ${i}`,
+      }))
+      renderViewer({ utterances: many })
+      const user = userEvent.setup()
+      await user.tab()
+      await user.keyboard('{PageDown}')
+      expect(screen.getByRole('button', { name: /Turn 10$/ })).toHaveFocus()
+      await user.keyboard('{PageDown}{PageDown}')
+      expect(screen.getByRole('button', { name: /Turn 24$/ })).toHaveFocus()
+      await user.keyboard('{PageUp}')
+      expect(screen.getByRole('button', { name: /Turn 14$/ })).toHaveFocus()
+    })
+
+    it('seeks to the focused turn on Enter and Space', async () => {
+      const onSeek = vi.fn()
+      renderViewer({ onSeek })
+      const user = userEvent.setup()
+      await user.tab()
+      await user.keyboard('{ArrowDown}{Enter}')
+      expect(onSeek).toHaveBeenLastCalledWith(3.5)
+      await user.keyboard('{ArrowDown} ')
+      expect(onSeek).toHaveBeenLastCalledWith(7.0)
+    })
+
+    it('scrolls a turn the arrows reach into view, inside the box', async () => {
+      const scrollBy = vi.fn()
+      Element.prototype.scrollBy = scrollBy
+      renderViewer()
+      const user = userEvent.setup()
+      await user.tab()
+      await user.keyboard('{ArrowDown}')
+      expect(scrollBy).toHaveBeenCalled()
+    })
+
+    it('returns Tab to the playing turn once focus has left the list', async () => {
+      const { rerenderViewer } = renderViewer({ currentTime: 0.5 })
+      const user = userEvent.setup()
+      await user.tab()
+      await user.keyboard('{End}')
+      await user.tab()
+      expect(document.body).toHaveFocus()
+      rerenderViewer({ currentTime: 4.0 })
+      expect(turns().map((turn) => turn.tabIndex)).toEqual([-1, 0, -1])
+    })
+
+    it('names each turn by speaker, time and words for a screen reader', () => {
+      renderViewer()
+      expect(turns()[2]).toHaveAccessibleName(/^Speaker 1\s*00:07.*Let us discuss the agenda\.$/)
+    })
   })
 
   it('renders all utterances', () => {
@@ -172,27 +341,30 @@ describe('TranscriptViewer', () => {
 
   it('shows empty state when no utterances', () => {
     renderViewer({ utterances: [] })
-    expect(screen.getByText('No utterances available.')).toBeInTheDocument()
+    expect(screen.getByText('No transcript text available.')).toBeInTheDocument()
   })
 
-  it('marks the active turn with the coral edge and the soft paper ground, borderless otherwise', () => {
+  it('washes the playing turn green with rounded corners, and draws no edge bar', () => {
     const { container } = renderViewer({ currentTime: 4.0 })
     // At currentTime=4.0, second utterance (start=3.5, end=7.0) should be active
     const buttons = container.querySelectorAll('button')
-    expect(buttons[0]).not.toHaveClass('bg-paper-soft')
-    expect(buttons[0].className).not.toMatch(/border-[lb]/)
-    expect(buttons[1]).toHaveClass('bg-paper-soft')
-    expect(buttons[1]).toHaveClass('before:bg-coral-mark')
-    expect(buttons[0]).not.toHaveClass('before:bg-coral-mark')
+    expect(buttons[1]).toHaveClass('bg-playing', 'rounded-lg')
+    expect(buttons[1]).toHaveAttribute('data-playing', 'true')
+    expect(buttons[1].className).not.toMatch(/before:/)
+    expect(buttons[0]).not.toHaveClass('bg-playing')
+    expect(buttons[0]).not.toHaveAttribute('data-playing')
     // Nothing shifts when a turn lights up: the same padding on both.
     expect(buttons[0]).toHaveClass('px-3')
     expect(buttons[1]).toHaveClass('px-3')
   })
 
-  it('renders the turns on a rail beside the words', () => {
+  it('rules the turns apart and sets each on a 132 px meta column beside the words', () => {
     const { container } = renderViewer()
-    const row = container.querySelectorAll('[role="listitem"]')[0]
-    expect(row?.querySelector('button')).toHaveClass('sm:grid-cols-[112px_minmax(0,1fr)]')
+    const rows = container.querySelectorAll('[role="listitem"]')
+    expect(rows[0]?.querySelector('button')).toHaveClass('sm:grid-cols-[132px_minmax(0,1fr)]')
+    expect(rows[1]).toHaveClass('border-t', 'border-border')
+    // The first turn has nothing above it to be ruled from.
+    expect(rows[0]).toHaveClass('first:border-t-0')
   })
 
   // The browser picks CJK glyph shapes and line breaking from `lang`, and a
@@ -234,9 +406,8 @@ describe('TranscriptViewer', () => {
     expect(scrollContainer).toBeInTheDocument()
     expect(scrollContainer).toHaveClass('lg:overflow-y-auto')
     expect(scrollContainer).toHaveClass('lg:overscroll-contain')
-    expect(scrollContainer).toHaveClass(
-      'lg:max-h-[calc(100vh_-_10rem_-_var(--reader-nav-h,0rem)_-_var(--reader-dock-h,0rem))]'
-    )
+    // As tall as the column leaves it: the reader is one window tall from lg.
+    expect(scrollContainer).toHaveClass('lg:h-full')
     expect(scrollContainer).not.toHaveClass('max-h-[60vh]')
     expect(scrollContainer).not.toHaveClass('overflow-y-auto')
     // The gutter is reserved so the words never sit under a hover scrollbar.
@@ -295,7 +466,8 @@ describe('TranscriptViewer', () => {
       // "the meeting" and "the agenda" — one mark each, row 2 has no "the".
       expect(marks).toHaveLength(2)
       expect(marks[0]).toHaveTextContent('the')
-      expect(marks[0]?.className).toContain('bg-coral/20')
+      // A highlighter wash, distinct from the green playing turn.
+      expect(marks[0]?.className).toContain('bg-warning/20')
 
       const rows = container.querySelectorAll('[role="listitem"]')
       expect(rows[0]).toHaveAttribute('data-match', 'true')
@@ -450,7 +622,7 @@ describe('TranscriptViewer', () => {
       const { container } = renderViewer({ currentTime: 4.0, searchQuery: 'the' })
       const rows = container.querySelectorAll('[role="listitem"]')
       // Row 2 is the playing segment AND a non-match: dimmed, still highlighted.
-      expect(rows[1]?.querySelector('button')).toHaveClass('bg-paper-soft')
+      expect(rows[1]?.querySelector('button')).toHaveClass('bg-playing')
       expect(rows[1]?.querySelector('button')).toHaveClass('opacity-40')
     })
   })
@@ -462,34 +634,34 @@ describe('TranscriptViewer', () => {
       { ...mockUtterances[2], speaker: 1, language: 'en' },
     ]
 
-    it('shows the name and disc only when the speaker changes, with air above the change', () => {
+    it('shows the name and dot only when the speaker changes', () => {
       const { container } = renderViewer({ utterances: run, speakerMap: { '0': 'Ana Vidal' } })
       const rows = container.querySelectorAll('[role="listitem"]')
       // The follow-on turn keeps its name for a screen reader only.
       expect(rows[1]?.querySelector('.sr-only')).toHaveTextContent('Ana Vidal')
-      expect(rows[1]?.querySelector('[data-testid="speaker-disc"]')).toBeNull()
-      expect(rows[0]?.querySelector('[data-testid="speaker-disc"]')).toHaveTextContent('A')
-      // Unnamed: the disc carries the speaker number.
-      expect(rows[2]?.querySelector('[data-testid="speaker-disc"]')).toHaveTextContent('2')
-      expect(rows[2]).toHaveClass('pt-3')
-      expect(rows[1]).not.toHaveClass('pt-3')
-      expect(rows[0]).not.toHaveClass('pt-3')
+      expect(rows[1]?.querySelector('[data-testid="speaker-dot"]')).toBeNull()
+      expect(rows[0]?.querySelector('[data-testid="speaker-dot"]')).not.toBeNull()
+      expect(rows[2]?.querySelector('[data-testid="speaker-dot"]')).not.toBeNull()
+      // The name is always beside the dot: colour is never the only cue.
+      expect(rows[0]).toHaveTextContent('Ana Vidal')
+      expect(rows[2]).toHaveTextContent('Speaker 2')
     })
 
-    it('colours the disc by speaker number and never the text', () => {
+    it('colours an 8 px dot by speaker number and never the text', () => {
       const { container } = renderViewer({ utterances: run })
-      const discs = container.querySelectorAll('[data-testid="speaker-disc"]')
-      expect(discs[0]).toHaveClass('bg-peach')
-      expect(discs[1]).toHaveClass('bg-mint')
-      expect(discs[0]).toHaveAttribute('aria-hidden', 'true')
-      expect(screen.getAllByText('Speaker 1')[0]).toHaveClass('text-foreground')
+      const dots = container.querySelectorAll('[data-testid="speaker-dot"]')
+      expect(dots[0]).toHaveClass('bg-speaker-1', 'h-2', 'w-2', 'rounded-full')
+      expect(dots[1]).toHaveClass('bg-speaker-2')
+      expect(dots[0]).toHaveAttribute('aria-hidden', 'true')
+      expect(dots[0]).toBeEmptyDOMElement()
+      expect(screen.getAllByText('Speaker 1')[0]).toHaveClass('text-foreground', 'font-semibold')
     })
 
-    it('labels a language switch in codes, with the switch spelled out for a screen reader', () => {
+    it('labels a language switch quietly in codes, spelled out for a screen reader', () => {
       renderViewer({ utterances: run })
       const label = screen.getByText('ID → EN')
       expect(label).toHaveAttribute('aria-hidden', 'true')
-      expect(label.parentElement).toHaveClass('text-info')
+      expect(label.parentElement).toHaveClass('text-caption', 'text-ink-faint')
       expect(
         screen.getByText('Detected language changes from Indonesian to English'),
       ).toHaveClass('sr-only')

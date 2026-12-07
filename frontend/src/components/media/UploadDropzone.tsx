@@ -189,14 +189,14 @@ export function UploadDropzone() {
         {...getRootProps()}
         className={cn(
           'flex flex-col items-center justify-center rounded-lg border-2 border-dashed p-8 text-center transition-colors',
-          isDragActive
-            ? 'border-primary bg-primary/5'
-            : 'border-muted-foreground/25 hover:border-muted-foreground/50'
+          // Counsel: a warm hairline dash on white; a file held over it turns
+          // the dash green on the playing wash.
+          isDragActive ? 'border-mark bg-playing' : 'border-input bg-card hover:border-ink-faint/50'
         )}
       >
         <input {...getInputProps()} />
-        <Upload className="mb-4 h-10 w-10 text-muted-foreground" />
-        <p className="mb-2 text-lg font-normal">
+        <Upload className="mb-4 h-8 w-8 text-muted-foreground" strokeWidth={1.5} aria-hidden="true" />
+        <p className="mb-3 text-title font-normal">
           {t('upload.dropzone')}
         </p>
         <Button

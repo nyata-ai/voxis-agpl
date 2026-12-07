@@ -64,7 +64,7 @@ describe('RetranscribeDialog', () => {
         transcription={mockTranscription}
       />,
     )
-    expect(screen.getByText('Retranscribe Audio')).toBeInTheDocument()
+    expect(screen.getByText('Retranscribe audio')).toBeInTheDocument()
     expect(screen.getByText(/recording\.mp3/)).toBeInTheDocument()
   })
 
@@ -76,7 +76,7 @@ describe('RetranscribeDialog', () => {
         transcription={mockTranscription}
       />,
     )
-    expect(screen.getByRole('checkbox', { name: /speaker diarization/i })).toBeChecked()
+    expect(screen.getByRole('checkbox', { name: /tell speakers apart/i })).toBeChecked()
   })
 
   it('deletes old and creates new transcription on submit', async () => {
@@ -113,7 +113,7 @@ describe('RetranscribeDialog', () => {
     )
     await user.click(screen.getByRole('button', { name: /start retranscription/i }))
     expect(toast.error).toHaveBeenCalledWith(
-      'Failed to delete existing transcription. No changes were made.',
+      'Failed to delete the existing transcript. No changes were made.',
     )
     expect(mockPost).not.toHaveBeenCalled()
   })
@@ -132,7 +132,7 @@ describe('RetranscribeDialog', () => {
     await user.click(screen.getByRole('button', { name: /start retranscription/i }))
     expect(mockDelete).toHaveBeenCalledWith('/transcriptions/tx-1')
     expect(toast.error).toHaveBeenCalledWith(
-      'Old transcription was removed but new one failed to start. Please transcribe again from the media library.',
+      'The existing transcript was removed, but the new transcription failed to start. Please transcribe the file again from your Library.',
     )
     expect(onOpenChange).toHaveBeenCalledWith(false)
     expect(mockInvalidateQueries).toHaveBeenCalled()
@@ -168,7 +168,7 @@ describe('RetranscribeDialog', () => {
       <RetranscribeDialog open={true} onOpenChange={vi.fn()} transcription={mockTranscription} />,
     )
     expect(screen.getByRole('combobox', { name: 'Number of speakers' })).toHaveTextContent(
-      'Auto detect',
+      'Auto-detect',
     )
 
     await user.click(screen.getByRole('button', { name: /start retranscription/i }))
@@ -204,7 +204,7 @@ describe('RetranscribeDialog', () => {
         transcription={{ ...mockTranscription, expected_speakers: 3 }}
       />,
     )
-    await user.click(screen.getByLabelText(/speaker diarization/i))
+    await user.click(screen.getByLabelText(/tell speakers apart/i))
     expect(
       screen.queryByRole('combobox', { name: 'Number of speakers' }),
     ).not.toBeInTheDocument()

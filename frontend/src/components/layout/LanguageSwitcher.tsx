@@ -19,7 +19,7 @@ export function LanguageSwitcher() {
   // is not the reason for either — useTranslation subscribes to `languageChanged`
   // and re-renders this component whichever one reads the value.
   const active = i18n.resolvedLanguage ?? i18n.language ?? DEFAULT_LOCALE
-  const LOCALES = pickerLocales(active)
+  const LOCALES = pickerLocales()
   const current = LOCALES.find((l) => l.code === active) ?? LOCALES[0]
 
   function handleChange(code: string) {
@@ -44,14 +44,16 @@ export function LanguageSwitcher() {
         <button
           type="button"
           aria-label={t('language.title')}
-          className="flex h-8 items-center gap-1.5 rounded-md border bg-card/60 px-2.5 text-xs font-normal text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+          // A compact control beside the sidebar's account row: 44px tall on
+          // phones (the drawer), 36px from md.
+          className="flex min-h-11 shrink-0 items-center gap-1.5 rounded-md px-2 text-caption text-muted-foreground transition-colors hover:bg-accent/60 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:min-h-9"
         >
           <Globe className="h-3.5 w-3.5" aria-hidden="true" />
           <span>{current.shortCode}</span>
         </button>
       </DropdownMenuTrigger>
 
-      <DropdownMenuContent align="end" sideOffset={8} className="w-52">
+      <DropdownMenuContent side="top" align="end" sideOffset={8} className="w-52">
         <DropdownMenuRadioGroup value={active} onValueChange={handleChange}>
           {LOCALES.map(({ code, shortCode, nativeLabel }) => (
             <DropdownMenuRadioItem key={code} value={code} className="gap-2">

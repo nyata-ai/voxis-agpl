@@ -18,8 +18,8 @@ import (
 )
 
 // Per-user ceiling on starting transcriptions, REST and MCP combined. Every
-// start is billed by Speechmatics and deleting a transcription refunds
-// nothing, so create-delete-create must not loop without bound.
+// start is billed by the transcription provider and deleting a transcription
+// refunds nothing, so create-delete-create must not loop without bound.
 const (
 	transcriptionCreatesPerHour = 30
 	transcriptionCreateBurst    = 10
@@ -169,7 +169,7 @@ func registerAPIRoutes(
 	api.GET("/api-keys", middleware.RequireJWT(), keyHandler.List)
 	api.DELETE("/api-keys/:id", middleware.RequireJWT(), keyHandler.Revoke)
 
-	recordings := handler.NewRecordingHandler(recordingService, orgService, logger, handler.WithPrivilegeRecording(false))
+	recordings := handler.NewRecordingHandler(recordingService, orgService, logger)
 	activity := handler.NewActivityHandler(service.NewActivityService(deps.recordings, deps.transRepo, deps.summaryRepo), orgService, logger)
 	api.GET("/activity", middleware.RequireJWT(), activity.GetActivity)
 	api.POST("/recordings", middleware.RequireJWT(), recordings.CreateSession)
@@ -193,8 +193,14 @@ func buildOIDCVerifier(ctx context.Context, cfg *config.OSSConfig) (port.TokenVe
 	return oidcadapter.NewVerifierWithAudiences(ctx, cfg.Auth.FetchURL(), cfg.Auth.IssuerURL(), append([]string{cfg.Auth.ClientID}, cfg.Auth.AdditionalAudiences...))
 }
 
+// adminJSONMaxBodyBytes caps a request body on the /api/v1/admin group, which
+// sits outside the capped authenticated API group. The largest admin body (an
+// LLM prompt update: two texts of up to 20,000 bytes each, JSON-escaped) is far
+// below it; without it a body up to the proxy's limit was decoded into memory.
+const adminJSONMaxBodyBytes int64 = 1 << 20
+
 func adminAuthChain(verifier port.TokenVerifier, audience string, clients []string) []gin.HandlerFunc {
-	return []gin.HandlerFunc{middleware.Auth(verifier), middleware.RequireJWT(), middleware.RequireEmailVerified(), middleware.RequireAudience(audience), middleware.RequireAuthorizedParty(clients), middleware.RequireAdmin()}
+	return []gin.HandlerFunc{middleware.MaxBodyBytes(adminJSONMaxBodyBytes), middleware.Auth(verifier), middleware.RequireJWT(), middleware.RequireEmailVerified(), middleware.RequireAudience(audience), middleware.RequireAuthorizedParty(clients), middleware.RequireAdmin()}
 }
 
 func restAuthChain(auth gin.HandlerFunc, audience string, clients []string) []gin.HandlerFunc {

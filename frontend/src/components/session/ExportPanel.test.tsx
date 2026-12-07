@@ -72,9 +72,17 @@ function makeSession(overrides: Partial<SessionView> = {}): SessionView {
   }
 }
 
-function renderPanel(session: SessionView, activeLens: 'general' | 'q_and_a' = 'general', bapEligible = false) {
-  return render(<ExportPanel session={session} activeLens={activeLens} bapEligible={bapEligible} />)
+function renderPanel(session: SessionView, bapEligible = false) {
+  return render(<ExportPanel session={session} bapEligible={bapEligible} />)
 }
+
+/** Summary and Q&A finished, Key points failed, To-dos never asked for. */
+const MIXED_LENSES: SessionView['lenses'] = [
+  { type: 'general', summaryId: 'sum-g', status: 'completed' },
+  { type: 'key_points', summaryId: 'sum-k', status: 'failed' },
+  { type: 'action_items' },
+  { type: 'q_and_a', summaryId: 'sum-q', status: 'completed' },
+]
 
 describe('ExportPanel', () => {
   beforeEach(() => {
@@ -82,18 +90,23 @@ describe('ExportPanel', () => {
   })
 
   describe('rows', () => {
-    it('lists transcript, briefing and audio', () => {
-      renderPanel(makeSession())
+    it('lists transcript, briefings and audio', () => {
+      renderPanel(makeSession({ lenses: MIXED_LENSES }))
 
       expect(screen.getByText('Transcript')).toBeInTheDocument()
-      expect(screen.getByText('Briefing · General Summary')).toBeInTheDocument()
+      expect(screen.getByText('Summary')).toBeInTheDocument()
       expect(screen.getByText('Original audio')).toBeInTheDocument()
-      expect(screen.getByRole('button', { name: 'Download Audio' })).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'Download audio' })).toBeInTheDocument()
     })
 
-    it('names the briefing row after the lens on screen', () => {
-      renderPanel(makeSession(), 'q_and_a')
-      expect(screen.getByText('Briefing · Questions & Answers')).toBeInTheDocument()
+    // Every finished briefing, whichever the rail has open; a failed or
+    // never-generated one has nothing to export and no row.
+    it('lists one row per ready briefing, in lens order', () => {
+      renderPanel(makeSession({ lenses: MIXED_LENSES }))
+
+      const rows = screen.getAllByText(/^(Summary|Key points|To-dos|Q&A)$/).map((row) => row.textContent)
+      expect(rows).toEqual(['Summary', 'Q&A'])
+      expect(screen.getByRole('button', { name: 'Q&A as DOCX' })).not.toHaveAttribute('aria-disabled')
     })
 
     // `DownloadAudioButton` renders nothing until the row is completed, so a
@@ -102,7 +115,7 @@ describe('ExportPanel', () => {
       renderPanel(makeSession({ status: 'processing' }))
 
       expect(screen.queryByText('Original audio')).not.toBeInTheDocument()
-      expect(screen.queryByRole('button', { name: 'Download Audio' })).not.toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: 'Download audio' })).not.toBeInTheDocument()
     })
 
     it('drops the transcript row when export is not permitted', () => {
@@ -116,10 +129,11 @@ describe('ExportPanel', () => {
     // `can.briefings` gates the briefing band; a session that may not read its
     // briefings must not be offered a row that exports them either.
     it('drops the briefing row when briefings are not permitted', () => {
-      const base = makeSession()
+      const base = makeSession({ lenses: MIXED_LENSES })
       renderPanel({ ...base, can: { ...base.can, briefings: false } })
 
-      expect(screen.queryByText(/^Briefing · /)).not.toBeInTheDocument()
+      expect(screen.queryByText(/^(Summary|Key points|To-dos|Q&A)$/)).not.toBeInTheDocument()
+      expect(screen.queryByText('Summaries')).not.toBeInTheDocument()
       expect(screen.getByText('Transcript')).toBeInTheDocument()
     })
 
@@ -143,10 +157,10 @@ describe('ExportPanel', () => {
     })
 
     it('shows the Berita Acara row only when the session is eligible', () => {
-      renderPanel(makeSession(), 'general', false)
+      renderPanel(makeSession(), false)
       expect(screen.queryByText('Berita Acara draft')).not.toBeInTheDocument()
 
-      renderPanel(makeSession(), 'general', true)
+      renderPanel(makeSession(), true)
       expect(screen.getByText('Berita Acara draft')).toBeInTheDocument()
     })
   })
@@ -173,7 +187,7 @@ describe('ExportPanel', () => {
       expect(screen.queryByRole('button', { name: /as TXT/ })).not.toBeInTheDocument()
     })
 
-    it('downloads the active briefing when it is ready', async () => {
+    it('downloads a ready briefing', async () => {
       vi.mocked(apiClient.download).mockResolvedValueOnce(undefined)
       renderPanel(
         makeSession({
@@ -187,7 +201,7 @@ describe('ExportPanel', () => {
       )
       const user = userEvent.setup()
 
-      await user.click(screen.getByRole('button', { name: 'Briefing · General Summary as PDF' }))
+      await user.click(screen.getByRole('button', { name: 'Summary as PDF' }))
 
       expect(apiClient.download).toHaveBeenCalledWith(
         '/summaries/sum-9/export?format=pdf',
@@ -198,13 +212,14 @@ describe('ExportPanel', () => {
     // `disabled` would make the pill unfocusable, and an unfocusable button
     // never surfaces its hint or its tooltip to a keyboard or screen-reader
     // user. It stays focusable and refuses the click instead.
-    it('blocks the briefing pills without disabling them, and says why', async () => {
+    it('holds one Summaries row without disabling it when none is ready, and says why', async () => {
       renderPanel(makeSession())
-      const pill = screen.getByRole('button', { name: 'Briefing · General Summary as PDF' })
+      expect(screen.queryByText(/^(Summary|Key points|To-dos|Q&A)$/)).not.toBeInTheDocument()
+      const pill = screen.getByRole('button', { name: 'Summaries as PDF' })
 
       expect(pill).toBeEnabled()
       expect(pill).toHaveAttribute('aria-disabled', 'true')
-      expect(pill).toHaveAccessibleDescription('Generate this briefing first to export it.')
+      expect(pill).toHaveAccessibleDescription('Generate a summary first to export it.')
 
       const user = userEvent.setup()
       await user.tab()
@@ -214,7 +229,7 @@ describe('ExportPanel', () => {
       expect(apiClient.download).not.toHaveBeenCalled()
     })
 
-    it('blocks the briefing pills for a lens that only failed', () => {
+    it('offers no row for a lens that only failed', () => {
       renderPanel(
         makeSession({
           lenses: [
@@ -225,9 +240,9 @@ describe('ExportPanel', () => {
           ],
         }),
       )
-      const pill = screen.getByRole('button', { name: 'Briefing · General Summary as JSON' })
+      expect(screen.queryByRole('button', { name: /^Summary as / })).not.toBeInTheDocument()
+      const pill = screen.getByRole('button', { name: 'Summaries as JSON' })
       expect(pill).toHaveAttribute('aria-disabled', 'true')
-      expect(pill).toHaveAccessibleDescription('Generate this briefing first to export it.')
     })
 
     // A ready briefing carries no hint at all — nothing to describe.
@@ -242,7 +257,7 @@ describe('ExportPanel', () => {
           ],
         }),
       )
-      const pill = screen.getByRole('button', { name: 'Briefing · General Summary as PDF' })
+      const pill = screen.getByRole('button', { name: 'Summary as PDF' })
 
       expect(pill).not.toHaveAttribute('aria-disabled')
       expect(pill).toHaveAccessibleDescription('')
@@ -250,7 +265,7 @@ describe('ExportPanel', () => {
 
     it('sends the Berita Acara draft to the BAP template', async () => {
       vi.mocked(apiClient.download).mockResolvedValueOnce(undefined)
-      renderPanel(makeSession(), 'general', true)
+      renderPanel(makeSession(), true)
       const user = userEvent.setup()
 
       await user.click(screen.getByRole('button', { name: 'Berita Acara draft as DOCX' }))

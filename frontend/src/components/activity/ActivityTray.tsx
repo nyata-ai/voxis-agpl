@@ -1,4 +1,4 @@
-import { useId, useState } from 'react'
+import { useCallback, useEffect, useId, useRef, useState, type RefObject } from 'react'
 import { Link } from 'react-router-dom'
 import { ChevronUp } from 'lucide-react'
 import type { TFunction } from 'i18next'
@@ -14,42 +14,38 @@ import { useRefreshListsOnSettle } from './useRefreshListsOnSettle'
 
 const MAX_VISIBLE_CARDS = 4
 
+/** A label for the first of several items: its own words, then "+N more". */
+function withMore(label: string, total: number, t: TFunction): string {
+  return total > 1 ? `${label} ${t('activity.more', { count: total - 1 })}` : label
+}
+
 /**
  * What the tray says about itself, read from the items' real status: a failure
- * first, then how many are still running, and "Ready" once nothing is. It is
- * the only text a phone shows until the pill is opened.
+ * first, then the step the running work is on (the same words Home and the
+ * cards use, never a vaguer "processing"), and "Ready" once nothing runs. It
+ * is the only text the folded tray shows.
  */
 function trayStatus(items: ActivityItem[], t: TFunction): { label: string; failed: boolean } {
   const failed = items.filter((item) => item.status === 'failed')
-  const first = failed[0]
-  if (first) {
-    const label = activityLabel(first, t)
-    return {
-      label: failed.length > 1 ? `${label} ${t('activity.more', { count: failed.length - 1 })}` : label,
-      failed: true,
-    }
-  }
-  const running = items.filter((item) => item.status === 'in_progress').length
-  return { label: running > 0 ? t('activity.count', { count: running }) : t('activity.ready'), failed: false }
+  const firstFailed = failed[0]
+  if (firstFailed) return { label: withMore(activityLabel(firstFailed, t), failed.length, t), failed: true }
+  const running = items.filter((item) => item.status === 'in_progress')
+  const firstRunning = running[0]
+  if (firstRunning) return { label: withMore(activityLabel(firstRunning, t), running.length, t), failed: false }
+  return { label: t('activity.ready'), failed: false }
 }
 
-/** On phones the pill already gives the count; the header stays there only
- *  while it carries the overflow link. */
-function TrayHeader({ label, overflow }: { label: string; overflow: number }) {
+/** Shown above the cards only when some do not fit, to carry the overflow link. */
+function TrayHeader({ label, overflow, onOpen }: { label: string; overflow: number; onOpen: () => void }) {
   const { t } = useTranslation('common')
   return (
-    <div
-      className={cn(
-        'flex items-center justify-between rounded-lg border border-background/20 bg-foreground px-3 py-2 text-sm text-background shadow-lg',
-        overflow === 0 && 'max-md:hidden',
-      )}
-    >
+    <div className="flex items-center justify-between rounded-lg border bg-card px-3 py-2 text-sm text-foreground shadow-sm">
       <span className="font-semibold">{label}</span>
-      {overflow > 0 && (
-        <Button asChild variant="link" size="sm" className="h-7 px-0 text-background hover:text-background/80">
-          <Link to="/library">{t('activity.more', { count: overflow })}</Link>
-        </Button>
-      )}
+      <Button asChild variant="link" size="sm" className="h-7 px-0">
+        <Link to="/library" onClick={onOpen}>
+          {t('activity.more', { count: overflow })}
+        </Link>
+      </Button>
     </div>
   )
 }
@@ -63,7 +59,7 @@ interface TrayPillProps {
   onToggle: () => void
 }
 
-/** Phones only: the tray folded into one line, which opens the cards on tap. */
+/** The folded tray: one line that opens the cards above it on click or tap. */
 function TrayPill({ label, failed, running, expanded, cardsId, onToggle }: TrayPillProps) {
   return (
     <button
@@ -71,17 +67,17 @@ function TrayPill({ label, failed, running, expanded, cardsId, onToggle }: TrayP
       aria-expanded={expanded}
       aria-controls={cardsId}
       onClick={onToggle}
-      className="pointer-events-auto inline-flex min-h-11 max-w-full items-center gap-2 rounded-full border border-background/20 bg-foreground px-4 py-1.5 text-sm font-semibold text-background shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 md:hidden"
+      className="pointer-events-auto inline-flex min-h-11 max-w-full items-center gap-2 rounded-full border bg-card px-4 py-1.5 text-sm font-semibold text-foreground shadow-sm transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 md:min-h-9"
     >
       {running && (
         <span
           aria-hidden="true"
-          className="h-1.5 w-1.5 rounded-full border border-current motion-safe:animate-[status-pulse_1.8s_ease-in-out_infinite]"
+          className="h-1.5 w-1.5 shrink-0 rounded-full border border-foreground motion-safe:animate-[status-pulse_1.8s_ease-in-out_infinite]"
         />
       )}
       <span
         data-testid="activity-pill-label"
-        className={cn('min-w-0 text-left', failed && 'text-destructive-inverse')}
+        className={cn('min-w-0 truncate text-left', failed && 'text-destructive')}
       >
         {label}
       </span>
@@ -93,6 +89,36 @@ function TrayPill({ label, failed, running, expanded, cardsId, onToggle }: TrayP
   )
 }
 
+/**
+ * Open/closed state for the cards. Closed by default and never remembered:
+ * the folded pill is what rests over the page. Once open, Escape, a press
+ * outside the tray, or following one of its links folds it again.
+ */
+function useTrayExpansion(trayRef: RefObject<HTMLElement | null>) {
+  const [expanded, setExpanded] = useState(false)
+
+  useEffect(() => {
+    if (!expanded) return
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key === 'Escape') setExpanded(false)
+    }
+    function onPointerDown(event: PointerEvent) {
+      if (event.target instanceof Node && trayRef.current?.contains(event.target)) return
+      setExpanded(false)
+    }
+    document.addEventListener('keydown', onKeyDown)
+    document.addEventListener('pointerdown', onPointerDown)
+    return () => {
+      document.removeEventListener('keydown', onKeyDown)
+      document.removeEventListener('pointerdown', onPointerDown)
+    }
+  }, [expanded, trayRef])
+
+  const toggle = useCallback(() => setExpanded((open) => !open), [])
+  const collapse = useCallback(() => setExpanded(false), [])
+  return { expanded, toggle, collapse }
+}
+
 export function ActivityTray() {
   const { t } = useTranslation('common')
   const { data } = useActivity()
@@ -100,8 +126,8 @@ export function ActivityTray() {
   // moment an item here finishes or fails so no row sits on a stale status.
   useRefreshListsOnSettle(data?.items)
   const { visibleItems, dismiss } = useDismissedActivity(data?.items)
-  // Phones only: the tray folds into one pill so it never covers the page.
-  const [expanded, setExpanded] = useState(false)
+  const trayRef = useRef<HTMLElement>(null)
+  const { expanded, toggle, collapse } = useTrayExpansion(trayRef)
   const cardsId = useId()
 
   if (visibleItems.length === 0) return null
@@ -113,24 +139,37 @@ export function ActivityTray() {
   const status = trayStatus(visibleItems, t)
 
   return (
-    // `data-activity-tray` lets the reader's MiniDock keep clear of the tray
-    // only while it is actually on screen. On phones the tray rises above that
-    // dock when it shows. The aside itself ignores the pointer so the empty
-    // part of its box never blocks the page under it. On phones the pill's text
-    // is what this live region announces, because the cards are not rendered.
+    // While the reader's docked player is on screen the tray stands on top of
+    // it at every width, so it never covers the transport: the dock publishes
+    // how far its top edge stands above the window's foot as
+    // `--reader-dock-lift` (see PlayerDock), and the tray adds a gap. Until the
+    // first measure the fallbacks are the dock's rendered heights: 114 px below
+    // `lg`, where the player takes two rows, and 74 px from `lg`, one row.
+    // `data-activity-tray` lets the transcript's Follow pill step above the
+    // tray on phones. The aside itself ignores the pointer so the empty part of
+    // its box never blocks the page under it. Below `md` it sits under the
+    // phone drawer (z-40); from `md` there is no drawer to clear.
     <aside
-      aria-live="polite"
+      ref={trayRef}
+      aria-label={t('activity.title')}
       data-activity-tray=""
-      className="pointer-events-none fixed bottom-4 right-4 z-50 flex w-80 max-w-[calc(100vw-2rem)] flex-col items-end gap-2 max-md:[body:has([data-testid=reader-mini-dock])_&]:bottom-[4.25rem]"
+      className={cn(
+        'pointer-events-none fixed bottom-4 right-4 z-30 md:z-50 flex w-80 max-w-[calc(100vw-2rem)] flex-col items-end gap-2',
+        '[body:has([data-reader-dock])_&]:bottom-[calc(var(--reader-dock-lift,7.125rem)_+_0.5rem)]',
+        'lg:[body:has([data-reader-dock])_&]:bottom-[calc(var(--reader-dock-lift,4.625rem)_+_1rem)]',
+      )}
     >
-      <div
-        id={cardsId}
-        className={cn('pointer-events-auto w-full space-y-2', !expanded && 'max-md:hidden')}
-      >
-        {visibleItems.length > 1 && <TrayHeader label={status.label} overflow={overflow} />}
+      {/* Announces only the pill's words, never the cards' ticking clocks.
+          The cards stay mounted while folded so a finished job still toasts
+          and leaves on its own timer. */}
+      <span role="status" className="sr-only">
+        {status.label}
+      </span>
+      <div id={cardsId} hidden={!expanded} className="pointer-events-auto w-full space-y-2">
+        {overflow > 0 && <TrayHeader label={status.label} overflow={overflow} onOpen={collapse} />}
         <div className={cn('space-y-2', visibleItems.length > 1 && 'max-h-[70vh] overflow-hidden')}>
           {cards.map((item) => (
-            <ActivityCard key={item.ref_id} item={item} onDismiss={dismiss} />
+            <ActivityCard key={item.ref_id} item={item} onDismiss={dismiss} onOpen={collapse} />
           ))}
         </div>
       </div>
@@ -140,7 +179,7 @@ export function ActivityTray() {
         running={running}
         expanded={expanded}
         cardsId={cardsId}
-        onToggle={() => setExpanded((open) => !open)}
+        onToggle={toggle}
       />
     </aside>
   )

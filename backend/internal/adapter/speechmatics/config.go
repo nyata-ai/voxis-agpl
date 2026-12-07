@@ -18,17 +18,20 @@ import (
 	"github.com/voxis/backend/internal/domain"
 )
 
-// Mode selects the deployment the adapter talks to. Container mode changes the
-// base URL and drops the bearer credential (an on-prem container is reached
-// over a private network); the request/response shapes are the same, so there
-// is no separate implementation.
+// Mode selects the deployment the adapter talks to. Container mode targets
+// Speechmatics' on-prem Melia 1 GPU container (its HTTP batch worker): it
+// changes the base URL, drops the bearer credential (the container is reached
+// over a private network) and allows plain http. The job API is close enough
+// to SaaS that there is no separate implementation; the differences live in
+// client.go: no DELETE (Delete/ConfirmDeleted are no-ops), no ?wait parameter
+// (WaitForResult defers to the poller), GET /live as the startup probe, and
+// tolerant parsing of the status casing, the submit id field and the status
+// envelope, none of which the container docs pin down.
 //
-// NOT REACHABLE YET: cmd/server/main.go only constructs this client when
-// SPEECHMATICS_API_KEY is set, and container mode is exactly the deployment
-// that has no account key. Setting SPEECHMATICS_MODE=container today leaves the
-// provider unwired and is silently ignored. The code path below is finished and
-// tested; landing on-prem means changing that one wiring condition, not this
-// adapter.
+// cmd/server/main.go builds the client when SPEECHMATICS_API_KEY is set OR
+// SPEECHMATICS_MODE=container. Container mode has NOT been run end to end
+// against a real container (that needs a GPU host and a Speechmatics license);
+// it is covered by httptest fakes built from the documentation only.
 const (
 	ModeSaaS      = "saas"
 	ModeContainer = "container"

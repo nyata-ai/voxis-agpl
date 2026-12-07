@@ -1,6 +1,7 @@
 /**
- * Single status→tone map for the "quiet status language": live work pulses
- * with the accent, finished work is neutral muted (never green), and only
+ * Single status→tone map for the "quiet status language": live work is an
+ * ink chip on stone with a pulsing dot (Counsel keeps green for actions,
+ * links, focus and playback), finished work is neutral muted, and only
  * genuine failures/warnings/successes get their own color. Every status
  * render should route through this map — no per-status colors elsewhere.
  */
@@ -23,7 +24,7 @@ export function statusTone(status: string): StatusTone {
 }
 
 export const TONE_CLASS: Record<StatusTone, string> = {
-  live: 'border-primary/40 bg-primary/10 text-primary',
+  live: 'border-border bg-muted text-foreground',
   warning: 'border-warning/40 bg-warning/10 text-warning',
   error: 'border-destructive/40 bg-destructive/10 text-destructive',
   success: 'border-success/40 bg-success/10 text-success',
@@ -33,7 +34,7 @@ export const TONE_CLASS: Record<StatusTone, string> = {
 /** The same tones as one solid mark, for indicators too small to carry a tinted
  *  surface plus a border — the audio-integrity findings list. */
 export const TONE_DOT_CLASS: Record<StatusTone, string> = {
-  live: 'bg-primary',
+  live: 'bg-foreground',
   warning: 'bg-warning',
   error: 'bg-destructive',
   success: 'bg-success',

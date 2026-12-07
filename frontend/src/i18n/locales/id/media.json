@@ -4,7 +4,7 @@
     "processing": "Sedang diproses",
     "failed": "Gagal",
     "openFile": "Buka file",
-    "openAnyway": "Memproses — tetap buka",
+    "openAnyway": "Sedang diproses — tetap buka",
     "openFailed": "Buka file · gagal"
   },
   "upload": {
@@ -12,8 +12,8 @@
     "browse": "Pilih file",
     "browseFiles": "Pilih file",
     "formats": "MP3, WAV, OGG, FLAC, M4A, WebM, AAC, Opus",
-    "maxSize": "Maks 1 GB per file",
-    "queueLabel": "Antrian unggah",
+    "maxSize": "Maks. 1 GB per file",
+    "queueLabel": "Antrean unggah",
     "rejectedTitle": "File yang ditolak",
     "rejectedLabel": "File yang ditolak",
     "uploading": "Mengunggah {{name}}",
@@ -45,11 +45,11 @@
       "enabled": "Terapkan kuota penyimpanan",
       "enabledDescription": "Saat dimatikan, pengguna memiliki penyimpanan tanpa batas.",
       "limit": "Batas default (GiB)",
-      "limitDescription": "Masukkan nilai GiB positif apa pun. Nilai desimal didukung. Defaultnya adalah 2 GiB.",
-      "limitError": "Masukkan batas penyimpanan positif.",
+      "limitDescription": "Masukkan angka lebih dari 0, dalam GiB. Angka desimal diperbolehkan. Nilai default-nya 2 GiB.",
+      "limitError": "Masukkan batas penyimpanan yang lebih dari 0.",
       "backend": "Backend penyimpanan",
       "warningThreshold": "Ambang peringatan",
-      "inactive": "Tidak aktif: kuota tidak diterapkan dengan penyimpanan {{backend}}.",
+      "inactive": "Tidak aktif: kuota tidak diterapkan pada penyimpanan {{backend}}.",
       "save": "Simpan kuota penyimpanan",
       "saving": "Menyimpan...",
       "saved": "Kuota penyimpanan disimpan.",
@@ -73,8 +73,6 @@
     "skipBack": "Mundur {{seconds}} detik",
     "skipForward": "Maju {{seconds}} detik",
     "dock": "Pemutar audio",
-    "backToTranscript": "Kembali ke transkrip",
-    "speedPill": "Kecepatan {{speed}}x",
     "speakingTime": "Waktu bicara: {{shares}}"
   },
   "inlineEdit": {
@@ -82,9 +80,9 @@
   },
   "analysis": {
     "trust": {
-      "high": "Tingkat keyakinan tinggi",
-      "medium": "Tingkat keyakinan sedang",
-      "low": "Tingkat keyakinan rendah",
+      "high": "Tingkat kepercayaan tinggi",
+      "medium": "Tingkat kepercayaan sedang",
+      "low": "Tingkat kepercayaan rendah",
       "unknown": "Tidak diketahui"
     },
     "title": "Integritas audio",
@@ -96,13 +94,13 @@
     "tech": {
       "format": "Format",
       "codec": "Kodek",
-      "encoder": "Pembuat enkode",
+      "encoder": "Enkoder",
       "source": "Sumber"
     }
   },
   "delete": {
     "title": "Hapus file media?",
-    "descriptionBefore": "Ini akan menghapus secara permanen ",
+    "descriptionBefore": "Tindakan ini akan menghapus permanen ",
     "descriptionAfter": ". Audio, transkrip, ringkasan, judul, dan nama filenya akan dihapus dari server ini. Salinan di cadangan yang sudah ada tetap tersimpan sampai cadangan tersebut dihapus. Tindakan ini tidak dapat dibatalkan.",
     "deleting": "Menghapus...",
     "failed": "Gagal menghapus file media",
@@ -119,12 +117,41 @@
     "loading": "Memuat detail media...",
     "notFound": "Media tidak ditemukan atau gagal dimuat.",
     "encrypted": "Terenkripsi",
-    "scanPending": "File sedang dipindai untuk keamanan. Pemutaran akan tersedia setelah pemindaian selesai.",
-    "scanFailed": "Pemindaian keamanan file gagal dan tidak dapat diputar.",
+    "scanPending": "File sedang dalam pemindaian keamanan. Audio dapat diputar setelah pemindaian selesai.",
+    "scanFailed": "File tidak lolos pemindaian keamanan dan tidak dapat diputar.",
     "streamFailed": "Streaming audio gagal. File mungkin perlu diunggah ulang.",
-    "viewTranscription": "Lihat transkripsi",
+    "viewTranscription": "Lihat transkrip",
     "updateTitleError": "Gagal memperbarui judul",
     "updateDescriptionError": "Gagal memperbarui deskripsi",
     "audioDeleted": "Audio dihapus sesuai kebijakan masa simpan rekaman langsung. Transkrip dan ringkasan tetap tersedia."
+  },
+  "library": {
+    "sort": {
+      "label": "Urutkan",
+      "newest": "Terbaru dulu",
+      "oldest": "Terlama dulu",
+      "longest": "Terpanjang dulu",
+      "name": "Nama (A–Z)"
+    },
+    "select": {
+      "row": "Pilih {{title}}",
+      "page": "Pilih semua di halaman ini",
+      "count_other": "{{count}} dipilih",
+      "clear": "Batalkan pilihan",
+      "delete": "Hapus yang dipilih"
+    },
+    "bulkDelete": {
+      "title_other": "Hapus {{count}} sesi?",
+      "description": "Audio dan semua yang dibuat darinya, termasuk transkrip dan ringkasan, akan dihapus permanen. Tindakan ini tidak dapat dibatalkan.",
+      "confirm_other": "Hapus {{count}} sesi",
+      "progress": "Menghapus {{current}} dari {{total}}…",
+      "success_other": "{{count}} sesi dihapus",
+      "partial_other": "{{done}} dari {{total}} terhapus. {{count}} sesi tidak dapat dihapus dan masih dipilih.",
+      "noneDeleted": "Tidak ada yang terhapus. Periksa koneksi Anda dan coba lagi."
+    },
+    "row": {
+      "open": "Buka",
+      "export": "Ekspor"
+    }
   }
 }

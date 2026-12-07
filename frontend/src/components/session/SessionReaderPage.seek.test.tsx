@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { act, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
@@ -24,7 +24,13 @@ vi.mock('@/hooks/useFeatures', () => ({
 }))
 
 vi.mock('./BriefingPane', () => ({
-  BriefingPane: () => <section id="briefing" data-testid="briefing-band" />,
+  BriefingPane: ({ onCitationSeek }: { onCitationSeek?: (time: number) => void }) => (
+    <section id="briefing" data-testid="briefing-band">
+      <button type="button" onClick={() => onCitationSeek?.(43)}>
+        00:43
+      </button>
+    </section>
+  ),
 }))
 
 vi.mock('@/components/transcription/SpeakerEditor', () => ({
@@ -54,7 +60,7 @@ const utterances: Utterance[] = [
   },
 ]
 
-function makeSession(): SessionView {
+function makeSession(overrides: Partial<SessionView> = {}): SessionView {
   return {
     source: 'media',
     id: 'tx-1',
@@ -101,6 +107,7 @@ function makeSession(): SessionView {
     isLoading: false,
     isError: false,
     refetch: vi.fn(),
+    ...overrides,
   }
 }
 
@@ -117,29 +124,13 @@ function primeDuration(container: HTMLElement, seconds: number) {
   return audio
 }
 
-/** An observer the test drives by hand, so the mini dock can be raised. */
-function stubIntersectionObserver() {
-  const state = { notify: null as ((intersecting: boolean) => void) | null }
-  class FakeIntersectionObserver {
-    constructor(callback: IntersectionObserverCallback) {
-      state.notify = (isIntersecting) => {
-        callback([{ isIntersecting } as IntersectionObserverEntry], this as never)
-      }
-    }
-    observe() {}
-    unobserve() {}
-    disconnect() {
-      state.notify = null
-    }
-  }
-  vi.stubGlobal('IntersectionObserver', FakeIntersectionObserver)
-  return state
-}
+/** The turn button a reader clicks, found by its words. */
+const turn = (text: RegExp) => screen.getByRole('button', { name: text })
 
-function renderReader() {
+function renderReader(session: SessionView = makeSession()) {
   return render(
     <MemoryRouter initialEntries={['/sessions/tx-1']}>
-      <SessionReaderPage session={makeSession()} />
+      <SessionReaderPage session={session} />
     </MemoryRouter>,
   )
 }
@@ -149,10 +140,6 @@ describe('SessionReaderPage — transcript and transport', () => {
     // jsdom implements neither, and the real viewer auto-scrolls to the turn.
     Element.prototype.scrollIntoView = vi.fn()
     Element.prototype.scrollTo = vi.fn()
-  })
-
-  afterEach(() => {
-    vi.unstubAllGlobals()
   })
 
   it('moves the audio to the turn a reader clicks', async () => {
@@ -168,36 +155,56 @@ describe('SessionReaderPage — transcript and transport', () => {
     expect(screen.getByText('00:42 / 29:56')).toBeInTheDocument()
   })
 
-  // The card keeps its own time, so it would follow a click either way. The
-  // page's copy — what the transcript highlight and this dock read — is the one
-  // behind the 250 ms throttle, and a second click inside that window is
-  // exactly the case the throttle used to swallow.
+  // The player keeps its own time, so it would follow a click either way. The
+  // page's copy — what the transcript highlight reads — is the one behind the
+  // 250 ms throttle, and a second click inside that window is exactly the case
+  // the throttle used to swallow.
   it('reports a seek to the rest of the page even inside the throttle window', async () => {
-    const observer = stubIntersectionObserver()
     const { container } = renderReader()
     primeDuration(container, 1796)
-    act(() => { observer.notify?.(false) })
-    const dock = screen.getByTestId('reader-mini-dock')
     const user = userEvent.setup()
 
-    await user.click(screen.getByRole('button', { name: /Thank you for having me/ }))
-    expect(within(dock).getByText('00:42 / 29:56')).toBeInTheDocument()
+    await user.click(turn(/Thank you for having me/))
+    expect(turn(/Thank you for having me/)).toHaveAttribute('data-playing', 'true')
 
-    await user.click(screen.getByRole('button', { name: /Hello, welcome to the meeting/ }))
-    expect(within(dock).getByText('00:00 / 29:56')).toBeInTheDocument()
+    await user.click(turn(/Hello, welcome to the meeting/))
+    expect(turn(/Hello, welcome to the meeting/)).toHaveAttribute('data-playing', 'true')
+    expect(turn(/Thank you for having me/)).not.toHaveAttribute('data-playing')
   })
 
-  it('moves the audio from the mini dock once the card has scrolled away', async () => {
-    const observer = stubIntersectionObserver()
+  // The playing turn is a soft green wash, not a bar at its edge.
+  it('washes the playing turn and nothing else', async () => {
+    const { container } = renderReader()
+    primeDuration(container, 1796)
+
+    await userEvent.setup().click(turn(/Thank you for having me/))
+
+    expect(turn(/Thank you for having me/)).toHaveClass('bg-playing', 'rounded-lg')
+    expect(turn(/Thank you for having me/).className).not.toMatch(/before:/)
+    expect(turn(/Hello, welcome to the meeting/)).not.toHaveClass('bg-playing')
+  })
+
+  // A citation in the briefings rail moves the audio and rings the turn it
+  // lands on, a time inside the turn rather than its start.
+  it('seeks to a citation and lands on its turn', async () => {
+    const base = makeSession()
+    const { container } = renderReader({ ...base, can: { ...base.can, briefings: true } })
+    const audio = primeDuration(container, 1796)
+
+    await userEvent.setup().click(screen.getByRole('button', { name: '00:43' }))
+
+    expect(audio.currentTime).toBe(43)
+    expect(turn(/Thank you for having me/)).toHaveAttribute('data-playing', 'true')
+    expect(turn(/Thank you for having me/).querySelector('.citation-landing')).not.toBeNull()
+    expect(turn(/Hello, welcome to the meeting/).querySelector('.citation-landing')).toBeNull()
+  })
+
+  it('moves the audio from the docked player', async () => {
     const { container } = renderReader()
     const audio = primeDuration(container, 1000)
+    const dock = screen.getByTestId('reader-player')
 
-    act(() => { observer.notify?.(false) })
-    const dock = screen.getByTestId('reader-mini-dock')
-
-    const slider = screen.getAllByRole('slider').find((node) => dock.contains(node))
-    if (!slider) throw new Error('no dock scrubber')
-    slider.focus()
+    within(dock).getByRole('slider', { name: 'Playback position' }).focus()
     await userEvent.setup().keyboard('{ArrowRight}')
 
     expect(audio.currentTime).toBeGreaterThan(0)

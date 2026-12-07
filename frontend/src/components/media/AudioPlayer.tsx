@@ -9,8 +9,9 @@ import {
   type ReactNode,
 } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Pause, Play, RotateCcw, RotateCw, Volume2, VolumeX } from 'lucide-react'
+import { Keyboard, Pause, Play, RotateCcw, RotateCw, Volume2, VolumeX } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { PILL_CLASS } from '@/components/ui/chip'
 import { Slider } from '@/components/ui/slider'
 import {
   Select,
@@ -20,41 +21,29 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { usePreferences } from '@/hooks/useSettings'
-import { formatDuration } from '@/lib/utils'
+import { cn, formatDuration } from '@/lib/utils'
 import { speedRungs } from './playback-speeds'
+import { stepRung, usePlayerShortcuts, type PlayerShortcut } from './player-shortcuts'
+import { PlayerShortcutsDialog } from './PlayerShortcutsDialog'
 
 export interface AudioPlayerHandle {
   seek: (time: number) => void
-  /** Play or pause, whichever the element is not doing. */
-  toggle: () => void
-  /** Sets the playback rate. Ignores anything that is not a positive number —
-   *  a bad rate would silence the element rather than fail loudly. */
-  setSpeed: (rate: number) => void
 }
 
 /** Step size for the skip buttons. */
 const SKIP_SECONDS = 5
 
-/**
- * The 3 px scrubber shape both of the reader's transports use: coral fill, a
- * small handle kept visible because it is the keyboard target. The track and
- * handle colours belong to the surface — see `INK_SLIDER` here and the mini
- * dock's paper variant — so this holds only what the two share.
- */
-export const THIN_SLIDER =
-  'py-2 [&>span:first-child]:h-[3px] [&>span:first-child>span]:bg-coral-mark ' +
-  '[&_[role=slider]]:h-3 [&_[role=slider]]:w-3'
+/** The scrubber: a 3 px stone track with a green fill and a small handle,
+ *  kept visible because it is the keyboard target. */
+const SCRUBBER =
+  'py-2 [&>span:first-child]:h-[3px] [&>span:first-child]:bg-secondary ' +
+  '[&>span:first-child>span]:bg-mark [&_[role=slider]]:h-3 [&_[role=slider]]:w-3 ' +
+  '[&_[role=slider]]:border-mark'
 
-/** `THIN_SLIDER` on ink: translucent track, white handle. */
-const INK_SLIDER =
-  `${THIN_SLIDER} [&>span:first-child]:bg-white/30 ` +
-  '[&_[role=slider]]:border-white [&_[role=slider]]:bg-white'
+/** Skip and mute: quiet round buttons, 44 px on a phone, 36 px from `lg`. */
+const QUIET_BUTTON = 'h-11 w-11 shrink-0 text-ink-faint hover:text-foreground lg:h-9 lg:w-9'
 
-/** The ink card's own focus ring. `ring-ring` is near-black in the light
- *  theme — the exact colour of the card behind it, so the ring disappears. */
-const INK_FOCUS = 'focus-visible:ring-white'
-
-/** What the card needs from the element's state. Kept as one object so the
+/** What the bar needs from the element's state. Kept as one object so the
  *  layout stays short and does not own playback. */
 interface PlayerViewProps {
   src: string | null
@@ -70,41 +59,31 @@ interface PlayerViewProps {
   onScrub: (value: number[]) => void
   onSpeedChange: (rate: number) => void
   onToggleMute: () => void
-  belowScrubber?: ReactNode
+  onShowShortcuts: () => void
+  timeline?: ReactNode
 }
 
-export interface SpeedSelectProps {
-  speed: number
-  /** The rungs to offer. Defaults to the rungs for `speed`, which is what every
-   *  caller wants; passing them in only saves recomputing them. */
-  speedOptions?: number[]
-  onSpeedChange: (rate: number) => void
-  className?: string
-  /** Overrides the trigger's text — the ink card says "1x speed", the dock "1x". */
-  label?: string
-}
-
-/**
- * The playback-rate control. Exported because the reader has two transports —
- * the audio card and the mini dock — and they must never offer different rungs
- * or name the speed differently.
- */
-export function SpeedSelect({
+/** The playback-rate control: a "1x" pill that opens the rungs. */
+function SpeedSelect({
   speed,
   speedOptions,
   onSpeedChange,
-  className,
-  label,
-}: SpeedSelectProps) {
+}: {
+  speed: number
+  speedOptions: number[]
+  onSpeedChange: (rate: number) => void
+}) {
   const { t } = useTranslation('media')
-  const options = speedOptions ?? speedRungs(speed)
   return (
     <Select value={String(speed)} onValueChange={(value) => onSpeedChange(Number(value))}>
-      <SelectTrigger className={className} aria-label={t('player.speed')}>
-        <SelectValue>{label ?? t('player.speedValue', { speed })}</SelectValue>
+      <SelectTrigger
+        aria-label={t('player.speed')}
+        className={cn(PILL_CLASS, 'h-11 w-auto gap-1 px-3 text-caption tabular-nums lg:h-8 lg:px-2.5')}
+      >
+        <SelectValue>{t('player.speedValue', { speed })}</SelectValue>
       </SelectTrigger>
       <SelectContent>
-        {options.map((option) => (
+        {speedOptions.map((option) => (
           <SelectItem key={option} value={String(option)}>
             {t('player.speedValue', { speed: option })}
           </SelectItem>
@@ -114,85 +93,120 @@ export function SpeedSelect({
   )
 }
 
-/** The reader's ink audio card — the page's primary player. */
-function CardLayout(props: PlayerViewProps) {
+/** Skip back, play/pause, skip forward. */
+function Transport(props: PlayerViewProps & { disabled: boolean }) {
   const { t } = useTranslation('media')
-  const { src, isLoading, isPlaying, currentTime, duration, isMuted } = props
+  const { disabled, isPlaying } = props
+  return (
+    <div className="flex items-center gap-1">
+      <Button
+        variant="ghost"
+        size="icon"
+        className={QUIET_BUTTON}
+        onClick={() => props.onSkip(-SKIP_SECONDS)}
+        disabled={disabled}
+        aria-label={t('player.skipBack', { seconds: SKIP_SECONDS })}
+        aria-keyshortcuts="J"
+      >
+        <RotateCcw />
+      </Button>
+      {/* The one round ink button: 44 px on a phone, 40 px from `lg`. The
+          reader's "Skip to player" link lands here, by its data attribute. */}
+      <Button
+        data-player-play=""
+        size="icon"
+        className="h-11 w-11 shrink-0 bg-foreground text-background hover:bg-foreground/85 lg:h-10 lg:w-10 [&_svg]:size-5"
+        onClick={props.onToggle}
+        disabled={disabled}
+        aria-label={isPlaying ? t('player.pause') : t('player.play')}
+        aria-keyshortcuts="K"
+      >
+        {isPlaying ? <Pause /> : <Play className="translate-x-px" />}
+      </Button>
+      <Button
+        variant="ghost"
+        size="icon"
+        className={QUIET_BUTTON}
+        onClick={() => props.onSkip(SKIP_SECONDS)}
+        disabled={disabled}
+        aria-label={t('player.skipForward', { seconds: SKIP_SECONDS })}
+        aria-keyshortcuts="L"
+      >
+        <RotateCw />
+      </Button>
+    </div>
+  )
+}
+
+/** Opens the shortcut list. Keyboard only matters from a tablet up, so a phone
+ *  keeps its row for the transport. */
+function ShortcutsButton({ onClick }: { onClick: () => void }) {
+  const { t } = useTranslation('transcription')
+  const label = t('shortcuts.open')
+  return (
+    <Button
+      variant="ghost"
+      size="icon"
+      className={cn(QUIET_BUTTON, 'max-md:hidden')}
+      onClick={onClick}
+      aria-label={label}
+      aria-keyshortcuts="?"
+      title={label}
+    >
+      <Keyboard />
+    </Button>
+  )
+}
+
+/**
+ * The reader's player bar. On a phone: the timeline across the top, then the
+ * time, the transport and speed and volume on one row. From `lg` everything
+ * sits on one line, the timeline taking the space left over.
+ */
+function DockLayout(props: PlayerViewProps) {
+  const { t } = useTranslation('media')
+  const { src, isLoading, currentTime, duration, isMuted } = props
   const disabled = !src || isLoading
-  const skipClass = `h-11 w-11 rounded-full text-white/80 hover:bg-white/10 hover:text-white sm:h-9 sm:w-9 ${INK_FOCUS}`
 
   return (
-    <div className="on-ink flex flex-col gap-4 rounded-lg bg-ink p-5 text-white dark:bg-card">
-      <div className="flex items-center justify-between gap-4">
-        <div className="flex items-center gap-2 sm:gap-3">
-          <Button
-            variant="ghost"
-            size="icon"
-            className={skipClass}
-            onClick={() => props.onSkip(-SKIP_SECONDS)}
-            disabled={disabled}
-            aria-label={t('player.skipBack', { seconds: SKIP_SECONDS })}
-          >
-            <RotateCcw className="h-5 w-5" />
-          </Button>
-          <Button
-            variant="ghost"
-            size="icon"
-            className={`h-12 w-12 rounded-full border-[1.5px] border-white text-white hover:bg-white/10 hover:text-white ${INK_FOCUS}`}
-            onClick={props.onToggle}
-            disabled={disabled}
-            aria-label={isPlaying ? t('player.pause') : t('player.play')}
-          >
-            {isPlaying ? <Pause className="h-5 w-5" /> : <Play className="h-5 w-5" />}
-          </Button>
-          <Button
-            variant="ghost"
-            size="icon"
-            className={skipClass}
-            onClick={() => props.onSkip(SKIP_SECONDS)}
-            disabled={disabled}
-            aria-label={t('player.skipForward', { seconds: SKIP_SECONDS })}
-          >
-            <RotateCw className="h-5 w-5" />
-          </Button>
-        </div>
-        {/* No live region: this ticks four times a second, and a screen reader
-            announcing every tick would bury everything else on the page. */}
-        <span className="shrink-0 tabular-nums text-xs text-white/70">
-          {formatDuration(currentTime)} / {formatDuration(duration)}
-        </span>
+    <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-x-2 gap-y-1 lg:flex lg:gap-4">
+      <div className="col-span-3 row-start-1 min-w-0 lg:order-3 lg:flex-1">
+        {props.timeline}
+        <Slider
+          value={[currentTime]}
+          max={duration || 100}
+          step={0.1}
+          onValueChange={props.onScrub}
+          disabled={disabled}
+          aria-label={t('player.position')}
+          className={SCRUBBER}
+        />
       </div>
-
-      <Slider
-        value={[currentTime]}
-        max={duration || 100}
-        step={0.1}
-        onValueChange={props.onScrub}
-        disabled={disabled}
-        aria-label={t('player.position')}
-        className={INK_SLIDER}
-      />
-
-      {props.belowScrubber}
-
-      <div className="flex items-center justify-between gap-3">
+      <div className="col-start-2 row-start-2 lg:order-1">
+        <Transport {...props} disabled={disabled} />
+      </div>
+      {/* No live region: this ticks four times a second, and a screen reader
+          announcing every tick would bury everything else on the page. */}
+      <span className="col-start-1 row-start-2 justify-self-start whitespace-nowrap text-caption tabular-nums text-ink-faint lg:order-2">
+        {formatDuration(currentTime)} / {formatDuration(duration)}
+      </span>
+      <div className="col-start-3 row-start-2 flex items-center justify-self-end gap-1 lg:order-4">
         <SpeedSelect
           speed={props.speed}
           speedOptions={props.speedOptions}
           onSpeedChange={props.onSpeedChange}
-          label={t('player.speedPill', { speed: props.speed })}
-          className="h-11 w-auto gap-1.5 rounded-full border-white/30 bg-transparent px-3.5 text-xs font-semibold text-white focus:ring-white sm:h-9"
         />
         <Button
           variant="ghost"
           size="icon"
-          className={`h-11 w-11 text-white/80 hover:bg-white/10 hover:text-white sm:h-9 sm:w-9 ${INK_FOCUS}`}
+          className={QUIET_BUTTON}
           onClick={props.onToggleMute}
           disabled={!src}
           aria-label={isMuted ? t('player.unmute') : t('player.mute')}
         >
-          {isMuted ? <VolumeX className="h-5 w-5" /> : <Volume2 className="h-5 w-5" />}
+          {isMuted ? <VolumeX /> : <Volume2 />}
         </Button>
+        <ShortcutsButton onClick={props.onShowShortcuts} />
       </div>
     </div>
   )
@@ -206,30 +220,18 @@ interface AudioPlayerProps {
    *  Callers that count stream failures use it to retire the count. */
   onLoaded?: () => void
   onTimeUpdate?: (time: number) => void
-  /** Mirrors play/pause outward so a second, presentational control (the
-   *  reader's mini dock) can show the right glyph without a second element. */
+  /** Mirrors play/pause outward, so the transcript can tell reading from
+   *  listening without a second element. */
   onPlayStateChange?: (isPlaying: boolean) => void
   /** Reports the element's duration once metadata lands, and 0 while unknown. */
   onDurationChange?: (seconds: number) => void
-  /** Reports the playback rate, so a second control cannot show a speed the
-   *  audio is not playing at. */
-  onSpeedChange?: (rate: number) => void
-  /** Drawn on the card under the scrubber — the reader's speaker strip. */
-  belowScrubber?: ReactNode
+  /** Drawn above the scrubber, as one control with it: the reader's speaker
+   *  lanes. */
+  timeline?: ReactNode
 }
 
 export const AudioPlayer = forwardRef<AudioPlayerHandle, AudioPlayerProps>(function AudioPlayer(
-  {
-    src,
-    isLoading = false,
-    onError,
-    onLoaded,
-    onTimeUpdate,
-    onPlayStateChange,
-    onDurationChange,
-    onSpeedChange,
-    belowScrubber,
-  },
+  { src, isLoading = false, onError, onLoaded, onTimeUpdate, onPlayStateChange, onDurationChange, timeline },
   ref,
 ) {
   const audioRef = useRef<HTMLAudioElement>(null)
@@ -273,16 +275,13 @@ export const AudioPlayer = forwardRef<AudioPlayerHandle, AudioPlayerProps>(funct
     void audio.play().catch(() => setIsPlaying(false))
   }, [isPlaying])
 
+  // A zero or negative rate would silence the element rather than fail loudly.
   const changeSpeed = useCallback((rate: number) => {
     if (!Number.isFinite(rate) || rate <= 0) return
     setSpeed(rate)
   }, [])
 
-  useImperativeHandle(
-    ref,
-    () => ({ seek: seekTo, toggle: togglePlay, setSpeed: changeSpeed }),
-    [seekTo, togglePlay, changeSpeed],
-  )
+  useImperativeHandle(ref, () => ({ seek: seekTo }), [seekTo])
 
   // A new source is a new recording: everything the old one reported is stale.
   useEffect(() => {
@@ -300,7 +299,6 @@ export const AudioPlayer = forwardRef<AudioPlayerHandle, AudioPlayerProps>(funct
   // consumer can never miss a transition (an `ended` event included).
   useEffect(() => { onPlayStateChange?.(isPlaying) }, [isPlaying, onPlayStateChange])
   useEffect(() => { onDurationChange?.(duration) }, [duration, onDurationChange])
-  useEffect(() => { onSpeedChange?.(speed) }, [speed, onSpeedChange])
 
   const toggleMute = useCallback(() => {
     const audio = audioRef.current
@@ -326,8 +324,7 @@ export const AudioPlayer = forwardRef<AudioPlayerHandle, AudioPlayerProps>(funct
   const handleLoadedMetadata = useCallback(() => {
     const audio = audioRef.current
     // A live stream reports Infinity and a truncated header NaN; either would
-    // reach the card and the mini dock as "NaN:NaN". 0 means "unknown", which
-    // both layouts already handle.
+    // reach the bar as "NaN:NaN". 0 means "unknown", which the bar handles.
     if (audio) {
       const reported = audio.duration
       setDuration(Number.isFinite(reported) && reported > 0 ? reported : 0)
@@ -345,6 +342,17 @@ export const AudioPlayer = forwardRef<AudioPlayerHandle, AudioPlayerProps>(funct
   }, [seekTo])
 
   const speedOptions = useMemo(() => speedRungs(speed), [speed])
+  const [shortcutsOpen, setShortcutsOpen] = useState(false)
+  const runShortcut = useCallback(
+    (action: PlayerShortcut) => {
+      if (action === 'help') setShortcutsOpen(true)
+      else if (action === 'toggle') togglePlay()
+      else if (action === 'back' || action === 'forward') skip(action === 'back' ? -SKIP_SECONDS : SKIP_SECONDS)
+      else changeSpeed(stepRung(speedOptions, speed, action === 'faster' ? 1 : -1))
+    },
+    [togglePlay, skip, changeSpeed, speedOptions, speed],
+  )
+  usePlayerShortcuts(Boolean(src) || isLoading, runShortcut)
 
   if (!src && !isLoading) return null
 
@@ -362,7 +370,8 @@ export const AudioPlayer = forwardRef<AudioPlayerHandle, AudioPlayerProps>(funct
     onScrub: handleScrub,
     onSpeedChange: changeSpeed,
     onToggleMute: toggleMute,
-    belowScrubber,
+    onShowShortcuts: () => setShortcutsOpen(true),
+    timeline,
   }
 
   return (
@@ -380,7 +389,12 @@ export const AudioPlayer = forwardRef<AudioPlayerHandle, AudioPlayerProps>(funct
           preload="metadata"
         />
       )}
-      <CardLayout {...view} />
+      <DockLayout {...view} />
+      <PlayerShortcutsDialog
+        open={shortcutsOpen}
+        onOpenChange={setShortcutsOpen}
+        skipSeconds={SKIP_SECONDS}
+      />
     </>
   )
 })

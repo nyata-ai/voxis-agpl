@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"io"
+	"log/slog"
 	"os"
 	"path/filepath"
 	"testing"
@@ -228,6 +229,46 @@ func TestClient_ListByPrefix(t *testing.T) {
 	all, err := c.ListByPrefix(ctx, "")
 	require.NoError(t, err)
 	assert.Len(t, all, 3)
+}
+
+// The listing must walk only the prefix's directory, not the whole tree (the
+// recording cleanup calls it once per session), and must stop when ctx ends.
+func TestClient_ListByPrefix_WalksOnlyPrefixDirectory(t *testing.T) {
+	t.Parallel()
+
+	var logs bytes.Buffer
+	base := t.TempDir()
+	c, err := localfs.New(base, slog.New(slog.NewTextHandler(&logs, nil)))
+	require.NoError(t, err)
+	ctx := context.Background()
+
+	require.NoError(t, c.Upload(ctx, "orgs/a/recordings/s1/chunk-0.enc", bytes.NewReader([]byte("x")), "", nil))
+	require.NoError(t, c.Upload(ctx, "orgs/b/media/1/encrypted.bin", bytes.NewReader([]byte("y")), "", nil))
+	// An unreadable directory outside the prefix: walking it would log a skip.
+	other := filepath.Join(base, "orgs", "b", "media")
+	require.NoError(t, os.Chmod(other, 0o000))
+	t.Cleanup(func() { _ = os.Chmod(other, 0o750) }) //nolint:errcheck // best-effort restore for TempDir cleanup
+
+	keys, err := c.ListByPrefix(ctx, "orgs/a/recordings/s1/")
+	require.NoError(t, err)
+	assert.Equal(t, []string{"orgs/a/recordings/s1/chunk-0.enc"}, keys)
+	assert.NotContains(t, logs.String(), "skipping unreadable path", "walked outside the prefix directory")
+
+	missing, err := c.ListByPrefix(ctx, "orgs/a/recordings/none/")
+	require.NoError(t, err)
+	assert.Empty(t, missing)
+}
+
+func TestClient_ListByPrefix_StopsOnCancelledContext(t *testing.T) {
+	t.Parallel()
+
+	c := newTestClient(t)
+	require.NoError(t, c.Upload(context.Background(), "orgs/a/x.bin", bytes.NewReader([]byte("x")), "", nil))
+
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	_, err := c.ListByPrefix(ctx, "orgs/a/")
+	require.ErrorIs(t, err, context.Canceled)
 }
 
 func TestClient_PathTraversalRejected(t *testing.T) {

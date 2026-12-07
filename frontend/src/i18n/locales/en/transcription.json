@@ -8,21 +8,21 @@
   },
   "expectedSpeakers": {
     "label": "Number of speakers",
-    "auto": "Auto detect",
+    "auto": "Auto-detect",
     "hint": "Only set this if you know how many people speak in the recording. It helps speaker separation most for recordings with one or two speakers.",
     "count_one": "{{count}} speaker",
     "count_other": "{{count}} speakers"
   },
   "retranscribe": {
-    "deleteFailed": "Failed to delete existing transcription. No changes were made.",
+    "deleteFailed": "Failed to delete the existing transcript. No changes were made.",
     "started": "Retranscription started",
-    "newFailed": "Old transcription was removed but new one failed to start. Please transcribe again from the media library.",
-    "title": "Retranscribe Audio",
-    "descriptionPrefix": "This will delete the existing transcription for",
+    "newFailed": "The existing transcript was removed, but the new transcription failed to start. Please transcribe the file again from your Library.",
+    "title": "Retranscribe audio",
+    "descriptionPrefix": "This will delete the existing transcript for",
     "descriptionSuffix": "and start a new one with the settings below.",
-    "diarization": "Speaker diarization",
+    "diarization": "Tell speakers apart",
     "starting": "Starting...",
-    "start": "Start Retranscription"
+    "start": "Start retranscription"
   },
   "speakers": {
     "title": "Speakers",
@@ -43,18 +43,18 @@
     "started": "Transcription started",
     "failed": "Failed to start transcription. Please try again.",
     "button": "Transcribe",
-    "title": "Transcribe Audio",
+    "title": "Transcribe audio",
     "description": "Configure transcription settings for this audio file.",
-    "diarization": "Speaker diarization",
+    "diarization": "Tell speakers apart",
     "enhanceAudio": "Enhance audio",
     "enhanceHint": "Applies AI noise reduction before transcription. Use when speech is hard to hear — heavy wind, traffic, machinery. Adds processing time, so skip for clear recordings where transcription already works well.",
     "starting": "Starting...",
-    "start": "Start Transcription"
+    "start": "Start transcription"
   },
   "viewer": {
     "lowConfidence": "Low confidence",
     "confidenceTitle": "Confidence: {{percent}}%",
-    "noUtterances": "No utterances available.",
+    "noUtterances": "No transcript text available.",
     "ariaLabel": "Transcript",
     "followLabel": "Follow playback",
     "follow": "Follow",
@@ -63,9 +63,37 @@
   "row": {
     "actionsLabel": "Actions for {{title}}",
     "retranscribe": "Retranscribe",
-    "delete": "Delete"
+    "delete": "Delete",
+    "rename": "Rename"
+  },
+  "desk": {
+    "title": "Library",
+    "subtitle": "Every session in one place."
+  },
+  "toolbar": {
+    "filterLabel": "Filter",
+    "all": "All",
+    "inMotion": "In progress",
+    "searchPlaceholder": "Search audio and transcripts…",
+    "searchLabel": "Search audio and transcripts"
   },
   "list": {
+    "loadFailedPartial": "Some of this library couldn’t load. Showing everything that did.",
+    "retry": "Retry",
+    "clipped": "Showing the most recent {{limit}} {{sources}}. Older items aren’t included in this view yet.",
+    "clippedFiles": "files",
+    "lensClipped": "Summary counts may be incomplete for older sessions.",
+    "ariaLabel": "Transcriptions",
+    "delete": "Delete",
+    "loading": "Loading transcriptions…",
+    "errorTitle": "Couldn’t load transcriptions",
+    "errorBody": "Check your connection and try again.",
+    "tryAgain": "Try again",
+    "emptyTitle": "No transcriptions yet.",
+    "emptyBody": "Record audio or upload a file, and it will appear here.",
+    "noMatchFiltered": "No {{filter}} transcriptions match your search.",
+    "noMatch": "No transcriptions match your search.",
+    "noMatchBody": "Try a different keyword or change the filter.",
     "group": {
       "today": "Today",
       "thisWeek": "This week",
@@ -102,13 +130,54 @@
     "sourceLabel": "Source",
     "library": "Library",
     "more": "More actions",
-    "uploadedLine": "Uploaded {{date}}",
     "followPlayback": "Follow playback",
     "sections": {
       "label": "Sections",
       "transcript": "Transcript",
-      "briefings": "Briefings",
-      "export": "Export"
+      "briefings": "Summaries",
+      "export": "Export",
+      "speakers": "Speakers",
+      "details": "Details"
+    },
+    "meta": {
+      "uploadedFile": "Uploaded file",
+      "uploadedFileSize": "Uploaded file, {{size}}"
+    },
+    "details": {
+      "title": "File details",
+      "added": "Added",
+      "length": "Length",
+      "words": "Words",
+      "languages": "Languages",
+      "storage": "Storage",
+      "audio": "Audio"
+    },
+    "skipToPlayer": "Skip to player",
+    "skipToBriefings": "Skip to summaries"
+  },
+  "shortcuts": {
+    "open": "Keyboard shortcuts",
+    "title": "Keyboard shortcuts",
+    "description": "Player keys work anywhere on this page, except while you type. Transcript keys work once you are in the transcript.",
+    "playerGroup": "Player",
+    "transcriptGroup": "Transcript",
+    "playPause": "Play or pause",
+    "back": "Back {{seconds}} seconds",
+    "forward": "Forward {{seconds}} seconds",
+    "slower": "Slower",
+    "faster": "Faster",
+    "help": "Show these shortcuts",
+    "turns": "Previous or next speaker turn",
+    "turnsPage": "Ten turns up or down",
+    "turnsEnds": "First or last turn",
+    "seekTurn": "Play from the selected turn",
+    "keys": {
+      "space": "Space",
+      "enter": "Enter",
+      "home": "Home",
+      "end": "End",
+      "pageUp": "Page Up",
+      "pageDown": "Page Down"
     }
   }
 }

@@ -16,7 +16,7 @@ const trustConfig = {
   unknown: {
     labelKey: 'analysis.trust.unknown',
     icon: ShieldQuestion,
-    iconClass: 'text-ink-muted dark:text-muted-foreground',
+    iconClass: 'text-muted-foreground',
   },
 }
 
@@ -45,7 +45,7 @@ export function AudioAnalysisCard({ analysis, fileHash }: AudioAnalysisCardProps
         onClick={() => setIsOpen((previous) => !previous)}
         aria-expanded={isOpen}
         // 18 px vertical, 20 px horizontal per the artboard's collapsed row.
-        className="flex min-h-11 w-full items-center justify-between gap-3 px-5 py-[18px] text-left transition-colors hover:text-coral-mark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className="flex min-h-11 w-full items-center justify-between gap-3 px-5 py-[18px] text-left transition-colors hover:text-mark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
         <span className="inline-flex items-center gap-2.5 text-sm">
           <TrustIcon className={cn('h-4 w-4 shrink-0', trust.iconClass)} aria-hidden="true" />
@@ -53,14 +53,14 @@ export function AudioAnalysisCard({ analysis, fileHash }: AudioAnalysisCardProps
               independently addressable, and the separator is decoration a
               screen reader has no use for. */}
           <span>{t('analysis.title')}</span>
-          <span aria-hidden="true" className="text-ink-muted dark:text-muted-foreground">
+          <span aria-hidden="true" className="text-muted-foreground">
             ·
           </span>
           <span>{t(trust.labelKey)}</span>
         </span>
         <ChevronDown
           className={cn(
-            'h-4 w-4 shrink-0 text-ink-muted transition-transform dark:text-muted-foreground',
+            'h-4 w-4 shrink-0 text-muted-foreground transition-transform',
             isOpen && 'rotate-180'
           )}
           aria-hidden="true"

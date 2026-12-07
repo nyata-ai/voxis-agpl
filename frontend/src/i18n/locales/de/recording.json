@@ -5,7 +5,7 @@
   },
   "compat": {
     "title": "Browser nicht unterstützt",
-    "message": "Ihr Browser unterstützt keine Audioaufzeichnung. Bitte verwenden Sie eine aktuelle Version von Chrome, Firefox, Edge oder Safari 18.4+."
+    "message": "Ihr Browser unterstützt keine Audioaufnahme. Bitte verwenden Sie eine aktuelle Version von Chrome, Firefox, Edge oder Safari 18.4+."
   },
   "mic": {
     "none": "Kein Mikrofon erkannt",
@@ -19,13 +19,13 @@
     "failed": "Zugriff auf Mikrofongeräte fehlgeschlagen."
   },
   "recorder": {
-    "unsupported": "Die Aufzeichnung wird in diesem Browser nicht unterstützt.",
+    "unsupported": "Die Aufnahme wird in diesem Browser nicht unterstützt.",
     "errorStopped": "Aufnahmefehler. Die Aufnahme wurde gestoppt.",
     "micDenied": "Mikrofonzugriff verweigert.",
     "displayDenied": "Die Bildschirm- oder Tab-Freigabe wurde abgebrochen oder verweigert. Wählen Sie die Meeting-Quelle aus und aktivieren Sie die Audiofreigabe.",
     "startFailed": "Die Aufnahme konnte nicht gestartet werden.",
     "noDisplayAudio": "Es wurde kein freigegebenes Audio erkannt. Tab-Audio funktioniert in Chrome oder Edge zuverlässig; Vollbild-, App- und System-Audio hängen von Ihrem Browser und Betriebssystem ab.",
-    "audioContextSuspended": "Die Audioaufnahme konnte nicht gestartet werden. Klicken Sie erneut auf „Starten Sie die Aufnahme“ und lassen Sie den Browser-Tab aktiv.",
+    "audioContextSuspended": "Die Audioaufnahme konnte nicht gestartet werden. Klicken Sie erneut auf „Aufnahme starten“ und lassen Sie den Browser-Tab aktiv.",
     "captureEndedBeforeStart": "Die freigegebene Meeting-Quelle wurde beendet, bevor die Aufnahme begonnen hat. Wählen Sie sie erneut aus und versuchen Sie es noch einmal."
   },
   "timer": {
@@ -38,18 +38,18 @@
     "titleSingle": "Aufnahme unterbrochen",
     "titleMulti": "Unterbrochene Aufnahmen",
     "descriptionSingle": "Eine vorherige Aufnahme wurde unterbrochen. Möchten Sie das gespeicherte Audio wiederherstellen?",
-    "descriptionMulti": "Sie haben {{n}} unterbrochene Aufnahmen. Jede Sitzung wiederherstellen oder verwerfen.",
+    "descriptionMulti": "Sie haben {{n}} unterbrochene Aufnahmen. Sie können jede Sitzung wiederherstellen oder verwerfen.",
     "date": "Datum:",
     "estimatedDuration": "Geschätzte Dauer:",
     "microphone": "Mikrofon:",
     "discard": "Verwerfen",
-    "discarding": "Verwerfen...",
+    "discarding": "Wird verworfen…",
     "recover": "Wiederherstellen",
-    "recovering": "Wiederherstellung..."
+    "recovering": "Wird wiederhergestellt…"
   },
   "exit": {
     "title": "Aufnahme läuft",
-    "description": "Wenn Sie diese Seite verlassen, wird die Aufnahme gestoppt. Wählen Sie, was mit dem bisher aufgenommenen Audio geschehen soll – ohne Auswahl bliebe die Aufnahme auf dem Server hängen.",
+    "description": "Wenn Sie diese Seite verlassen, wird die Aufnahme gestoppt. Wählen Sie, was mit dem bisher aufgenommenen Audio geschehen soll – ohne Auswahl bliebe die Aufnahme unabgeschlossen auf dem Server zurück.",
     "keep": "Aufnahme fortsetzen",
     "stopAndSave": "Stoppen & speichern",
     "discard": "Aufnahme verwerfen"
@@ -66,7 +66,7 @@
     "title": "Meeting-Audio aufnehmen?",
     "description": "Stellen Sie sicher, dass alle informiert wurden und Sie zur Aufnahme berechtigt sind. Der Browser kann sämtliches Audio der gewählten Quelle erfassen, einschließlich fremder Stimmen oder Benachrichtigungen.",
     "cancel": "Abbrechen",
-    "continue": "Ich habe die Zustimmung — Audio auswählen"
+    "continue": "Ich habe die Zustimmung – Audio auswählen"
   },
   "activeTakeover": {
     "title": "Aktive Aufnahme gefunden",
@@ -96,7 +96,8 @@
   "documentTitle": {
     "paused": "Angehalten",
     "recording": "Aufnahme",
-    "withApp": "{{prefix}} — Voxis"
+    "noMeetingAudio": "Kein Meeting-Ton",
+    "withApp": "{{prefix}} – Voxis"
   },
   "completing": {
     "title": "Aufnahme wird abgeschlossen…",
@@ -118,8 +119,8 @@
     "saving": "Speichern... ({{n}} nicht gesendet)"
   },
   "toast": {
-    "autoStop": "Die Aufnahme wird nach 8 Stunden automatisch gestoppt.",
-    "uploadInterrupted": "Upload unterbrochen – Aufnahme pausiert. Überprüfen Sie Ihre Verbindung.",
+    "autoStop": "Die Aufnahme wurde nach 8 Stunden automatisch gestoppt.",
+    "uploadInterrupted": "Auf diesem Gerät ist kaum noch Platz für nicht gesendetes Audio, daher wurde die Aufnahme pausiert. Stellen Sie die Internetverbindung wieder her, damit es gesendet wird, und setzen Sie die Aufnahme dann fort.",
     "micDenied": "Mikrofonzugriff verweigert.",
     "startSessionFailed": "Aufnahmesitzung konnte nicht gestartet werden.",
     "startFailed": "Die Aufnahme konnte nicht gestartet werden.",
@@ -135,6 +136,9 @@
     "chunkWriteFailed": "Dieses Gerät konnte das neueste Audio nicht speichern. Die Aufnahme wurde gestoppt, um das bereits Erfasste zu schützen.",
     "trailingAudioMissing": "Ein Teil des Audios konnte auf diesem Gerät nicht gespeichert werden, daher fehlt möglicherweise das Ende dieser Aufnahme.",
     "meetingWithoutMicrophone": "Das Meeting-Audio läuft ohne Ihr Mikrofon weiter.",
+    "microphoneDisconnected": "Das Mikrofon wurde getrennt. Voxis speichert die Aufnahme.",
+    "microphoneRestored": "Ihr Mikrofon ist wieder verbunden. Ihre Stimme wird wieder aufgenommen.",
+    "meetingAudioSilent": "Seit einer Minute kommt kein Ton aus dem Meeting. Falls gerade gesprochen wird, hört Voxis es nicht: Prüfen Sie, ob die Audiofreigabe aktiv ist und das Meeting über Ihren Standardlautsprecher oder Ihr Standard-Headset läuft.",
     "meetingAudioMuted": "Das freigegebene Meeting-Audio wurde stummgeschaltet. Überprüfen Sie die Freigabeanzeige des Browsers.",
     "microphoneMuted": "Das Mikrofonaudio wurde stummgeschaltet. Überprüfen Sie Ihr Gerät.",
     "recoveredAfterOffline": "Ihre Verbindung hat die Aufnahme unterbrochen. Das gespeicherte Audio wird jetzt verarbeitet.",
@@ -148,7 +152,7 @@
     "microphone": "Mikrofon",
     "mixed": "Meeting-Audio",
     "mixedHelp": "Chrome und Edge können Tab-Audio freigeben. Vollbild-, App- und System-Audio hängen von Ihrem Browser und Betriebssystem ab.",
-    "mixedUnsupported": "Dieser Browser kann keine Freigabeauswahl öffnen. Verwenden Sie Chrome oder Edge, um Tab-Audio freizugeben."
+    "mixedUnsupported": "Meeting-Audio erfordert Chrome oder Edge auf einem Computer. Dieser Browser kann den Ton eines Meetings nicht freigeben."
   },
   "tape": {
     "caption": "Alle 30 Sekunden gesendet und verschlüsselt gespeichert",
@@ -156,7 +160,7 @@
   },
   "micCheck": {
     "test": "Mikrofon testen",
-    "listening": "Hört zu…",
+    "listening": "Wird getestet…",
     "heard": "Wir hören Sie",
     "silent": "Noch kein Ton. Prüfen Sie das Mikrofon."
   }

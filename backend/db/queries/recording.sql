@@ -48,6 +48,19 @@ SELECT * FROM recording_sessions
 WHERE status = @status AND updated_at < @threshold_time
 ORDER BY updated_at ASC;
 
+-- name: ListRecordingSessionsForChunkPurge :many
+-- Sessions in a final status whose chunk artifacts still need purging: not
+-- purged yet, or updated after the last purge. Bounded per sweep.
+SELECT * FROM recording_sessions
+WHERE status = @status
+  AND updated_at < @threshold_time
+  AND (chunks_purged_at IS NULL OR chunks_purged_at < updated_at)
+ORDER BY updated_at ASC
+LIMIT @limit_val;
+
+-- name: MarkRecordingChunksPurged :exec
+UPDATE recording_sessions SET chunks_purged_at = NOW() WHERE id = @id;
+
 -- name: ListRecordingSessionsWithChunksByStatusOlderThan :many
 SELECT rs.* FROM recording_sessions rs
 WHERE rs.status = @status AND rs.updated_at < @threshold_time

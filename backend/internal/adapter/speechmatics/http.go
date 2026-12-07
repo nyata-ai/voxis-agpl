@@ -228,6 +228,13 @@ func (c *Client) checkStatus(resp *http.Response) error {
 		return fmt.Errorf("speechmatics: rate limited: %w", domain.ErrRateLimited)
 	case http.StatusBadRequest, http.StatusUnprocessableEntity:
 		return fmt.Errorf("speechmatics: request rejected: %w", domain.ErrInvalidInput)
+	case http.StatusNotFound, http.StatusGone:
+		// Deliberately transient, not ErrNotFound: here a 404/410 can come from
+		// a proxy, a wrong region or path, or a transcript that is briefly not
+		// downloadable, and none of those proves a job is gone. Only the job
+		// GET may say "gone", and only with the provider's own error body
+		// (see goneJobError).
+		return fmt.Errorf("speechmatics: not found (HTTP %d): %w", resp.StatusCode, domain.ErrInternal)
 	default:
 		return fmt.Errorf("speechmatics: unexpected status %d: %w", resp.StatusCode, domain.ErrInternal)
 	}

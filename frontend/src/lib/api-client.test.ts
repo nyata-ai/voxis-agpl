@@ -651,6 +651,39 @@ describe('api-client', () => {
       expect(mockUpdateToken).toHaveBeenCalledWith(30)
     })
 
+    it('aborts a stalled upload after the caller-given timeout', async () => {
+      vi.useFakeTimers()
+      try {
+        // A connection that never answers: only the abort signal ends it.
+        mockFetch.mockImplementationOnce(
+          (_url: string, init: RequestInit) =>
+            new Promise((_resolve, reject) => {
+              init.signal?.addEventListener('abort', () => {
+                const abortError = new Error('Aborted')
+                abortError.name = 'AbortError'
+                reject(abortError)
+              })
+            })
+        )
+        const { apiClient, ApiError } = await import('./api-client')
+
+        const pending = apiClient.upload('/recordings/s/chunks', new FormData(), undefined, undefined, 75_000)
+        let done = false
+        const settled = pending.catch((err: unknown) => err).finally(() => {
+          done = true
+        })
+        await vi.advanceTimersByTimeAsync(74_999)
+        expect(done).toBe(false)
+        await vi.advanceTimersByTimeAsync(1)
+
+        const err = await settled
+        expect(err).toBeInstanceOf(ApiError)
+        expect((err as InstanceType<typeof ApiError>).status).toBe(408)
+      } finally {
+        vi.useRealTimers()
+      }
+    })
+
     it('should handle errors the same as other methods', async () => {
       mockFetch.mockResolvedValueOnce({
         ok: false,

@@ -30,7 +30,7 @@ resolve_path() {
 
 if [[ ! -f "$env_file" ]]; then
   cp "$root/.env.example" "$env_file"
-  printf 'Created %s. Set public URLs and the Speechmatics credential, then rerun this script.\n' "$env_file"
+  printf 'Created %s. Set public URLs and the transcription credential, then rerun this script.\n' "$env_file"
   exit 1
 fi
 
@@ -41,9 +41,34 @@ set -a
 . "$env_file"
 set +a
 
-for key in PUBLIC_BASE_URL PUBLIC_FRONTEND_URL CORS_ALLOWED_ORIGINS MCP_ALLOWED_ORIGINS PUBLIC_HOSTNAME TLS_EMAIL OSS_KEYCLOAK_PUBLIC_URL OSS_KEYCLOAK_FETCH_URL MCP_RESOURCE_AUDIENCE OSS_KEYCLOAK_ADDITIONAL_AUDIENCES KEYCLOAK_DCR_TRUSTED_HOSTS SPEECHMATICS_API_KEY; do
+for key in PUBLIC_BASE_URL PUBLIC_FRONTEND_URL CORS_ALLOWED_ORIGINS MCP_ALLOWED_ORIGINS PUBLIC_HOSTNAME TLS_EMAIL OSS_KEYCLOAK_PUBLIC_URL OSS_KEYCLOAK_FETCH_URL MCP_RESOURCE_AUDIENCE OSS_KEYCLOAK_ADDITIONAL_AUDIENCES KEYCLOAK_DCR_TRUSTED_HOSTS; do
   value=${!key:-}
   if [[ -z "$value" || "$value" == *CHANGE_ME* || "$value" == *example.invalid* ]]; then
+    printf '%s must be set in %s before bootstrap.\n' "$key" "$env_file" >&2
+    exit 1
+  fi
+done
+
+# The transcription provider decides which credentials must be set.
+case "${TRANSCRIPTION_PROVIDER:-speechmatics}" in
+  speechmatics)
+    if [[ "${SPEECHMATICS_MODE:-saas}" == container ]]; then
+      provider_keys=(SPEECHMATICS_API_URL)
+    else
+      provider_keys=(SPEECHMATICS_API_KEY)
+    fi
+    ;;
+  mai)
+    provider_keys=(MAI_ENDPOINT MAI_API_KEY MAI_MODEL)
+    ;;
+  *)
+    echo 'TRANSCRIPTION_PROVIDER must be speechmatics or mai.' >&2
+    exit 1
+    ;;
+esac
+for key in "${provider_keys[@]}"; do
+  value=${!key:-}
+  if [[ -z "$value" || "$value" == *CHANGE_ME* ]]; then
     printf '%s must be set in %s before bootstrap.\n' "$key" "$env_file" >&2
     exit 1
   fi

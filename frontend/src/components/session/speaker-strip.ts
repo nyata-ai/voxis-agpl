@@ -46,6 +46,18 @@ function talkTimes(utterances: Utterance[]): Map<number, number> {
   return totals
 }
 
+/** Each speaker's share of all speaking time, 0 to 1. Empty when nobody
+ *  speaks for any measurable time. */
+export function speakingShares(utterances: Utterance[]): Map<number, number> {
+  const totals = talkTimes(utterances)
+  let total = 0
+  for (const seconds of totals.values()) total += seconds
+  const shares = new Map<number, number>()
+  if (total <= 0) return shares
+  for (const [speaker, seconds] of totals) shares.set(speaker, seconds / total)
+  return shares
+}
+
 /** Which lane each speaker gets: one each up to `MAX_LANES`; beyond that the
  *  busiest keep a lane (in speaker order, so lanes read top to bottom like the
  *  Speakers panel) and the rest fold into a last, shared lane. */
@@ -98,6 +110,34 @@ export function seekTimeInSegment(
     if (utterance.end > utterance.start && speakers.includes(utterance.speaker)) snapped = utterance.start
   }
   return snapped
+}
+
+/** How far past a segment's ends (in strip pixels) a click still counts as on
+ *  it: a short turn is a pixel or two wide. */
+const SEGMENT_SLOP_PX = 2
+
+/**
+ * Where a click on the strip seeks, given the lane the pointer is level with
+ * and its `x` in the strip's own pixels. On a segment (or within a couple of
+ * pixels of one): the lane's turn under the pointer, as `seekTimeInSegment`.
+ * Off every segment of that lane: the start of whatever turn plays at that
+ * moment, or the moment itself in a pause.
+ */
+export function seekTimeInStrip(
+  utterances: Utterance[],
+  lane: StripLane,
+  x: number,
+  width: number,
+  span: number,
+): number {
+  const time = Math.min(1, Math.max(0, x / width)) * span
+  const segment = lane.segments.find(
+    (candidate) => x >= candidate.x - SEGMENT_SLOP_PX && x <= candidate.x + candidate.w + SEGMENT_SLOP_PX,
+  )
+  if (segment) {
+    return seekTimeInSegment(utterances, lane.speakers, segment, (x - segment.x) / segment.w)
+  }
+  return turnAt(utterances, time)?.start ?? time
 }
 
 /**

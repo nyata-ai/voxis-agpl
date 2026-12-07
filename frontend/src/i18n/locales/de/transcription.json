@@ -15,46 +15,46 @@
   },
   "retranscribe": {
     "deleteFailed": "Vorhandene Transkription konnte nicht gelöscht werden. Es wurden keine Änderungen vorgenommen.",
-    "started": "Die Neutranskription hat begonnen",
+    "started": "Neutranskription gestartet",
     "newFailed": "Die alte Transkription wurde entfernt, aber die neue Transkription konnte nicht gestartet werden. Bitte transkribieren Sie erneut aus der Mediathek.",
     "title": "Audio neu transkribieren",
-    "descriptionPrefix": "Dadurch wird die vorhandene Transkription gelöscht",
-    "descriptionSuffix": "und startet mit den folgenden Einstellungen eine neue.",
+    "descriptionPrefix": "Dadurch wird die vorhandene Transkription für",
+    "descriptionSuffix": "gelöscht und mit den folgenden Einstellungen neu gestartet.",
     "diarization": "Sprechertrennung",
     "starting": "Wird gestartet…",
     "start": "Neu transkribieren"
   },
   "speakers": {
     "title": "Sprecher",
-    "saving": "Speichern",
-    "findingNames": "Namen finden…",
+    "saving": "Wird gespeichert",
+    "findingNames": "Namen werden gesucht…",
     "showLowConfidence": "Unsichere Vorschläge anzeigen",
     "saveFailed": "Der Sprechername konnte nicht gespeichert werden. Bitte erneut versuchen.",
     "dismissFailed": "Vorschlag konnte nicht abgelehnt werden.",
     "speakerLabel": "Sprecher {{index}}",
     "evidence": "KI-Vorschlag: {{name}}. Hinweis: {{evidence}}. Sicherheit: {{confidence}}.",
-    "acceptLabel": "Akzeptieren Sie den Vorschlag {{name}} für den Sprecher {{index}}",
+    "acceptLabel": "Vorschlag {{name}} für Sprecher {{index}} übernehmen",
     "dismissLabel": "Vorschlag für Sprecher {{index}} ablehnen",
     "showAll_one": "Alle {{count}} Sprecher anzeigen",
     "showAll_other": "Alle {{count}} Sprecher anzeigen",
     "showFewer": "Weniger anzeigen"
   },
   "transcribe": {
-    "started": "Die Transkription hat begonnen",
+    "started": "Transkription gestartet",
     "failed": "Die Transkription konnte nicht gestartet werden. Bitte versuchen Sie es erneut.",
     "button": "Transkribieren",
     "title": "Audio transkribieren",
     "description": "Konfigurieren Sie Transkriptionseinstellungen für diese Audiodatei.",
     "diarization": "Sprechertrennung",
     "enhanceAudio": "Audio verbessern",
-    "enhanceHint": "Wendet die KI-Rauschunterdrückung vor der Transkription an. Verwenden Sie es, wenn Sprache schwer zu verstehen ist – starker Wind, Verkehr, Maschinen. Führt zu mehr Bearbeitungszeit. Überspringen Sie daher den Vorgang für klare Aufnahmen, bei denen die Transkription bereits gut funktioniert.",
+    "enhanceHint": "Wendet vor der Transkription eine KI-Rauschunterdrückung an. Sinnvoll, wenn Sprache schwer zu verstehen ist – etwa bei starkem Wind, Verkehr oder Maschinenlärm. Verlängert die Verarbeitungszeit; bei klaren Aufnahmen, die sich bereits gut transkribieren lassen, daher besser weglassen.",
     "starting": "Wird gestartet…",
     "start": "Transkription starten"
   },
   "viewer": {
     "lowConfidence": "Geringe Sicherheit",
     "confidenceTitle": "Sicherheit: {{percent}} %",
-    "noUtterances": "Keine Äußerungen verfügbar.",
+    "noUtterances": "Keine Redebeiträge verfügbar.",
     "ariaLabel": "Transkript",
     "followLabel": "Wiedergabe folgen",
     "follow": "Folgen",
@@ -63,9 +63,37 @@
   "row": {
     "actionsLabel": "Aktionen für {{title}}",
     "retranscribe": "Neu transkribieren",
-    "delete": "Löschen"
+    "delete": "Löschen",
+    "rename": "Umbenennen"
+  },
+  "desk": {
+    "title": "Mediathek",
+    "subtitle": "Alle Sitzungen an einem Ort."
+  },
+  "toolbar": {
+    "filterLabel": "Filter",
+    "all": "Alle",
+    "inMotion": "In Bearbeitung",
+    "searchPlaceholder": "Audio und Transkripte durchsuchen …",
+    "searchLabel": "Audio und Transkripte durchsuchen"
   },
   "list": {
+    "loadFailedPartial": "Ein Teil der Mediathek konnte nicht geladen werden. Angezeigt werden die erfolgreich geladenen Einträge.",
+    "retry": "Wiederholen",
+    "clipped": "Es werden die neuesten {{limit}} {{sources}} angezeigt. Ältere Einträge sind in dieser kombinierten Ansicht noch nicht enthalten.",
+    "clippedFiles": "Dateien",
+    "lensClipped": "Bei älteren Sitzungen fehlen in der Zählung möglicherweise Zusammenfassungen.",
+    "ariaLabel": "Transkriptionen",
+    "delete": "Löschen",
+    "loading": "Transkriptionen werden geladen…",
+    "errorTitle": "Transkriptionen konnten nicht geladen werden",
+    "errorBody": "Überprüfen Sie Ihre Verbindung und versuchen Sie es erneut.",
+    "tryAgain": "Erneut versuchen",
+    "emptyTitle": "Noch keine Transkriptionen.",
+    "emptyBody": "Zeichnen Sie Audio auf oder laden Sie eine Datei hoch. Die Ergebnisse erscheinen hier.",
+    "noMatchFiltered": "Keine {{filter}}-Transkriptionen entsprechen Ihrer Suche.",
+    "noMatch": "Keine Transkriptionen entsprechen Ihrer Suche.",
+    "noMatchBody": "Versuchen Sie es mit einem anderen Suchbegriff oder ändern Sie den Filter.",
     "group": {
       "today": "Heute",
       "thisWeek": "Diese Woche",
@@ -78,13 +106,13 @@
     "tryAgain": "Erneut versuchen",
     "titleLabel": "Audiotitel",
     "descriptionPlaceholder": "Beschreibung hinzufügen...",
-    "descriptionLabel": "Audiodeskription",
+    "descriptionLabel": "Audiobeschreibung",
     "updateTitleFailed": "Der Audiotitel konnte nicht aktualisiert werden",
     "updateDescriptionFailed": "Die Audiobeschreibung konnte nicht aktualisiert werden",
     "delete": "Löschen",
-    "enhanced": "Erweitert",
+    "enhanced": "Verbessert",
     "processing": "Transkription wird verarbeitet...",
-    "streamFailed": "Der Audiostream ist fehlgeschlagen. Bitte aktualisieren Sie und versuchen Sie es erneut."
+    "streamFailed": "Der Audiostream ist fehlgeschlagen. Bitte laden Sie die Seite neu und versuchen Sie es erneut."
   },
   "reader": {
     "find": {
@@ -102,13 +130,54 @@
     "sourceLabel": "Quelle",
     "library": "Mediathek",
     "more": "Weitere Aktionen",
-    "uploadedLine": "Hochgeladen am {{date}}",
     "followPlayback": "Wiedergabe folgen",
     "sections": {
       "label": "Abschnitte",
       "transcript": "Transkript",
       "briefings": "Zusammenfassungen",
-      "export": "Export"
+      "export": "Export",
+      "speakers": "Sprecher",
+      "details": "Details"
+    },
+    "meta": {
+      "uploadedFile": "Hochgeladene Datei",
+      "uploadedFileSize": "Hochgeladene Datei, {{size}}"
+    },
+    "details": {
+      "title": "Dateidetails",
+      "added": "Hinzugefügt",
+      "length": "Dauer",
+      "words": "Wörter",
+      "languages": "Sprachen",
+      "storage": "Speicherung",
+      "audio": "Audio"
+    },
+    "skipToPlayer": "Zum Player springen",
+    "skipToBriefings": "Zu den Zusammenfassungen springen"
+  },
+  "shortcuts": {
+    "open": "Tastenkürzel",
+    "title": "Tastenkürzel",
+    "description": "Die Player-Tasten funktionieren überall auf dieser Seite, außer beim Tippen. Die Transkript-Tasten funktionieren, sobald Sie im Transkript sind.",
+    "playerGroup": "Player",
+    "transcriptGroup": "Transkript",
+    "playPause": "Abspielen oder pausieren",
+    "back": "{{seconds}} Sekunden zurück",
+    "forward": "{{seconds}} Sekunden vor",
+    "slower": "Langsamer",
+    "faster": "Schneller",
+    "help": "Diese Tastenkürzel anzeigen",
+    "turns": "Vorheriger oder nächster Redebeitrag",
+    "turnsPage": "Zehn Redebeiträge nach oben oder unten",
+    "turnsEnds": "Erster oder letzter Redebeitrag",
+    "seekTurn": "Ab dem gewählten Redebeitrag abspielen",
+    "keys": {
+      "space": "Leertaste",
+      "enter": "Eingabe",
+      "home": "Pos1",
+      "end": "Ende",
+      "pageUp": "Bild ↑",
+      "pageDown": "Bild ↓"
     }
   }
 }

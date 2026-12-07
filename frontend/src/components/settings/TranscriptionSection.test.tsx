@@ -47,7 +47,7 @@ describe('TranscriptionSection', () => {
 
   it('renders diarization switch', () => {
     render(<TranscriptionSection />)
-    expect(screen.getByText('Speaker Diarization')).toBeInTheDocument()
+    expect(screen.getByText('Tell speakers apart')).toBeInTheDocument()
     const toggle = screen.getByRole('switch')
     expect(toggle).toBeInTheDocument()
   })
@@ -93,7 +93,7 @@ describe('TranscriptionSection', () => {
     render(<TranscriptionSection />)
 
     // Click "English" to switch from auto-detect to English
-    await user.click(screen.getByRole('button', { name: 'English' }))
+    await user.click(screen.getByRole('option', { name: 'English' }))
     expect(mockMutate).toHaveBeenCalledWith({ default_languages: ['en'] })
   })
 

@@ -1,20 +1,21 @@
 {
   "types": {
-    "general": "总体总结",
+    "general": "总体摘要",
     "keyPoints": "要点",
-    "actionItems": "待办事项",
+    "actionItems": "待办",
     "questionsAnswers": "问答"
   },
   "typeMeta": {
     "general": "总体摘要",
     "keyPoints": "要点",
-    "actions": "待办事项",
+    "actions": "待办",
     "qAndA": "问答",
     "fallback": "摘要"
   },
   "profile": {
-    "label": "配置",
-    "general_professional": "通用专业",
+    "styleLabel": "摘要风格",
+    "styleHint": "适用于下一次生成的摘要。",
+    "general_professional": "通用",
     "legal": "法律",
     "investment_analysis": "投资分析",
     "journalism": "新闻",
@@ -39,10 +40,12 @@
     "showSources": "显示来源",
     "hideSources": "隐藏来源",
     "citations": "引文",
-    "citation": "引文 {{id}}",
-    "citationWithSpeaker": "引文 {{id}}，{{speaker}}",
-    "citationWithTime": "引文 {{id}}，{{time}}",
-    "citationWithSpeakerTime": "引文 {{id}}，{{speaker}}，{{time}}",
+    "chip": {
+      "speakerTime": "{{speaker}} · {{time}}",
+      "suggested": "{{label}}（建议：{{name}}）",
+      "ariaSpeakerTime": "引文：{{speaker}}，{{time}}",
+      "aria": "引文：{{source}}"
+    },
     "actionKinds": {
       "action_item": "行动项",
       "decision": "决定",
@@ -77,11 +80,22 @@
       "failed": "失败"
     },
     "tabsLabel": "摘要类型",
-    "note": "生成于 {{date}} · {{profile}} 模式 · 发言人姓名由模型推断",
-    "noteWithoutProfile": "生成于 {{date}} · 发言人姓名由模型推断"
+    "note": "生成于 {{date}} · {{profile}}风格 · 发言人姓名由模型推断",
+    "noteWithoutProfile": "生成于 {{date}} · 发言人姓名由模型推断",
+    "suggestedNames_other": "此摘要中有 {{count}} 个发言人姓名只是建议，尚未确认。",
+    "confirmInSpeakers": "在“发言人”中确认姓名",
+    "namesChanged": "此摘要生成后，发言人姓名已更改。请重新生成，以使用当前姓名。"
+  },
+  "speakers": {
+    "talkShare": "占发言时间的 {{share}}",
+    "addName": "添加姓名",
+    "suggested": "建议"
+  },
+  "export": {
+    "noneReady": "请先生成摘要，然后才能导出。"
   },
   "summarize": {
-    "button": "总结",
+    "button": "生成摘要",
     "title": "生成摘要",
     "description": "选择要从这份转写稿生成的摘要类型。",
     "typeLabel": "摘要类型",

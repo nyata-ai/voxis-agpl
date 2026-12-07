@@ -17,19 +17,9 @@ import (
 // RecordingHandler handles recording-related HTTP requests.
 // All endpoints require JWT auth only (no API key auth).
 type RecordingHandler struct {
-	recordingSvc            *service.RecordingService
-	orgService              *service.OrganizationService
-	logger                  *slog.Logger
-	allowPrivilegeRecording bool
-}
-
-// RecordingHandlerOption configures an optional recording API surface.
-type RecordingHandlerOption func(*RecordingHandler)
-
-// WithPrivilegeRecording controls whether the recording endpoint accepts the
-// privilege mode. It defaults to true for existing deployments.
-func WithPrivilegeRecording(enabled bool) RecordingHandlerOption {
-	return func(h *RecordingHandler) { h.allowPrivilegeRecording = enabled }
+	recordingSvc *service.RecordingService
+	orgService   *service.OrganizationService
+	logger       *slog.Logger
 }
 
 // NewRecordingHandler creates a new RecordingHandler.
@@ -37,7 +27,6 @@ func NewRecordingHandler(
 	recordingSvc *service.RecordingService,
 	orgService *service.OrganizationService,
 	logger *slog.Logger,
-	opts ...RecordingHandlerOption,
 ) *RecordingHandler {
 	if recordingSvc == nil {
 		panic("recording handler: recording service cannot be nil")
@@ -48,18 +37,11 @@ func NewRecordingHandler(
 	if logger == nil {
 		logger = slog.Default()
 	}
-	handler := &RecordingHandler{
-		recordingSvc:            recordingSvc,
-		orgService:              orgService,
-		logger:                  logger,
-		allowPrivilegeRecording: true,
+	return &RecordingHandler{
+		recordingSvc: recordingSvc,
+		orgService:   orgService,
+		logger:       logger,
 	}
-	for _, opt := range opts {
-		if opt != nil {
-			opt(handler)
-		}
-	}
-	return handler
 }
 
 // RecordingSessionResponse is the JSON response for a recording session.
@@ -107,8 +89,9 @@ func toRecordingResponse(s *domain.RecordingSession) RecordingSessionResponse {
 type createRecordingRequest struct {
 	MimeType        string `json:"mime_type" binding:"required"`
 	MicrophoneLabel string `json:"microphone_label"`
-	// RecordingMode is "regular" (default) or "privilege". Privilege mode
-	// triggers the Privilege Recording lifecycle on stitch completion.
+	// RecordingMode is "regular" (default). "privilege" is refused: the
+	// Privilege Recording feature is withdrawn, so no new privileged session
+	// may start. Existing privileged sessions keep their lifecycle.
 	RecordingMode string `json:"recording_mode,omitempty"`
 	CaptureSource string `json:"capture_source,omitempty"`
 }
@@ -134,8 +117,10 @@ func (h *RecordingHandler) CreateSession(c *gin.Context) {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "bad_request", "message": "invalid recording_mode"})
 		return
 	}
-	if mode == domain.RecordingModePrivilege && !h.allowPrivilegeRecording {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "bad_request", "message": "privilege recording is not available"})
+	// Privilege Recording is withdrawn and hidden in the UI; refuse new
+	// privileged sessions from every caller (JWT or API key).
+	if mode == domain.RecordingModePrivilege {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "bad_request", "message": "privileged recording is not available"})
 		return
 	}
 

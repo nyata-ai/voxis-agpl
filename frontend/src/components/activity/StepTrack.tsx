@@ -13,8 +13,6 @@ interface StepTrackProps {
   /** Names the current step only. It is the accessible label: the dots are
    *  decoration and hidden from assistive technology. */
   label: string
-  /** `ink` for the inverted tray card, `paper` everywhere else. */
-  surface?: 'paper' | 'ink'
   className?: string
   labelClassName?: string
 }
@@ -28,7 +26,6 @@ interface StepTrackProps {
 export function StepTrack({
   steps,
   label,
-  surface = 'paper',
   className,
   labelClassName,
 }: StepTrackProps) {
@@ -38,10 +35,7 @@ export function StepTrack({
       <span
         aria-hidden="true"
         data-testid="step-track"
-        className={cn(
-          'flex shrink-0 items-center',
-          surface === 'ink' ? 'text-background' : 'text-foreground',
-        )}
+        className="flex shrink-0 items-center text-foreground"
       >
         {shown.map((state, index) => (
           <Fragment key={index}>
@@ -53,7 +47,7 @@ export function StepTrack({
                 )}
               />
             )}
-            <StepDot state={state} surface={surface} />
+            <StepDot state={state} />
           </Fragment>
         ))}
       </span>
@@ -62,7 +56,7 @@ export function StepTrack({
   )
 }
 
-function StepDot({ state, surface }: { state: StepState; surface: 'paper' | 'ink' }) {
+function StepDot({ state }: { state: StepState }) {
   return (
     <span
       data-step={state}
@@ -76,7 +70,7 @@ function StepDot({ state, surface }: { state: StepState; surface: 'paper' | 'ink
         state === 'current' &&
           'bg-transparent ring-[1.5px] ring-current ring-inset motion-safe:animate-[status-pulse_1.8s_ease-in-out_infinite]',
         state === 'pending' && 'bg-transparent opacity-40 ring-1 ring-current ring-inset',
-        state === 'failed' && (surface === 'ink' ? 'bg-destructive-inverse' : 'bg-destructive'),
+        state === 'failed' && 'bg-destructive',
       )}
     />
   )

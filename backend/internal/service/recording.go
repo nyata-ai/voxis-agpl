@@ -974,7 +974,10 @@ func (s *RecordingService) MarkFailed(ctx context.Context, sessionID string) err
 	return nil
 }
 
-// CleanupExpired enforces retention policy by deleting chunk artifacts for stale sessions.
+// CleanupExpired enforces retention policy by deleting chunk artifacts for stale
+// sessions. Each failed/interrupted/abandoned session is purged once
+// (MarkChunksPurged) and each listing is capped, so the sweep cannot grow with
+// every session ever abandoned.
 func (s *RecordingService) CleanupExpired(ctx context.Context) error {
 	cleanupByStatus := []struct {
 		status    string
@@ -989,15 +992,17 @@ func (s *RecordingService) CleanupExpired(ctx context.Context) error {
 	var firstErr error
 	for _, rule := range cleanupByStatus {
 		threshold := now.Add(-rule.retention)
-		sessions, err := s.recordingRepo.ListByStatusOlderThan(ctx, rule.status, threshold)
+		sessions, err := s.recordingRepo.ListChunkPurgeCandidates(ctx, rule.status, threshold, cleanupSessionsLimit)
 		if err != nil {
 			return fmt.Errorf("list %s recordings for cleanup: %w", rule.status, err)
 		}
 
-		for i := range sessions {
-			if cleanupErr := s.cleanupExpiredSession(ctx, sessions[i].ID, rule.status, threshold); cleanupErr != nil && firstErr == nil {
-				firstErr = cleanupErr
-			}
+		cleanupErr, ctxErr := s.cleanupExpiredSessions(ctx, sessions, rule.status, threshold)
+		if ctxErr != nil {
+			return ctxErr
+		}
+		if cleanupErr != nil && firstErr == nil {
+			firstErr = cleanupErr
 		}
 	}
 	if lister, ok := s.recordingRepo.(port.RecordingChunkCleanupLister); ok {
@@ -1012,6 +1017,22 @@ func (s *RecordingService) CleanupExpired(ctx context.Context) error {
 		}
 	}
 	return firstErr
+}
+
+// cleanupExpiredSessions purges each listed session and returns the first
+// cleanup error. It stops early, returning ctxErr, once ctx ends.
+func (s *RecordingService) cleanupExpiredSessions(
+	ctx context.Context, sessions []domain.RecordingSession, status string, threshold time.Time,
+) (firstErr, ctxErr error) {
+	for i := range sessions {
+		if err := ctx.Err(); err != nil {
+			return firstErr, err
+		}
+		if err := s.cleanupExpiredSession(ctx, sessions[i].ID, status, threshold); err != nil && firstErr == nil {
+			firstErr = err
+		}
+	}
+	return firstErr, nil
 }
 
 // cleanupExpiredSession rechecks lifecycle state while holding the same lock
@@ -1029,7 +1050,13 @@ func (s *RecordingService) cleanupExpiredSession(ctx context.Context, sessionID,
 		if session.Status != status || !session.UpdatedAt.Before(threshold) {
 			return nil
 		}
-		return s.cleanupChunks(lockCtx, session)
+		if err := s.cleanupChunks(lockCtx, session); err != nil {
+			return err
+		}
+		if err := s.recordingRepo.MarkChunksPurged(lockCtx, session.ID); err != nil {
+			return fmt.Errorf("mark recording chunks purged: %w", err)
+		}
+		return nil
 	})
 }
 

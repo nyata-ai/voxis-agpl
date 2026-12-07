@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { LogOut, Monitor, Moon, Settings, Sun } from 'lucide-react'
+import { ExternalLink, LogOut, Monitor, Moon, Settings, Sun } from 'lucide-react'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -68,22 +68,24 @@ export function UserButton() {
     <>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
+          {/* Fills the sidebar's account row; 44px tall so it is a phone-sized
+              target in the drawer too. */}
           <button
             type="button"
-            className="flex items-center gap-2 rounded-md border border-transparent px-1.5 py-1 transition-colors hover:border-border hover:bg-accent/45 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+            className="flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-md px-2 py-1 text-left transition-colors hover:bg-accent/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             aria-label={t('layout.accountMenu', { name: displayName })}
           >
-            <span className="flex h-7 w-7 items-center justify-center rounded-sm bg-primary text-caption font-semibold text-primary-foreground">
+            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-foreground text-caption font-semibold text-background">
               {initial}
             </span>
-            <span className="hidden text-left leading-tight md:block">
-              <span className="block text-xs font-semibold">{displayName}</span>
-              <span className="block text-caption text-muted-foreground">{user.email}</span>
+            <span className="min-w-0 leading-tight">
+              <span className="block truncate text-caption font-semibold text-foreground">{displayName}</span>
+              <span className="block truncate text-caption text-muted-foreground">{user.email}</span>
             </span>
           </button>
         </DropdownMenuTrigger>
 
-        <DropdownMenuContent align="end" sideOffset={8} className="w-56">
+        <DropdownMenuContent side="top" align="start" sideOffset={8} className="w-56">
           <DropdownMenuLabel className="font-normal">
             <div className="space-y-0.5">
               <p className="truncate text-sm font-semibold leading-none">{displayName}</p>
@@ -126,6 +128,8 @@ export function UserButton() {
           </DropdownMenuSub>
 
           <DropdownMenuSeparator />
+          <LegalMenuItems />
+          <DropdownMenuSeparator />
 
           <DropdownMenuItem onClick={() => void handleSignOut()} className="text-foreground">
             <LogOut className="mr-2 h-3.5 w-3.5" aria-hidden="true" />
@@ -138,6 +142,34 @@ export function UserButton() {
         onOpenChange={setConfirmSignOut}
         onConfirm={() => void logout()}
       />
+    </>
+  )
+}
+
+/** The edition's terms and licensing, its data-flow page and the source
+ *  download, each opening in a new tab so the work behind the menu stays put.
+ *  App pages carry no footer; this is where those documents live inside the
+ *  app (the sidebar foot also links the source, see Sidebar). */
+const LEGAL_LINKS = [
+  { href: '/terms', labelKey: 'oss:landing.terms' },
+  { href: '/privacy', labelKey: 'oss:landing.security' },
+  { href: '/source.tar.gz', labelKey: 'oss:legal.source' },
+] as const
+
+function LegalMenuItems() {
+  const { t } = useTranslation(['oss', 'auth'])
+
+  return (
+    <>
+      {LEGAL_LINKS.map((link) => (
+        <DropdownMenuItem key={link.href} asChild>
+          <a href={link.href} target="_blank" rel="noopener noreferrer" className="flex w-full items-center">
+            <ExternalLink className="mr-2 h-3.5 w-3.5" aria-hidden="true" />
+            {t(link.labelKey)}
+            <span className="sr-only"> {t('auth:layout.opensInNewTab')}</span>
+          </a>
+        </DropdownMenuItem>
+      ))}
     </>
   )
 }

@@ -6,11 +6,10 @@
   "nav": {
     "notifications": "Benachrichtigungen",
     "profile": "Profil",
-    "appearance": "Aussehen",
+    "appearance": "Darstellung",
     "language": "Sprache",
     "transcription": "Transkription",
-    "summary": "Zusammenfassung und Export",
-    "playback": "Wiedergabe",
+    "summary": "Zusammenfassungen und Export",
     "apiKeys": "API-Schlüssel",
     "retention": "Aufnahme-Aufbewahrung"
   },
@@ -20,42 +19,43 @@
     "name": "Name",
     "email": "E-Mail",
     "username": "Benutzername",
-    "ssoNote": "Ihr Profil wird von SSO verwaltet. Um Ihre Informationen zu aktualisieren, wenden Sie sich an Ihren Administrator.",
-    "updatePassword": "Passwort aktualisieren/ändern",
+    "ssoNote": "Diese Angaben stammen aus Ihrem Anmeldekonto. Wenden Sie sich für Änderungen an Ihren Administrator.",
+    "updatePassword": "Passwort ändern",
     "manageMfa": "MFA verwalten",
     "usage": {
       "title": "Nutzung",
       "description": "Ressourcennutzung Ihrer Organisation",
       "error": "Nutzungsstatistiken können nicht geladen werden.",
       "audioProcessed": "Verarbeitetes Audio",
-      "aiTokens": "Verwendete KI-Token",
       "remainingToday": "{{count}} heute verbleibend",
-      "liveRecordingRetention": "Aufbewahrung von Live-Aufnahmen (Tage)",
+      "liveRecordingRetention": "Aufbewahrungsdauer für Audio von Live-Aufnahmen",
       "retentionDays_one": "{{count}} Tag",
       "retentionDays_other": "{{count}} Tage",
-      "notEnabled": "Nicht aktiviert",
-      "storage": "Speichernutzung / Limit",
-      "unlimited": "Unbegrenzt",
+      "storage": "Belegter Speicher",
       "remaining": "Verbleibend: {{value}}",
       "duration": {
-        "zero": "0 Min",
-        "lessThanMinute": "< 1 Min",
-        "minutes": "{{count}} min",
-        "hours": "{{count}} Std",
-        "hoursMinutes": "{{hours}} Std. {{minutes}} Min"
+        "zero": "0 Min.",
+        "lessThanMinute": "< 1 Min.",
+        "minutes": "{{count}} Min.",
+        "hours": "{{count}} Std.",
+        "hoursMinutes": "{{hours}} Std. {{minutes}} Min."
       }
     },
     "securityAction": "Passwort und MFA verwalten"
   },
   "appearance": {
-    "title": "Aussehen",
+    "title": "Darstellung",
     "description": "Passen Sie die Darstellung von Voxis an.",
     "light": "Hell",
     "lightDescription": "Heller Hintergrund mit dunklem Text",
     "dark": "Dunkel",
     "darkDescription": "Dunkler Hintergrund mit hellem Text",
     "system": "System",
-    "systemDescription": "Übernimmt die Einstellung Ihres Betriebssystems"
+    "systemDescription": "Übernimmt die Einstellung Ihres Betriebssystems",
+    "readingPlayback": {
+      "title": "Lesen und Wiedergabe",
+      "description": "Wie schnell Audio abgespielt wird, wenn Sie eine Sitzung öffnen."
+    }
   },
   "transcription": {
     "title": "Transkription",
@@ -67,16 +67,16 @@
     }
   },
   "summary": {
-    "title": "Zusammenfassung und Export",
-    "description": "Standardeinstellungen für Zusammenfassung und Export",
-    "defaultType": "Standardzusammenfassungstyp",
+    "title": "Zusammenfassungen und Export",
+    "description": "Standardeinstellungen für Zusammenfassungen und Export",
+    "defaultType": "Standardzusammenfassung",
     "types": {
-      "general": "Allgemein",
-      "keyPoints": "Wichtige Punkte",
+      "general": "Überblick",
+      "keyPoints": "Kernpunkte",
       "actionItems": "Aufgaben",
-      "qAndA": "Fragen und Antworten"
+      "qAndA": "Fragen mit Antworten"
     },
-    "typeDescription": "Art der für neue Transkriptionen generierten Zusammenfassung",
+    "typeDescription": "Wird zuerst geöffnet, wenn eine Sitzung noch keine Zusammenfassung hat.",
     "defaultFormat": "Standardexportformat",
     "formatDescription": "Standardformat beim Exportieren von Transkriptionen und Zusammenfassungen",
     "autoBriefings": {
@@ -85,14 +85,14 @@
     },
     "highStakes": {
       "label": "Besonders sorgfältige Zusammenfassungen",
-      "description": "Für juristische, notarielle und andere Arbeiten, bei denen jedes Detail zählt. Voxis erfasst zuerst alle Namen, Daten, Zahlen und Verpflichtungen und erstellt daraus die Zusammenfassung. Das dauert länger und verbraucht mehr Token, verringert aber das Risiko ausgelassener oder verfälschter Details."
+      "description": "Für juristische, notarielle und andere Arbeiten, bei denen jedes Detail zählt. Voxis erfasst zuerst alle Namen, Daten, Zahlen und Verpflichtungen und erstellt daraus die Zusammenfassung. Das dauert länger, verringert aber das Risiko ausgelassener oder verfälschter Details."
     },
     "profile": {
-      "label": "Professionelles Profil",
-      "description": "Legt den Schwerpunkt neuer Zusammenfassungen fest. Es bietet keine Beratung und prüft keine Behauptungen.",
+      "label": "Stil der Zusammenfassung",
+      "description": "Legt den Schwerpunkt neuer Zusammenfassungen fest. Voxis erteilt keine Beratung und prüft keine Behauptungen.",
       "options": {
         "general_professional": {
-          "label": "Allgemein professionell",
+          "label": "Allgemein",
           "description": "Betont Entscheidungen, Zusagen, Hindernisse und offene Fragen."
         },
         "legal": {
@@ -123,8 +123,6 @@
     }
   },
   "playback": {
-    "title": "Wiedergabe",
-    "description": "Einstellungen für die Audiowiedergabe",
     "speed": "Wiedergabegeschwindigkeit"
   },
   "apiKeys": {
@@ -132,16 +130,17 @@
     "description": "Verwalten Sie API-Schlüssel für den Zugriff auf die Voxis-API und den MCP-Server.",
     "create": "API-Schlüssel erstellen",
     "empty": "Noch keine API-Schlüssel. Erstellen Sie einen Schlüssel, um externe Tools und Dienste zu verbinden.",
-    "scopesCount": "{{count}} Berechtigungen",
+    "scopesCount_one": "{{count}} Berechtigung",
+    "scopesCount_other": "{{count}} Berechtigungen",
     "lastUsed": "Zuletzt verwendet: {{value}}",
-    "never": "Läuft nicht ab",
+    "never": "Nie",
     "expires": "Gültig bis: {{value}}",
     "revoke": "Widerrufen",
     "relativeTime": {
       "justNow": "Soeben",
-      "minutes": "Vor {{count}}m",
-      "hours": "Vor {{count}}h",
-      "days": "Vor {{count}}d"
+      "minutes": "Vor {{count}} Min.",
+      "hours": "Vor {{count}} Std.",
+      "days": "Vor {{count}} T."
     },
     "revokeDialog": {
       "title": "Sind Sie sicher?",
@@ -151,8 +150,8 @@
       "title": "Neuen API-Schlüssel erstellen",
       "description": "Erstellen Sie einen Schlüssel für den Zugriff auf die Voxis-API und den MCP-Server.",
       "keyName": "Schlüsselname",
-      "keyNamePlaceholder": "z.B. Produktion, Claude Desktop",
-      "scopes": "Bereiche",
+      "keyNamePlaceholder": "z. B. Produktion, Claude Desktop",
+      "scopes": "Berechtigungen",
       "expiration": "Ablauf",
       "expirationOptions": {
         "30": "30 Tage",
@@ -161,7 +160,7 @@
         "none": "Läuft nicht ab"
       },
       "error": "Der API-Schlüssel konnte nicht erstellt werden. Prüfen Sie die Angaben und versuchen Sie es erneut.",
-      "creating": "Erstellen...",
+      "creating": "Wird erstellt…",
       "submit": "Erstellen"
     },
     "scopeOptions": {
@@ -209,16 +208,16 @@
       },
       "instructions": {
         "claude": "Fügen Sie Folgendes zur MCP-Konfiguration von Claude Desktop oder Claude Code hinzu:",
-        "codex": "Fügen Sie Ihrer OpenAI Codex MCP-Konfiguration Folgendes hinzu:",
-        "adk": "Fügen Sie Ihrer Google ADK MCP-Konfiguration Folgendes hinzu:",
-        "cursor": "Fügen Sie Ihrer Cursor- oder VS Code MCP-Konfiguration Folgendes hinzu:",
+        "codex": "Fügen Sie Folgendes zur MCP-Konfiguration von OpenAI Codex hinzu:",
+        "adk": "Fügen Sie Folgendes zur MCP-Konfiguration von Google ADK hinzu:",
+        "cursor": "Fügen Sie Folgendes zur MCP-Konfiguration von Cursor oder VS Code hinzu:",
         "rest": "Verwenden Sie Ihren API-Schlüssel mit Curl oder einem beliebigen HTTP-Client:",
         "openapi": "OpenAPI-Spezifikations-URL:",
         "openapiNote": "Hinweis: Benutzerdefinierte GPTs in ChatGPT benötigen OAuth-Authentifizierung (Phase 2). Verwenden Sie für den direkten Zugriff die REST-API mit Ihrem API-Schlüssel."
       },
-      "done": "Erledigt",
+      "done": "Fertig",
       "copy": "Kopieren",
-      "copied": "Kopiert!",
+      "copied": "Kopiert",
       "failed": "Fehlgeschlagen",
       "copySnippet": "Beispiel kopieren",
       "copyApiKey": "API-Schlüssel kopieren"
@@ -241,7 +240,7 @@
       "description": "Löscht auch Audio von bereits abgeschlossenen Live-Aufnahmen, die älter als der gewählte Zeitraum sind."
     },
     "preview": {
-      "count": "{{count}} Live-Aufnahmen haben Audio, das sofort gelöscht werden kann.",
+      "count": "Bei {{count}} Live-Aufnahmen kann das Audio sofort gelöscht werden.",
       "oldest": "Älteste infrage kommende Aufnahme abgeschlossen am {{date}}."
     },
     "confirm": {
@@ -253,5 +252,11 @@
     "saving": "Wird gespeichert...",
     "saved": "Aufbewahrungsrichtlinie gespeichert.",
     "saveError": "Die Aufbewahrungsrichtlinie konnte nicht gespeichert werden."
+  },
+  "languagePicker": {
+    "search": "Sprachen suchen",
+    "noResults": "Keine Sprache passt zu Ihrer Suche.",
+    "selected": "Ausgewählte Sprachen",
+    "remove": "{{language}} entfernen"
   }
 }

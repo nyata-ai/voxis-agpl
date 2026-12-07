@@ -30,7 +30,7 @@ export const routes: Record<string, RouteConfig> = {
     icon: Home,
     showInNav: true,
     group: 'work',
-    labelKey: 'layout.nav.desk',
+    labelKey: 'layout.nav.home',
   },
   library: {
     path: '/library',
@@ -48,13 +48,14 @@ export const routes: Record<string, RouteConfig> = {
     showInNav: false,
   },
   summaries: { path: '/summaries', label: 'Summaries', icon: FileSearch, showInNav: false },
+  // Not a sidebar destination: New transcript is the one global way to start,
+  // and Home's Record cell comes straight here. While a recording runs the
+  // sidebar shows a live indicator that links back (see Sidebar).
   record: {
     path: '/record',
     label: 'Record',
     icon: Mic,
-    showInNav: true,
-    group: 'work',
-    labelKey: 'layout.nav.recording',
+    showInNav: false,
   },
   guide: {
     path: '/guide',
@@ -102,7 +103,9 @@ export function getVisibleNavGroups({ isAdmin }: { isAdmin: boolean }): NavGroup
     .filter((group) => group.routes.length > 0)
 }
 
-export const CAPTURE_TABS = ['upload', 'record'] as const
+// Display order everywhere a capture channel is listed: Record, then Upload a
+// file (Home's cells, the capture dialog's tabs, the Library's empty state).
+export const CAPTURE_TABS = ['record', 'upload'] as const
 export type CaptureTab = (typeof CAPTURE_TABS)[number]
 
 export function isCaptureTab(value: string | null | undefined): value is CaptureTab {

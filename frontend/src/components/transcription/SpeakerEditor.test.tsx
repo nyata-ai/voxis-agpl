@@ -42,11 +42,12 @@ describe('SpeakerEditor', () => {
 
   // --- Row states ---
 
-  it('renders the no-data state with an empty value and a "Speaker N" placeholder', () => {
+  it('renders the no-data state with an empty value and an "Add a name" placeholder', () => {
     render(<SpeakerEditor transcriptionId="tx-1" speakerMap={{}} speakerCount={2} />)
     const input0 = screen.getByLabelText('Speaker 1')
     expect(input0).toHaveValue('')
-    expect(input0).toHaveAttribute('placeholder', 'Speaker 1')
+    // The label already says "Speaker 1"; the placeholder says what to do.
+    expect(input0).toHaveAttribute('placeholder', 'Add a name')
     expect(screen.queryByRole('button', { name: /Accept suggestion/ })).not.toBeInTheDocument()
   })
 
@@ -64,8 +65,8 @@ describe('SpeakerEditor', () => {
     expect(screen.queryByRole('button', { name: /Accept/ })).not.toBeInTheDocument()
   })
 
-  it('renders the suggested name as a placeholder plus a chip with Accept and Dismiss', () => {
-    render(
+  it('renders the suggested name once, as a chip with Accept and Dismiss', () => {
+    const { container } = render(
       <SpeakerEditor
         transcriptionId="tx-1"
         speakerMap={{}}
@@ -74,12 +75,14 @@ describe('SpeakerEditor', () => {
       />
     )
     const input = screen.getByLabelText('Speaker 1')
-    // The suggestion is a placeholder so the first keystroke replaces it cleanly.
+    // The suggestion is never the value, and not repeated as the placeholder.
     expect(input).toHaveValue('')
-    expect(input).toHaveAttribute('placeholder', 'Dr. Wijaya')
-    // The suggestion also reads as a chip, so the name is legible without
-    // clicking into the field to reveal the placeholder.
+    expect(input).toHaveAttribute('placeholder', 'Add a name')
+    // It reads once, as a chip that says it is a suggestion.
     expect(screen.getByText('Dr. Wijaya')).toBeInTheDocument()
+    expect(screen.getByText('Dr. Wijaya').parentElement).toHaveTextContent('SuggestedDr. Wijaya')
+    expect(screen.getByText('Suggested')).toBeInTheDocument()
+    expect(container.querySelector('svg.lucide-sparkles')).toBeNull()
     expect(
       screen.getByRole('button', { name: /Accept suggestion Dr. Wijaya for speaker 1/ })
     ).toBeInTheDocument()
@@ -130,7 +133,7 @@ describe('SpeakerEditor', () => {
 
     const input = screen.getByLabelText('Speaker 1')
     expect(input).toHaveValue('')
-    expect(input).toHaveAttribute('placeholder', 'Maybe Sutanto')
+    expect(input).toHaveAttribute('placeholder', 'Add a name')
     expect(screen.getByText('Maybe Sutanto')).toBeInTheDocument()
   })
 
@@ -347,33 +350,33 @@ describe('SpeakerEditor', () => {
 
   // --- Row folding ---
 
-  it('keeps four or fewer speakers unfolded', () => {
-    render(<SpeakerEditor transcriptionId="tx-1" speakerMap={{}} speakerCount={4} />)
-    expect(screen.getByLabelText('Speaker 4')).toBeInTheDocument()
+  // Five speakers used to fold away exactly the unnamed fifth one.
+  it('keeps eight or fewer speakers unfolded', () => {
+    render(<SpeakerEditor transcriptionId="tx-1" speakerMap={{}} speakerCount={8} />)
+    expect(screen.getByLabelText('Speaker 8')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /Show all/ })).not.toBeInTheDocument()
   })
 
-  // Ten inputs would push the forensics panel off the column; the first four
-  // are the ones a reader names before anything else.
+  // Past eight (a hearing, a town hall) the first eight show and the rest fold.
   it('folds the rest behind "Show all" and reveals them on click', async () => {
     const user = userEvent.setup()
-    render(<SpeakerEditor transcriptionId="tx-1" speakerMap={{}} speakerCount={6} />)
+    render(<SpeakerEditor transcriptionId="tx-1" speakerMap={{}} speakerCount={10} />)
 
-    expect(screen.getByLabelText('Speaker 4')).toBeInTheDocument()
-    expect(screen.queryByLabelText('Speaker 5')).not.toBeInTheDocument()
+    expect(screen.getByLabelText('Speaker 8')).toBeInTheDocument()
+    expect(screen.queryByLabelText('Speaker 9')).not.toBeInTheDocument()
 
-    const toggle = screen.getByRole('button', { name: 'Show all 6 speakers' })
+    const toggle = screen.getByRole('button', { name: 'Show all 10 speakers' })
     expect(toggle).toHaveAttribute('aria-expanded', 'false')
 
     await user.click(toggle)
 
-    expect(screen.getByLabelText('Speaker 5')).toBeInTheDocument()
-    expect(screen.getByLabelText('Speaker 6')).toBeInTheDocument()
+    expect(screen.getByLabelText('Speaker 9')).toBeInTheDocument()
+    expect(screen.getByLabelText('Speaker 10')).toBeInTheDocument()
     const collapse = screen.getByRole('button', { name: 'Show fewer' })
     expect(collapse).toHaveAttribute('aria-expanded', 'true')
 
     await user.click(collapse)
-    expect(screen.queryByLabelText('Speaker 5')).not.toBeInTheDocument()
+    expect(screen.queryByLabelText('Speaker 9')).not.toBeInTheDocument()
   })
 
   // A folded row is not sent as a blank: the commit reads every index, not
@@ -381,13 +384,39 @@ describe('SpeakerEditor', () => {
   it('keeps a folded confirmed name when a visible row is committed', async () => {
     const user = userEvent.setup()
     render(
-      <SpeakerEditor transcriptionId="tx-1" speakerMap={{ '5': 'Zara' }} speakerCount={6} />
+      <SpeakerEditor transcriptionId="tx-1" speakerMap={{ '9': 'Zara' }} speakerCount={10} />
     )
     await user.type(screen.getByLabelText('Speaker 1'), 'Alice{Enter}')
     expect(mockUpdateMutate).toHaveBeenCalledWith(
-      { '0': 'Alice', '5': 'Zara' },
+      { '0': 'Alice', '9': 'Zara' },
       expect.objectContaining({ onError: expect.any(Function) })
     )
+  })
+
+  // The legend for the player's speaker lanes: each row's colour and its share
+  // of the speaking time. The label stays exactly "Speaker N", the input's name.
+  it('marks each row with its speaker dot and speaking share', () => {
+    const { container } = render(
+      <SpeakerEditor
+        transcriptionId="tx-1"
+        speakerMap={{}}
+        speakerCount={2}
+        speakingShare={new Map([[0, 0.625], [1, 0.375]])}
+      />,
+    )
+    const dots = container.querySelectorAll('[data-testid="speaker-dot"]')
+    expect(dots).toHaveLength(2)
+    expect(dots[0]).toHaveClass('bg-speaker-1')
+    expect(dots[1]).toHaveClass('bg-speaker-2')
+    // The share says what it measures on screen, for every reader.
+    expect(screen.getByText('63% of speaking time')).toBeVisible()
+    expect(screen.getByText('38% of speaking time')).not.toHaveAttribute('aria-hidden')
+    expect(screen.getByLabelText('Speaker 1')).toBeInTheDocument()
+  })
+
+  it('shows no share when none is known', () => {
+    render(<SpeakerEditor transcriptionId="tx-1" speakerMap={{}} speakerCount={1} />)
+    expect(screen.queryByText(/of speaking time/)).not.toBeInTheDocument()
   })
 
   it('titles the panel "Speakers"', () => {

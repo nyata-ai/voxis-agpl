@@ -5,10 +5,10 @@
     "failed": "Fehlgeschlagen",
     "openFile": "Datei öffnen",
     "openAnyway": "Trotz laufender Verarbeitung öffnen",
-    "openFailed": "Datei konnte nicht geöffnet werden"
+    "openFailed": "Datei öffnen · fehlgeschlagen"
   },
   "upload": {
-    "dropzone": "Ziehen Sie Audiodateien hier per Drag & Drop",
+    "dropzone": "Audiodateien hierher ziehen",
     "browse": "oder Datei auswählen",
     "browseFiles": "Dateien auswählen",
     "formats": "MP3, WAV, OGG, FLAC, M4A, WebM, AAC, Opus",
@@ -73,12 +73,10 @@
     "skipBack": "{{seconds}} Sekunden zurück",
     "skipForward": "{{seconds}} Sekunden vor",
     "dock": "Audioplayer",
-    "backToTranscript": "Zurück zum Transkript",
-    "speedPill": "Tempo {{speed}}x",
     "speakingTime": "Redezeit: {{shares}}"
   },
   "inlineEdit": {
-    "clickToEdit": "Klicken Sie zum Bearbeiten"
+    "clickToEdit": "Zum Bearbeiten klicken"
   },
   "analysis": {
     "trust": {
@@ -102,14 +100,14 @@
   },
   "delete": {
     "title": "Mediendatei löschen?",
-    "descriptionBefore": "Damit wird dauerhaft gelöscht: ",
-    "descriptionAfter": ". Audio, Transkripte, Zusammenfassungen, Titel und Dateiname werden von diesem Server entfernt. Kopien in bestehenden Backups bleiben erhalten, bis diese Backups gelöscht werden. Diese Aktion kann nicht rückgängig gemacht werden.",
-    "deleting": "Löschen...",
+    "descriptionBefore": "Dadurch wird ",
+    "descriptionAfter": " dauerhaft gelöscht. Audio, Transkripte, Zusammenfassungen, Titel und Dateiname werden von diesem Server entfernt. Kopien in bestehenden Backups bleiben erhalten, bis diese Backups gelöscht werden. Diese Aktion kann nicht rückgängig gemacht werden.",
+    "deleting": "Wird gelöscht…",
     "failed": "Mediendatei konnte nicht gelöscht werden",
     "success": "Mediendatei gelöscht"
   },
   "download": {
-    "downloading": "Herunterladen...",
+    "downloading": "Wird heruntergeladen…",
     "label": "Audio herunterladen",
     "success": "Audio heruntergeladen",
     "error": "Audio konnte nicht heruntergeladen werden. Bitte versuchen Sie es erneut."
@@ -119,12 +117,46 @@
     "loading": "Mediendetails werden geladen...",
     "notFound": "Medien nicht gefunden oder konnten nicht geladen werden.",
     "encrypted": "Verschlüsselt",
-    "scanPending": "Die Datei wird aus Sicherheitsgründen gescannt. Die Wiedergabe ist verfügbar, sobald der Scan abgeschlossen ist.",
-    "scanFailed": "Die Sicherheitsüberprüfung der Datei ist fehlgeschlagen und sie kann nicht abgespielt werden.",
+    "scanPending": "Die Sicherheitsprüfung für diese Datei läuft. Die Wiedergabe ist verfügbar, sobald die Prüfung abgeschlossen ist.",
+    "scanFailed": "Diese Datei hat die Sicherheitsprüfung nicht bestanden und kann nicht abgespielt werden.",
     "streamFailed": "Der Audiostream ist fehlgeschlagen. Möglicherweise muss die Datei erneut hochgeladen werden.",
-    "viewTranscription": "Transkription anzeigen",
+    "viewTranscription": "Transkript anzeigen",
     "updateTitleError": "Titel konnte nicht aktualisiert werden",
     "updateDescriptionError": "Beschreibung konnte nicht aktualisiert werden",
     "audioDeleted": "Audio gemäß Aufbewahrungsrichtlinie für Live-Aufnahmen gelöscht. Transkript und Zusammenfassungen bleiben verfügbar."
+  },
+  "library": {
+    "sort": {
+      "label": "Sortieren",
+      "newest": "Neueste zuerst",
+      "oldest": "Älteste zuerst",
+      "longest": "Längste zuerst",
+      "name": "Name (A–Z)"
+    },
+    "select": {
+      "row": "{{title}} auswählen",
+      "page": "Alle auf dieser Seite auswählen",
+      "count_one": "{{count}} ausgewählt",
+      "count_other": "{{count}} ausgewählt",
+      "clear": "Auswahl aufheben",
+      "delete": "Ausgewählte löschen"
+    },
+    "bulkDelete": {
+      "title_one": "{{count}} Sitzung löschen?",
+      "title_other": "{{count}} Sitzungen löschen?",
+      "description": "Das Audio und alles, was daraus entstanden ist, einschließlich Transkripten und Zusammenfassungen, wird endgültig gelöscht. Das lässt sich nicht rückgängig machen.",
+      "confirm_one": "{{count}} Sitzung löschen",
+      "confirm_other": "{{count}} Sitzungen löschen",
+      "progress": "{{current}} von {{total}} wird gelöscht …",
+      "success_one": "{{count}} Sitzung gelöscht",
+      "success_other": "{{count}} Sitzungen gelöscht",
+      "partial_one": "{{done}} von {{total}} gelöscht. 1 Sitzung konnte nicht gelöscht werden und bleibt ausgewählt.",
+      "partial_other": "{{done}} von {{total}} gelöscht. {{count}} Sitzungen konnten nicht gelöscht werden und bleiben ausgewählt.",
+      "noneDeleted": "Es wurde nichts gelöscht. Überprüfen Sie Ihre Verbindung und versuchen Sie es erneut."
+    },
+    "row": {
+      "open": "Öffnen",
+      "export": "Exportieren"
+    }
   }
 }

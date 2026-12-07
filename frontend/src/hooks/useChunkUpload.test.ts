@@ -110,18 +110,58 @@ describe('useChunkUpload', () => {
     expect(onBacklogExceeded).not.toHaveBeenCalled()
   })
 
-  it('calls onBacklogExceeded when count exceeds limit', async () => {
-    const { countBySession } = await import('@/lib/chunk-outbox')
-    vi.mocked(countBySession).mockResolvedValue(11) // > BACKLOG_LIMIT (10)
+  describe('backlog pause', () => {
+    const MB = 1024 * 1024
 
-    const { result } = renderHook(() =>
-      useChunkUpload({ sessionId: 'sess-1', onBacklogExceeded }),
-    )
+    function stubStorageEstimate(estimate: { quota?: number; usage?: number }) {
+      Object.defineProperty(navigator, 'storage', {
+        value: { estimate: vi.fn().mockResolvedValue(estimate) },
+        configurable: true,
+      })
+    }
 
-    const blob = new Blob(['audio'])
-    await result.current.enqueue(0, blob)
+    afterEach(() => {
+      Reflect.deleteProperty(navigator, 'storage')
+    })
 
-    expect(onBacklogExceeded).toHaveBeenCalled()
+    async function enqueueWithBacklog(count: number) {
+      const { countBySession } = await import('@/lib/chunk-outbox')
+      vi.mocked(countBySession).mockResolvedValue(count)
+      const { result } = renderHook(() =>
+        useChunkUpload({ sessionId: 'sess-1', onBacklogExceeded }),
+      )
+      await result.current.enqueue(0, new Blob(['audio']))
+    }
+
+    it('keeps recording through an offline stretch while the device has room', async () => {
+      stubStorageEstimate({ quota: 2000 * MB, usage: 50 * MB })
+      await enqueueWithBacklog(120) // an hour offline
+
+      expect(onBacklogExceeded).not.toHaveBeenCalled()
+    })
+
+    it('pauses once free browser storage drops below the floor', async () => {
+      stubStorageEstimate({ quota: 500 * MB, usage: 450 * MB })
+      await enqueueWithBacklog(11) // > BACKLOG_LIMIT (10)
+
+      expect(onBacklogExceeded).toHaveBeenCalledTimes(1)
+    })
+
+    it('never asks for a storage estimate under the warning limit', async () => {
+      stubStorageEstimate({ quota: 500 * MB, usage: 499 * MB })
+      await enqueueWithBacklog(10)
+
+      expect(onBacklogExceeded).not.toHaveBeenCalled()
+      expect(navigator.storage.estimate).not.toHaveBeenCalled()
+    })
+
+    it('pauses at the hard limit when the browser cannot estimate storage', async () => {
+      await enqueueWithBacklog(480)
+      expect(onBacklogExceeded).not.toHaveBeenCalled()
+
+      await enqueueWithBacklog(481)
+      expect(onBacklogExceeded).toHaveBeenCalledTimes(1)
+    })
   })
 
   it('waitForDrain resolves immediately when sessionId is null', async () => {

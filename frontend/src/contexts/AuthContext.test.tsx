@@ -159,7 +159,7 @@ describe('AuthContext', () => {
       })
 
       // Since token is invalid, it should set an error
-      expect(screen.getByTestId('error').textContent).toContain('Invalid user data')
+      expect(screen.getByTestId('error').textContent).toContain('Your sign-in details could not be verified')
     })
 
     it('should return null when sub claim is missing from both tokens', async () => {
@@ -182,7 +182,7 @@ describe('AuthContext', () => {
         expect(screen.getByTestId('loading').textContent).toBe('false')
       })
 
-      expect(screen.getByTestId('error').textContent).toContain('Invalid user data')
+      expect(screen.getByTestId('error').textContent).toContain('Your sign-in details could not be verified')
       consoleSpy.mockRestore()
     })
 
@@ -206,7 +206,7 @@ describe('AuthContext', () => {
         expect(screen.getByTestId('loading').textContent).toBe('false')
       })
 
-      expect(screen.getByTestId('error').textContent).toContain('Invalid user data')
+      expect(screen.getByTestId('error').textContent).toContain('Your sign-in details could not be verified')
       consoleSpy.mockRestore()
     })
 
@@ -290,7 +290,7 @@ describe('AuthContext', () => {
         expect(screen.getByTestId('loading').textContent).toBe('false')
       })
 
-      expect(screen.getByTestId('error').textContent).toContain('Failed to initialize')
+      expect(screen.getByTestId('error').textContent).toContain('Could not start sign-in')
       expect(screen.getByTestId('authenticated').textContent).toBe('false')
       consoleSpy.mockRestore()
     })
@@ -317,7 +317,7 @@ describe('AuthContext', () => {
       })
 
       expect(screen.getByTestId('user-email').textContent).toBe('none')
-      expect(screen.getByTestId('error').textContent).toContain('Invalid user data')
+      expect(screen.getByTestId('error').textContent).toContain('Your sign-in details could not be verified')
       consoleSpy.mockRestore()
     })
   })
@@ -499,6 +499,42 @@ describe('AuthContext', () => {
       consoleSpy.mockRestore()
     })
 
+    it('keeps the session when an expired token cannot be refreshed for lack of network', async () => {
+      const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
+      // keycloak-js keeps the refresh token on a network failure (status 0)
+      // and clears it only when Keycloak answers 400.
+      const kc = mockKeycloak as typeof mockKeycloak & { refreshToken?: string }
+      kc.refreshToken = 'mock-refresh-token'
+      mockKeycloak.updateToken.mockRejectedValueOnce(new Error('Failed to refresh token'))
+
+      try {
+        render(
+          <AuthProvider>
+            <TestConsumer />
+          </AuthProvider>
+        )
+
+        await waitFor(() => {
+          expect(screen.getByTestId('loading').textContent).toBe('false')
+        })
+
+        await act(async () => {
+          mockKeycloak.onTokenExpired?.()
+        })
+
+        expect(mockKeycloak.updateToken).toHaveBeenCalledWith(60)
+        // The rejection handler has run (it logs in dev) and still kept the session.
+        await waitFor(() => {
+          expect(consoleSpy).toHaveBeenCalledWith('Failed to refresh expired token')
+        })
+        expect(screen.getByTestId('authenticated').textContent).toBe('true')
+        expect(screen.getByTestId('error').textContent).toBe('none')
+      } finally {
+        delete kc.refreshToken
+        consoleSpy.mockRestore()
+      }
+    })
+
     it('should set up proactive token refresh interval', async () => {
       render(
         <AuthProvider>
@@ -521,6 +557,60 @@ describe('AuthContext', () => {
       // Should have called updateToken again
       expect(mockKeycloak.updateToken.mock.calls.length).toBeGreaterThan(initialCalls)
     })
+
+    it('ends the session when the proactive refresh is refused by Keycloak', async () => {
+      const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
+      render(
+        <AuthProvider>
+          <TestConsumer />
+        </AuthProvider>
+      )
+      await waitFor(() => {
+        expect(screen.getByTestId('loading').textContent).toBe('false')
+      })
+
+      // A 400 makes keycloak-js clear the refresh token (the mock has none).
+      mockKeycloak.updateToken.mockRejectedValueOnce(new Error('Failed to refresh token'))
+      await act(async () => {
+        vi.advanceTimersByTime(30000)
+      })
+
+      await waitFor(() => {
+        expect(screen.getByTestId('authenticated').textContent).toBe('false')
+      })
+      expect(screen.getByTestId('error').textContent).toBe('Session expired')
+      consoleSpy.mockRestore()
+    })
+
+    it('keeps the session when a proactive refresh fails for lack of network', async () => {
+      const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
+      const kc = mockKeycloak as typeof mockKeycloak & { refreshToken?: string }
+      kc.refreshToken = 'mock-refresh-token'
+      try {
+        render(
+          <AuthProvider>
+            <TestConsumer />
+          </AuthProvider>
+        )
+        await waitFor(() => {
+          expect(screen.getByTestId('loading').textContent).toBe('false')
+        })
+
+        mockKeycloak.updateToken.mockRejectedValueOnce(new Error('Failed to refresh token'))
+        await act(async () => {
+          vi.advanceTimersByTime(30000)
+        })
+        await waitFor(() => {
+          expect(consoleSpy).toHaveBeenCalledWith('Proactive token refresh failed')
+        })
+
+        expect(screen.getByTestId('authenticated').textContent).toBe('true')
+        expect(screen.getByTestId('error').textContent).toBe('none')
+      } finally {
+        delete kc.refreshToken
+        consoleSpy.mockRestore()
+      }
+    })
   })
 
   describe('Login/Logout', () => {
@@ -541,7 +631,7 @@ describe('AuthContext', () => {
         expect(screen.getByTestId('loading').textContent).toBe('false')
       })
 
-      expect(screen.getByTestId('error').textContent).toContain('Failed to initialize')
+      expect(screen.getByTestId('error').textContent).toContain('Could not start sign-in')
 
       // Now reset mocks and rerender with working init
       mockKeycloak.init.mockResolvedValue(true)

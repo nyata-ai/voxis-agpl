@@ -148,7 +148,11 @@ describe('SummaryViewer', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Show sources' }))
     })
 
-    const citation = screen.getByRole('button', { name: 'Citation u000001, Sari, 00:12' })
+    // The chip shows the source; "Citation" lives only in its accessible name,
+    // and the internal id in neither.
+    const citation = screen.getByRole('button', { name: 'Citation: Sari, 00:12' })
+    expect(citation).toHaveTextContent('Sari · 00:12')
+    expect(screen.queryByText(/u000001/)).not.toBeInTheDocument()
     await act(async () => {
       fireEvent.click(citation)
     })
@@ -193,20 +197,20 @@ describe('SummaryViewer', () => {
 
     // Clean reading view by default — the body renders, the provenance does not.
     expect(screen.getByText('Structured display content.')).toBeInTheDocument()
-    expect(screen.queryByText('Citation u9, Sari')).not.toBeInTheDocument()
+    expect(screen.queryByText('Citation: Sari')).not.toBeInTheDocument()
 
     const toggle = screen.getByRole('button', { name: 'Show sources' })
     expect(toggle).toHaveAttribute('aria-pressed', 'false')
 
     fireEvent.click(toggle)
 
-    expect(screen.getByText('Citation u9, Sari')).toBeInTheDocument()
+    expect(screen.getByText('Citation: Sari')).toBeInTheDocument()
     const pressed = screen.getByRole('button', { name: 'Hide sources' })
     expect(pressed).toHaveAttribute('aria-pressed', 'true')
 
     fireEvent.click(pressed)
 
-    expect(screen.queryByText('Citation u9, Sari')).not.toBeInTheDocument()
+    expect(screen.queryByText('Citation: Sari')).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Show sources' })).toBeInTheDocument()
   })
 
@@ -240,10 +244,9 @@ describe('SummaryViewer', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Show sources' }))
 
     expect(screen.getByText('The budget was approved.')).toBeInTheDocument()
-    expect(screen.getByText('Citation u2, Chen, 00:30')).toBeInTheDocument()
-    expect(
-      screen.queryByRole('button', { name: 'Citation u2, Chen, 00:30' })
-    ).not.toBeInTheDocument()
+    expect(screen.getByText('Chen · 00:30')).toBeInTheDocument()
+    expect(screen.getByText('Citation: Chen, 00:30')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Citation/ })).not.toBeInTheDocument()
   })
 
   it.each([-1, Number.NaN])(
@@ -264,8 +267,8 @@ describe('SummaryViewer', () => {
       render(<SummaryViewer summary={summary} onCitationSeek={onCitationSeek} />)
       fireEvent.click(screen.getByRole('button', { name: 'Show sources' }))
 
-      expect(screen.getByText('Citation u5, Sari')).toBeInTheDocument()
-      expect(screen.queryByRole('button', { name: 'Citation u5, Sari' })).not.toBeInTheDocument()
+      expect(screen.getByText('Citation: Sari')).toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: /Citation/ })).not.toBeInTheDocument()
       expect(onCitationSeek).not.toHaveBeenCalled()
     }
   )
@@ -289,7 +292,7 @@ describe('SummaryViewer', () => {
           },
         ],
       },
-      citations: [{ id: 'u3' }],
+      citations: [{ id: 'u3', start_seconds: 65 }],
     }
     render(<SummaryViewer summary={summary} />)
     fireEvent.click(screen.getByRole('button', { name: 'Show sources' }))
@@ -298,7 +301,7 @@ describe('SummaryViewer', () => {
     expect(screen.getByText('Confirm the filing deadline.')).toBeInTheDocument()
     expect(screen.getByText('Owner: Maya')).toBeInTheDocument()
     expect(screen.getByText('Due: Not stated in the transcript.')).toBeInTheDocument()
-    expect(screen.getByText('Citation u3')).toBeInTheDocument()
+    expect(screen.getByText('Citation: 01:05')).toBeInTheDocument()
   })
 
   it('shows localized missing owner and due values for structured action items', () => {
@@ -340,7 +343,7 @@ describe('SummaryViewer', () => {
     )
 
     expect(screen.getByRole('status')).toHaveTextContent(
-      'This summary was completed with fallback or normalized output. Review it against the transcript.'
+      'This summary needed automatic recovery during generation. Review it carefully against the transcript.'
     )
 
     rerender(
@@ -383,14 +386,14 @@ describe('SummaryViewer', () => {
           },
         ],
       },
-      citations: [{ id: 'u4' }],
+      citations: [{ id: 'u4', speaker: 'Sari', start_seconds: 3 }],
     }
     render(<SummaryViewer summary={summary} />)
     fireEvent.click(screen.getByRole('button', { name: 'Show sources' }))
 
     expect(screen.getByText('[Budi] What changed?')).toBeInTheDocument()
     expect(screen.getByText('[Sari] The launch moved to Friday.')).toBeInTheDocument()
-    expect(screen.getByText('Citation u4')).toBeInTheDocument()
+    expect(screen.getByText('Sari · 00:03')).toBeInTheDocument()
   })
 
   it('falls back to canonical prose when structured content is malformed', () => {
@@ -457,7 +460,7 @@ describe('SummaryViewer', () => {
     }
     render(<SummaryViewer summary={summary} />)
 
-    expect(screen.getByText('Questions & Answers')).toBeInTheDocument()
+    expect(screen.getByText('Q&A')).toBeInTheDocument()
     expect(screen.getByText('[Budi] What changed?')).toBeInTheDocument()
     expect(screen.getByText('The launch moved to Friday.')).toBeInTheDocument()
     expect(screen.getByText('Who owns follow-up?')).toBeInTheDocument()
@@ -543,7 +546,7 @@ describe('SummaryViewer', () => {
     })
 
     expect(writeTextMock).toHaveBeenCalledWith(baseSummary.content)
-    expect(screen.getByText('Copied!')).toBeInTheDocument()
+    expect(screen.getByText('Copied')).toBeInTheDocument()
   })
 
   it('renders a loading line and no content while isLoading', () => {
@@ -561,7 +564,7 @@ describe('SummaryViewer', () => {
   it('omits the card chrome and the type heading when headless, but keeps Copy', () => {
     const { container } = render(<SummaryViewer summary={baseSummary} headless />)
 
-    expect(screen.queryByText('General Summary')).not.toBeInTheDocument()
+    expect(screen.queryByText('Summary')).not.toBeInTheDocument()
     // The Card primitive is the only thing carrying `bg-card` here.
     expect(container.querySelector('.bg-card')).toBeNull()
     expect(screen.getByRole('button', { name: /copy/i })).toBeInTheDocument()
@@ -570,7 +573,7 @@ describe('SummaryViewer', () => {
 
   it('keeps the type heading when not headless', () => {
     render(<SummaryViewer summary={baseSummary} />)
-    expect(screen.getByText('General Summary')).toBeInTheDocument()
+    expect(screen.getByText('Summary')).toBeInTheDocument()
   })
 
   // The reader's briefing panel already caps the band at 70ch; a 65ch prose cap
@@ -667,9 +670,77 @@ describe('SummaryViewer', () => {
     })
 
     expect(writeTextMock).toHaveBeenCalledWith(baseSummary.content)
-    // Should not show "Copied!" since the write failed
-    expect(screen.queryByText('Copied!')).not.toBeInTheDocument()
+    // Should not show "Copied" since the write failed
+    expect(screen.queryByText('Copied')).not.toBeInTheDocument()
     // The copy button should still be present (component did not crash)
     expect(screen.getByRole('button', { name: /copy/i })).toBeInTheDocument()
+  })
+
+  describe('citation speakers', () => {
+    const utterances = [
+      { id: 0, speaker: 0, start: 0, end: 50, text: 'Opening.', words: [] },
+      { id: 1, speaker: 3, start: 80, end: 95, text: 'Daniel ran the numbers.', words: [] },
+      { id: 2, speaker: 1, start: 100, end: 120, text: 'Closing.', words: [] },
+    ]
+    const cited: SummaryDetail = {
+      ...baseSummary,
+      structured_content: {
+        schema_version: 'structured_summary_v1',
+        matrix_language: 'en',
+        paragraphs: [
+          { id: 'g1', text: 'The costs were checked.', speaker: null, citation_ids: ['c1', 'c2', 'c3'] },
+        ],
+      },
+      citations: [
+        { id: 'c1', speaker: 'Ana', start_seconds: 12 },
+        { id: 'c2', speaker: 'Daniel Fisk', start_seconds: 84.7 },
+        { id: 'c3', speaker: 'Old Name', start_seconds: 101 },
+      ],
+    }
+    const speakers = {
+      utterances,
+      speakerMap: { '0': 'Ana Vidal' },
+      suggestedSpeakerMap: {
+        '3': { name: 'Daniel Fisk', evidence: 'Daniel ran', confidence: 'high' as const },
+      },
+    }
+
+    it('names each speaker the way the transcript does, and marks a suggestion', () => {
+      render(<SummaryViewer summary={cited} speakers={speakers} onCitationSeek={vi.fn()} />)
+      fireEvent.click(screen.getByRole('button', { name: 'Show sources' }))
+
+      // Confirmed name from the speaker map, not the citation's spelling.
+      expect(screen.getByRole('button', { name: 'Citation: Ana Vidal, 00:12' })).toBeInTheDocument()
+      // An unconfirmed suggestion is never shown as the speaker's name.
+      expect(
+        screen.getByRole('button', { name: 'Citation: Speaker 4 (suggested: Daniel Fisk), 01:24' }),
+      ).toHaveTextContent('Speaker 4 (suggested: Daniel Fisk) · 01:24')
+      // A name the transcript no longer carries gives way to its own label.
+      expect(screen.getByRole('button', { name: 'Citation: Speaker 2, 01:41' })).toBeInTheDocument()
+      expect(screen.queryByText(/Old Name/)).not.toBeInTheDocument()
+    })
+
+    it('keeps the citation name when there is no transcript to check it against', () => {
+      render(<SummaryViewer summary={cited} />)
+      fireEvent.click(screen.getByRole('button', { name: 'Show sources' }))
+
+      expect(screen.getByText('Daniel Fisk · 01:24')).toBeInTheDocument()
+    })
+  })
+
+  it('offers no Show sources toggle when the citations carry no detail to show', () => {
+    const summary: SummaryDetail = {
+      ...baseSummary,
+      structured_content: {
+        schema_version: 'structured_summary_v1',
+        matrix_language: 'en',
+        paragraphs: [{ id: 'g1', text: 'Ids only.', speaker: null, citation_ids: ['u1'] }],
+      },
+      citations: [{ id: 'u1' }],
+    }
+    render(<SummaryViewer summary={summary} />)
+
+    expect(screen.getByText('Ids only.')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /sources/i })).not.toBeInTheDocument()
   })
 })

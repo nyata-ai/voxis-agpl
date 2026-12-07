@@ -62,7 +62,7 @@ describe('ProtectedRoute', () => {
   it('should show loading state while auth is initializing', () => {
     renderWithRouter(false, true)
 
-    expect(screen.getByText(/loading/i)).toBeInTheDocument()
+    expect(screen.getByText(/verifying your sign-in/i)).toBeInTheDocument()
     expect(screen.queryByText('Protected Content')).not.toBeInTheDocument()
   })
 
@@ -120,7 +120,7 @@ describe('ProtectedRoute', () => {
   it('should show error card with title when error occurs', () => {
     renderWithRouter(false, false, 'Authentication failed')
 
-    expect(screen.getByText('Authentication Error')).toBeInTheDocument()
+    expect(screen.getByText('Authentication error')).toBeInTheDocument()
   })
 
   it('should reload page when try again is clicked', () => {
@@ -150,7 +150,7 @@ describe('ProtectedRoute', () => {
   it('should show redirect message when not authenticated and no error', () => {
     renderWithRouter(false, false)
 
-    expect(screen.getByText(/redirecting to login/i)).toBeInTheDocument()
+    expect(screen.getByText(/redirecting to sign in/i)).toBeInTheDocument()
   })
 
   it('should not call login when there is an error', () => {

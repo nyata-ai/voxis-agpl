@@ -11,8 +11,17 @@ import { ApiError } from '@/lib/api-client'
 import { uploadChunk } from './useRecordingSession'
 import { useRecordingStore, type RecordingFlushFailureCode } from '@/stores/recording'
 
-/** Maximum unsent chunks before auto-pause. */
+/** Unsent chunks (5 minutes of audio) after which the tape caption warns. */
 export const BACKLOG_LIMIT = 10
+
+/**
+ * Unsent chunks after which recording pauses whatever the storage estimate
+ * says: 4 hours of 30-second chunks.
+ */
+export const BACKLOG_HARD_LIMIT = 480
+
+/** Free browser storage below which recording pauses rather than failing a write. */
+export const MIN_FREE_STORAGE_BYTES = 64 * 1024 * 1024
 
 /** Retry delays: 1s, 2s, 4s, 8s, capped at 15s. */
 const RETRY_DELAYS = [1000, 2000, 4000, 8000, 15000]
@@ -40,7 +49,7 @@ type UploadOutcome = 'uploaded' | 'permanent' | 'exhausted'
 
 interface UseChunkUploadOptions {
   sessionId: string | null
-  /** Called when backlog exceeds limit. Parent should pause recording. */
+  /** Called when the device has no room left for unsent audio. Parent should pause recording. */
   onBacklogExceeded: () => void
 }
 
@@ -213,7 +222,7 @@ export function useChunkUpload({
     // Backlog check is advisory — never fail an otherwise successful write.
     try {
       const count = await countBySession(sessionIdRef.current)
-      if (count > BACKLOG_LIMIT) {
+      if (count > BACKLOG_LIMIT && (await isOutboxFull(count))) {
         onBacklogExceededRef.current()
       }
     } catch {
@@ -257,6 +266,22 @@ export function useChunkUpload({
   }
 
   return { enqueue, waitForDrain, retryFlush, clearSession }
+}
+
+/**
+ * Whether the outbox must stop growing. An offline meeting keeps recording
+ * into IndexedDB for as long as the device has room: pausing after a few
+ * minutes offline would drop the meeting audio for good, while the user is
+ * looking at the meeting window and cannot see why.
+ */
+async function isOutboxFull(count: number): Promise<boolean> {
+  if (count > BACKLOG_HARD_LIMIT) return true
+  if (typeof navigator === 'undefined' || typeof navigator.storage?.estimate !== 'function') {
+    return false
+  }
+  const { quota, usage } = await navigator.storage.estimate()
+  if (quota === undefined || usage === undefined) return false
+  return quota - usage < MIN_FREE_STORAGE_BYTES
 }
 
 function sleep(ms: number): Promise<void> {

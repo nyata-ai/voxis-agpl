@@ -10,7 +10,6 @@
     "language": "语言",
     "transcription": "转写",
     "summary": "摘要与导出",
-    "playback": "回放",
     "apiKeys": "API 密钥",
     "retention": "录音保留"
   },
@@ -20,22 +19,19 @@
     "name": "姓名",
     "email": "邮箱",
     "username": "用户名",
-    "ssoNote": "您的个人资料由 SSO 管理。要更新您的信息，请联系您的管理员。",
-    "updatePassword": "更新/更改密码",
+    "ssoNote": "这些信息来自您的登录账户。如需更改，请联系管理员。",
+    "updatePassword": "更改密码",
     "manageMfa": "管理 MFA",
     "usage": {
       "title": "使用情况",
       "description": "您所在组织的资源使用情况",
       "error": "无法加载使用情况统计信息。",
       "audioProcessed": "已处理音频",
-      "aiTokens": "AI Token 用量",
       "remainingToday": "今日剩余 {{count}} 次",
-      "liveRecordingRetention": "实时录音保留天数",
+      "liveRecordingRetention": "实时录音音频保留时长",
       "retentionDays_one": "{{count}} 天",
       "retentionDays_other": "{{count}} 天",
-      "notEnabled": "未启用",
-      "storage": "存储用量 / 上限",
-      "unlimited": "无限制",
+      "storage": "已用存储空间",
       "remaining": "剩余：{{value}}",
       "duration": {
         "zero": "0 分钟",
@@ -55,7 +51,11 @@
     "dark": "深色",
     "darkDescription": "深色背景搭配浅色文字",
     "system": "系统",
-    "systemDescription": "跟随操作系统设置"
+    "systemDescription": "跟随操作系统设置",
+    "readingPlayback": {
+      "title": "阅读与播放",
+      "description": "打开会话时音频的播放速度。"
+    }
   },
   "transcription": {
     "title": "转写",
@@ -69,30 +69,30 @@
   "summary": {
     "title": "摘要与导出",
     "description": "默认摘要和导出设置",
-    "defaultType": "默认摘要类型",
+    "defaultType": "默认摘要",
     "types": {
       "general": "总体摘要",
       "keyPoints": "要点",
-      "actionItems": "待办事项",
+      "actionItems": "待办",
       "qAndA": "问答"
     },
-    "typeDescription": "新转写任务默认生成的摘要类型",
+    "typeDescription": "会话还没有摘要时，首先打开此摘要。",
     "defaultFormat": "默认导出格式",
     "formatDescription": "导出转写稿和摘要时使用的默认格式",
     "autoBriefings": {
       "label": "自动生成摘要",
-      "description": "打开已完成的会话时自动生成全部四种摘要。默认关闭：摘要在你请求时逐种生成。"
+      "description": "打开已完成的会话时自动生成全部四种摘要。默认关闭：摘要在您请求时按类型逐一生成。"
     },
     "highStakes": {
       "label": "高准确度摘要",
-      "description": "适用于法律、公证等对准确性要求很高的工作。Voxis 会先提取转写稿中的姓名、日期、数字和承诺，再根据这些事实生成摘要。处理时间更长，也会使用更多 Token，但能降低遗漏或改写关键细节的风险。"
+      "description": "适用于法律、公证等对准确性要求很高的工作。Voxis 会先提取转写稿中的姓名、日期、数字和承诺，再根据这些事实生成摘要。处理时间更长，但能降低遗漏或改写关键细节的风险。"
     },
     "profile": {
-      "label": "专业配置",
+      "label": "摘要风格",
       "description": "设置新摘要的侧重点。不提供建议，也不核实主张。",
       "options": {
         "general_professional": {
-          "label": "通用专业",
+          "label": "通用",
           "description": "强调决策、承诺、障碍和未决问题。"
         },
         "legal": {
@@ -105,7 +105,7 @@
         },
         "journalism": {
           "label": "新闻",
-          "description": "强调归属、主张、核实缺口和后续问题。"
+          "description": "强调消息来源、主张、待核实事项和后续问题。"
         },
         "negotiation": {
           "label": "谈判",
@@ -123,8 +123,6 @@
     }
   },
   "playback": {
-    "title": "回放",
-    "description": "音频播放首选项",
     "speed": "播放速度"
   },
   "apiKeys": {
@@ -132,20 +130,20 @@
     "description": "管理 API 密钥，以便以编程方式访问 Voxis API 和 MCP 服务器。",
     "create": "创建 API 密钥",
     "empty": "暂无 API 密钥。创建密钥后即可连接外部工具和服务。",
-    "scopesCount": "{{count}} 项权限",
+    "scopesCount_other": "{{count}} 项权限",
     "lastUsed": "上次使用：{{value}}",
     "never": "从未使用",
     "expires": "有效期至：{{value}}",
     "revoke": "撤销",
     "relativeTime": {
       "justNow": "刚刚",
-      "minutes": "{{count}}m 前",
-      "hours": "{{count}}h 前",
-      "days": "{{count}}d 前"
+      "minutes": "{{count}} 分钟前",
+      "hours": "{{count}} 小时前",
+      "days": "{{count}} 天前"
     },
     "revokeDialog": {
       "title": "确定要撤销吗？",
-      "description": "此操作无法撤消。 API 密钥将被永久撤销，任何使用它的集成都将停止工作。"
+      "description": "此操作无法撤销。API 密钥将被永久撤销，所有使用该密钥的集成都将停止工作。"
     },
     "createDialog": {
       "title": "创建新的 API 密钥",
@@ -191,7 +189,7 @@
       },
       "exportRead": {
         "label": "导出",
-        "description": "导出文件；还需要源读取权限"
+        "description": "导出文档；同时需要对应内容的查看权限"
       }
     },
     "created": {
@@ -212,7 +210,7 @@
         "codex": "添加到您的 OpenAI Codex MCP 配置：",
         "adk": "添加到您的 Google ADK MCP 配置：",
         "cursor": "添加到您的 Cursor 或 VS Code MCP 配置：",
-        "rest": "将您的 API 密钥与 curl 或任何 HTTP 客户端一起使用：",
+        "rest": "在 curl 或任意 HTTP 客户端中使用您的 API 密钥：",
         "openapi": "OpenAPI 规范 URL：",
         "openapiNote": "注意：ChatGPT 中的自定义 GPT 需要 OAuth 身份验证（第二阶段）。如需直接访问，请使用 REST API 和 API 密钥。"
       },
@@ -220,7 +218,7 @@
       "copy": "复制",
       "copied": "已复制",
       "failed": "复制失败",
-      "copySnippet": "复制片段",
+      "copySnippet": "复制配置",
       "copyApiKey": "复制 API 密钥"
     }
   },
@@ -238,7 +236,7 @@
     },
     "applyExisting": {
       "label": "应用于现有实时录音",
-      "description": "同时删除已完成且早于所选期限的实时录音的音频。"
+      "description": "同时删除已完成且超过所选保留期限的实时录音音频。"
     },
     "preview": {
       "count": "{{count}} 个实时录音的音频符合立即删除条件。",
@@ -253,5 +251,11 @@
     "saving": "正在保存…",
     "saved": "录音保留策略已保存。",
     "saveError": "无法保存录音保留策略。"
+  },
+  "languagePicker": {
+    "search": "搜索语言",
+    "noResults": "没有与搜索匹配的语言。",
+    "selected": "已选语言",
+    "remove": "移除{{language}}"
   }
 }

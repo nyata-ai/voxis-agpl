@@ -58,14 +58,19 @@ function makeSession(overrides: Partial<SessionView> = {}): SessionView {
 
 function renderHeader(
   session: SessionView,
-  handlers: Partial<{ onDelete: () => void; onRetranscribe: () => void }> = {}
+  handlers: Partial<{ onDelete: () => void; onRetranscribe: () => void; onExport: () => void }> = {},
 ) {
   const onDelete = handlers.onDelete ?? vi.fn()
   const onRetranscribe = handlers.onRetranscribe ?? vi.fn()
   render(
     <MemoryRouter>
-      <ReaderHeader session={session} onDelete={onDelete} onRetranscribe={onRetranscribe} />
-    </MemoryRouter>
+      <ReaderHeader
+        session={session}
+        onDelete={onDelete}
+        onRetranscribe={onRetranscribe}
+        onExport={handlers.onExport}
+      />
+    </MemoryRouter>,
   )
   return { onDelete, onRetranscribe }
 }
@@ -77,35 +82,40 @@ describe('ReaderHeader', () => {
     vi.clearAllMocks()
   })
 
-  describe('chips', () => {
-    it('shows the facts the session has', () => {
-      renderHeader(
-        makeSession({ encryptionAlgo: 'AES-256-GCM', preprocessorUsed: 'deepfilternet' })
+  describe('metadata line', () => {
+    it('reads date, length, speakers, languages and source on one line', () => {
+      renderHeader(makeSession())
+      // The dots are drawn apart by the layout's gap, not by spaces.
+      expect(meta()).toHaveTextContent(
+        /^Aug 1, 2026\s*·\s*02:05\s*·\s*2 speakers\s*·\s*Indonesian · English\s*·\s*Uploaded file, 23\.4 MB$/,
       )
-
-      expect(meta()).toHaveTextContent('02:05')
-      expect(meta()).toHaveTextContent('2 speakers')
-      expect(meta()).toHaveTextContent('320 words')
-      expect(within(meta()).getByText('Encrypted')).toBeInTheDocument()
-      expect(within(meta()).getByText('Enhanced')).toBeInTheDocument()
-      expect(within(meta()).getByLabelText(/ID, EN/)).toBeInTheDocument()
     })
 
-    it('omits every chip the session cannot fill', () => {
+    it('names the languages the provider heard when the request was automatic', () => {
       renderHeader(
-        makeSession({ durationSeconds: 0, wordCount: 0, speakerCount: 0, languages: [] })
+        makeSession({
+          languages: ['auto'],
+          utterances: [
+            { id: 1, speaker: 0, language: 'en-US', start: 0, end: 1, text: 'a', words: [] },
+            { id: 2, speaker: 0, language: 'id', start: 1, end: 2, text: 'b', words: [] },
+            { id: 3, speaker: 0, language: 'en', start: 2, end: 3, text: 'c', words: [] },
+          ],
+        }),
       )
-
-      expect(meta()).not.toHaveTextContent('speaker')
-      expect(meta()).not.toHaveTextContent('words')
-      expect(within(meta()).queryByText('Encrypted')).not.toBeInTheDocument()
-      expect(within(meta()).queryByText('Enhanced')).not.toBeInTheDocument()
+      expect(meta()).toHaveTextContent('English · Indonesian')
     })
 
-    it('shows no Enhanced chip for an empty preprocessor string', () => {
-      renderHeader(makeSession({ preprocessorUsed: '', encryptionAlgo: '' }))
-      expect(within(meta()).queryByText('Enhanced')).not.toBeInTheDocument()
-      expect(within(meta()).queryByText('Encrypted')).not.toBeInTheDocument()
+    it('omits every fact the session cannot fill', () => {
+      renderHeader(
+        makeSession({ durationSeconds: 0, speakerCount: 0, languages: [], sizeBytes: undefined }),
+      )
+      expect(meta()).toHaveTextContent(/^Aug 1, 2026\s*·\s*Uploaded file$/)
+    })
+
+    // The rest of the facts live on the Details tab, not in the header.
+    it('leaves words, encryption and enhancement to the Details tab', () => {
+      renderHeader(makeSession({ encryptionAlgo: 'AES-256-GCM', preprocessorUsed: 'deepfilternet' }))
+      expect(meta()).not.toHaveTextContent(/words|Encrypted|Enhanced/)
     })
 
     // Finished work is not news; only live work and failures earn a status chip.
@@ -119,16 +129,44 @@ describe('ReaderHeader', () => {
     })
   })
 
-  describe('source line', () => {
-    it('reads uploaded date, size and format for a media session', () => {
-      renderHeader(makeSession())
-      expect(screen.getByText(/^Uploaded .*23\.4 MB · MP3$/)).toBeInTheDocument()
+  describe('export', () => {
+    it('offers Export as an outline pill that opens the export panel', async () => {
+      const onExport = vi.fn()
+      renderHeader(makeSession(), { onExport })
+      const button = screen.getByRole('button', { name: 'Export' })
+      expect(button).toHaveClass('rounded-full', 'border')
+
+      await userEvent.setup().click(button)
+      expect(onExport).toHaveBeenCalledTimes(1)
     })
 
-    it('omits the format when the filename carries no extension', () => {
-      renderHeader(makeSession({ titlePlaceholder: 'recording', sizeBytes: undefined }))
-      const line = screen.getByText(/^Uploaded/)
-      expect(line).not.toHaveTextContent('·')
+    // On a phone the top bar's green New transcript sits right above; an
+    // outline Export under it competed for the top of a reading page.
+    it('moves Export into the More menu on phones', async () => {
+      const onExport = vi.fn()
+      renderHeader(makeSession(), { onExport })
+      expect(screen.getByRole('button', { name: 'Export' })).toHaveClass('max-sm:hidden')
+      const user = userEvent.setup()
+
+      await user.click(screen.getByRole('button', { name: 'More actions' }))
+      const item = screen.getByRole('menuitem', { name: 'Export' })
+      expect(item).toHaveClass('sm:hidden')
+      await user.click(item)
+      expect(onExport).toHaveBeenCalledTimes(1)
+    })
+
+    it('keeps a menu holding only Export to phones', () => {
+      const base = makeSession()
+      renderHeader(
+        { ...base, can: { ...base.can, delete: false, retranscribe: false, editDescription: false } },
+        { onExport: vi.fn() },
+      )
+      expect(screen.getByRole('button', { name: 'More actions' })).toHaveClass('sm:hidden')
+    })
+
+    it('draws no Export button when the page offers nothing to export', () => {
+      renderHeader(makeSession())
+      expect(screen.queryByRole('button', { name: 'Export' })).not.toBeInTheDocument()
     })
   })
 
@@ -165,12 +203,12 @@ describe('ReaderHeader', () => {
       expect(screen.queryByRole('button', { name: 'More actions' })).not.toBeInTheDocument()
     })
 
-    // Export and Download Audio moved to the export panel; a duplicate here
-    // would be a second, differently-shaped way to do the same thing.
-    it('carries neither export nor download', () => {
+    // Download audio lives in the export panel; a duplicate here would be a
+    // second, differently-shaped way to do the same thing.
+    it('carries no download', async () => {
       renderHeader(makeSession())
-      expect(screen.queryByRole('button', { name: 'Export' })).not.toBeInTheDocument()
-      expect(screen.queryByRole('button', { name: /download/i })).not.toBeInTheDocument()
+      await userEvent.setup().click(screen.getByRole('button', { name: 'More actions' }))
+      expect(screen.queryByRole('menuitem', { name: /download|export/i })).not.toBeInTheDocument()
     })
   })
 
@@ -200,10 +238,9 @@ describe('ReaderHeader', () => {
 
   it('links back to the library', () => {
     renderHeader(makeSession())
-    expect(screen.getByRole('link', { name: 'Back to library' })).toHaveAttribute(
-      'href',
-      '/library'
-    )
+    const back = screen.getByRole('link', { name: 'Back to library' })
+    expect(back).toHaveAttribute('href', '/library')
+    expect(back).toHaveTextContent('Library')
   })
 
   describe('description', () => {
@@ -237,63 +274,6 @@ describe('ReaderHeader', () => {
       const user = userEvent.setup()
       await user.click(screen.getByRole('button', { name: 'More actions' }))
       expect(screen.getAllByRole('menuitem')).toHaveLength(1)
-    })
-  })
-
-  describe('section links', () => {
-    const sections = [
-      { id: 'transcript', labelKey: 'transcription:reader.sections.transcript' },
-      { id: 'briefing', labelKey: 'transcription:reader.sections.briefings' },
-      { id: 'export', labelKey: 'transcription:reader.sections.export' },
-    ]
-
-    it('draws the links in the sticky bar and scrolls to a section without a hash', async () => {
-      const target = document.createElement('section')
-      target.id = 'briefing'
-      target.scrollIntoView = vi.fn()
-      document.body.appendChild(target)
-      render(
-        <MemoryRouter>
-          <ReaderHeader session={makeSession()} onDelete={vi.fn()} onRetranscribe={vi.fn()} sections={sections} />
-        </MemoryRouter>,
-      )
-      const nav = screen.getByRole('navigation', { name: 'Sections' })
-      expect(screen.getByTestId('reader-bar')).toContainElement(nav)
-      expect(within(nav).getAllByRole('link').map((link) => link.textContent)).toEqual([
-        'Transcript',
-        'Briefings',
-        'Export',
-      ])
-
-      const user = userEvent.setup()
-      await user.click(within(nav).getByRole('link', { name: 'Briefings' }))
-      expect(target.scrollIntoView).toHaveBeenCalledWith({ block: 'start', behavior: 'smooth' })
-      expect(window.location.hash).toBe('')
-      target.remove()
-    })
-
-    it('draws no links when there is only one place to go', () => {
-      render(
-        <MemoryRouter>
-          <ReaderHeader
-            session={makeSession()}
-            onDelete={vi.fn()}
-            onRetranscribe={vi.fn()}
-            sections={sections.slice(0, 1)}
-          />
-        </MemoryRouter>,
-      )
-      expect(screen.queryByRole('navigation', { name: 'Sections' })).not.toBeInTheDocument()
-      // The bar itself stays: it carries the way back.
-      expect(screen.getByRole('link', { name: 'Back to library' })).toBeInTheDocument()
-    })
-  })
-
-  describe('speaker chip', () => {
-    it('leads the speaker count with one disc per speaker, up to five', () => {
-      renderHeader(makeSession({ speakerCount: 7 }))
-      const chip = within(meta()).getByText('7 speakers')
-      expect(chip.querySelectorAll('[data-testid="speaker-disc"]')).toHaveLength(5)
     })
   })
 })

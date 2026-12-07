@@ -38,9 +38,10 @@ const (
 // be localhost-only (Docker bridge). For remote clamd, use TLS or SSH
 // tunnel to protect decrypted audio in transit.
 type Scanner struct {
-	addr    string
-	timeout time.Duration
-	logger  *slog.Logger
+	addr      string
+	timeout   time.Duration
+	maxStream int64 // bytes; maxStreamSize outside tests
+	logger    *slog.Logger
 }
 
 // Option configures a Scanner.
@@ -57,7 +58,7 @@ func New(logger *slog.Logger, opts ...Option) *Scanner {
 	if logger == nil {
 		logger = slog.Default()
 	}
-	s := &Scanner{addr: defaultAddr, timeout: defaultTimeout, logger: logger}
+	s := &Scanner{addr: defaultAddr, timeout: defaultTimeout, maxStream: maxStreamSize, logger: logger}
 	for _, o := range opts {
 		o(s)
 	}
@@ -96,7 +97,7 @@ func (s *Scanner) Scan(ctx context.Context, r io.Reader) (*port.ScanResult, erro
 		return nil, fmt.Errorf("send INSTREAM command: %w", err)
 	}
 
-	if err := streamChunks(conn, r); err != nil {
+	if err := streamChunks(conn, r, s.maxStream); err != nil {
 		return nil, err
 	}
 
@@ -117,11 +118,20 @@ func (s *Scanner) Scan(ctx context.Context, r io.Reader) (*port.ScanResult, erro
 // streamChunks writes r to conn using clamd's INSTREAM framing:
 // [4-byte big-endian length][data] per chunk. The caller sends the
 // zero-length terminator.
-func streamChunks(conn net.Conn, r io.Reader) error {
+//
+// Input longer than limit is an error, never a silent cut: sending the
+// terminator after a prefix would get a verdict on bytes nobody checked past
+// that point, and a clean verdict would clear the whole file.
+func streamChunks(conn net.Conn, r io.Reader, limit int64) error {
 	buf := make([]byte, chunkSize)
-	limited := io.LimitReader(r, maxStreamSize)
+	limited := io.LimitReader(r, limit+1)
+	var sent int64
 	for {
 		n, readErr := limited.Read(buf)
+		sent += int64(n)
+		if sent > limit {
+			return fmt.Errorf("input exceeds the %d-byte scan limit; refusing to scan a prefix", limit)
+		}
 		if n > 0 {
 			if n > chunkSize {
 				// Defensive: Read must not return more than len(buf); guard the
@@ -148,28 +158,61 @@ func streamChunks(conn net.Conn, r io.Reader) error {
 
 // Available reports whether the clamd daemon is reachable by sending a PING.
 func (s *Scanner) Available(ctx context.Context) bool {
+	reply, err := s.command(ctx, "zPING\x00")
+	return err == nil && reply == "PONG"
+}
+
+// SignatureDate reports when clamd's loaded daily signature database was
+// built, read from its VERSION reply, e.g.
+// "ClamAV 1.4.3/27850/Sun Dec  6 08:30:02 2026". clamd prints that date with
+// ctime(3), which carries no zone; the official image runs in UTC.
+func (s *Scanner) SignatureDate(ctx context.Context) (time.Time, error) {
+	reply, err := s.command(ctx, "zVERSION\x00")
+	if err != nil {
+		return time.Time{}, err
+	}
+	return parseSignatureDate(reply)
+}
+
+// parseSignatureDate extracts the database build date from a VERSION reply.
+// A reply without the "/<db version>/<date>" part means clamd has no database
+// loaded, which is an error: nothing can be scanned against it.
+func parseSignatureDate(reply string) (time.Time, error) {
+	parts := strings.SplitN(reply, "/", 3)
+	if len(parts) != 3 {
+		return time.Time{}, fmt.Errorf("clamd VERSION reply has no signature date: %q", reply)
+	}
+	built, err := time.Parse(time.ANSIC, strings.TrimSpace(parts[2]))
+	if err != nil {
+		return time.Time{}, fmt.Errorf("parse clamd signature date %q: %w", parts[2], err)
+	}
+	return built, nil
+}
+
+// command sends one short z-protocol command and returns clamd's trimmed
+// reply. A read error after the reply arrived is not fatal: some clamd
+// deployments drop the connection right after answering, so whatever was read
+// still decides the outcome.
+func (s *Scanner) command(ctx context.Context, cmd string) (string, error) {
 	dialer := &net.Dialer{Timeout: 3 * time.Second}
 	conn, err := dialer.DialContext(ctx, "tcp", s.addr)
 	if err != nil {
-		return false
+		return "", fmt.Errorf("connect to clamd at %s: %w", s.addr, err)
 	}
 	defer s.closeConn(conn)
 
 	if err := conn.SetDeadline(time.Now().Add(5 * time.Second)); err != nil {
-		return false
+		return "", fmt.Errorf("set deadline: %w", err)
 	}
-	if _, err := conn.Write([]byte("zPING\x00")); err != nil {
-		return false
+	if _, err := conn.Write([]byte(cmd)); err != nil {
+		return "", fmt.Errorf("send clamd command: %w", err)
 	}
 
 	var resp bytes.Buffer
 	if _, err := io.Copy(&resp, io.LimitReader(conn, maxRespSize)); err != nil {
-		// Fall through: whatever was read before the error still decides
-		// availability, matching clamd deployments that drop the connection
-		// right after replying.
-		s.logger.Debug("clamd ping read ended with error", "error", err)
+		s.logger.Debug("clamd reply read ended with error", "error", err)
 	}
-	return strings.TrimRight(resp.String(), "\x00\n\r ") == "PONG"
+	return strings.TrimRight(resp.String(), "\x00\n\r "), nil
 }
 
 // parseResponse maps one clamd reply onto a verdict. Anything it does not
@@ -189,7 +232,7 @@ func (s *Scanner) parseResponse(raw string) (*port.ScanResult, error) {
 			// it clean would admit bytes nothing looked at.
 			s.logger.Error("clamd stopped scanning at a configured limit",
 				"limit", threat, "addr", s.addr)
-			return nil, fmt.Errorf("clamd scan incomplete: %s", threat)
+			return nil, fmt.Errorf("%w: clamd stopped at %s", port.ErrScanIncomplete, threat)
 		}
 		return &port.ScanResult{Clean: false, ThreatName: threat}, nil
 	}

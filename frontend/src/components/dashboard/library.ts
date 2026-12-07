@@ -1,5 +1,9 @@
 import type { MediaItem } from '@/types/media'
 import type { TranscriptionItem } from '@/types/transcription'
+import { createFormatters, type AppFormatters } from '@/i18n/formatters'
+
+export const ACTIVE_STATUSES = new Set(['processing', 'submitted', 'pending', 'scan_pending'])
+export const FAILED_STATUSES = new Set(['failed', 'scan_infected', 'scan_error'])
 
 function getTranscriptionTimestamp(item: TranscriptionItem): number {
   return Date.parse(item.completed_at || item.created_at || '') || 0
@@ -7,6 +11,13 @@ function getTranscriptionTimestamp(item: TranscriptionItem): number {
 
 function getMediaTimestamp(item: MediaItem): number {
   return Date.parse(item.created_at || '') || 0
+}
+
+export function formatDateLong(
+  date: Date,
+  formatters: AppFormatters = createFormatters()
+): string {
+  return formatters.longDate(date)
 }
 
 export interface LibraryItem {
@@ -20,6 +31,8 @@ export interface LibraryItem {
   /** Always false here; privileged recording is not part of this edition. */
   privilege: boolean
   languages: string[]
+  /** Completed summaries, annotated later by the Library's lens-count join. */
+  lensCount?: number
   durationSeconds?: number
   retranscribable: boolean
   speakerCount?: number
@@ -107,4 +120,35 @@ export function buildLibrary(media: MediaItem[], transcriptions: TranscriptionIt
  */
 export function pickContinueItem(items: LibraryItem[]): LibraryItem | undefined {
   return items.find((item) => item.kind === 'transcription' && item.status === 'completed')
+}
+
+export type DateGroupId = 'today' | 'thisWeek' | 'earlier'
+
+/** Start of the ISO week (Monday 00:00, local time) containing `now`. */
+function startOfWeek(now: Date): number {
+  const start = new Date(now.getFullYear(), now.getMonth(), now.getDate())
+  const daysSinceMonday = (start.getDay() + 6) % 7
+  start.setDate(start.getDate() - daysSinceMonday)
+  return start.getTime()
+}
+
+/**
+ * Splits an already newest-first page of rows into Today / This week /
+ * Earlier (local time, weeks start on Monday), keeping order and dropping
+ * empty groups. A row with no usable timestamp (0) falls into Earlier.
+ */
+export function groupByDate(
+  items: LibraryItem[],
+  now: Date
+): { id: DateGroupId; items: LibraryItem[] }[] {
+  const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime()
+  const weekStart = startOfWeek(now)
+  const groups: Record<DateGroupId, LibraryItem[]> = { today: [], thisWeek: [], earlier: [] }
+  for (const item of items) {
+    if (item.timestamp >= todayStart) groups.today.push(item)
+    else if (item.timestamp >= weekStart) groups.thisWeek.push(item)
+    else groups.earlier.push(item)
+  }
+  const order: DateGroupId[] = ['today', 'thisWeek', 'earlier']
+  return order.filter((id) => groups[id].length > 0).map((id) => ({ id, items: groups[id] }))
 }

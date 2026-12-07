@@ -44,7 +44,7 @@ describe('RecoverRecordingDialog', () => {
       />,
     )
 
-    expect(screen.getByText('Recording Interrupted')).toBeInTheDocument()
+    expect(screen.getByText('Recording interrupted')).toBeInTheDocument()
     expect(screen.getByText('localized-date:2026-02-27T00:00:00Z')).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Recover' }))
     await user.click(screen.getByRole('button', { name: 'Discard' }))
@@ -66,7 +66,7 @@ describe('RecoverRecordingDialog', () => {
       />,
     )
 
-    expect(screen.getByText('Interrupted Recordings')).toBeInTheDocument()
+    expect(screen.getByText('Interrupted recordings')).toBeInTheDocument()
     expect(screen.getAllByText('localized-date:2026-02-27T00:00:00Z')).toHaveLength(2)
     expect(screen.getAllByRole('button', { name: 'Recover' })).toHaveLength(2)
     expect(screen.getAllByRole('button', { name: 'Discard' })).toHaveLength(2)

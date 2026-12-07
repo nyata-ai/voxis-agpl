@@ -558,7 +558,7 @@ func TestGetStatus_RejectedAndExpiredMapToError(t *testing.T) {
 // the provider job, which still holds the only copy of the audio. Passing the
 // raw string through lands in the poller's default branch, which only logs.
 func TestGetStatus_UnknownStatusPassesThroughUnchanged(t *testing.T) {
-	for _, status := range []string{"teleported", "deleted", "on_hold"} {
+	for _, status := range []string{"teleported", "on_hold"} {
 		t.Run(status, func(t *testing.T) {
 			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 				body := fmt.Sprintf(`{"job":{"id":"sm-1","status":%q}}`, status)
@@ -614,14 +614,30 @@ func TestGetStatus_NeverDeletesOnAnUnknownStatus(t *testing.T) {
 		if r.Method == http.MethodDelete {
 			sawDelete = true
 		}
-		_, _ = w.Write([]byte(`{"job":{"id":"sm-1","status":"deleted"}}`)) //nolint:errcheck // test server
+		_, _ = w.Write([]byte(`{"job":{"id":"sm-1","status":"on_hold"}}`)) //nolint:errcheck // test server
 	}))
 	defer srv.Close()
 
 	result, err := newTestClient(t, srv).GetStatus(context.Background(), "sm-1")
 	require.NoError(t, err)
-	assert.Equal(t, "deleted", result.Status)
+	assert.Equal(t, "on_hold", result.Status)
 	assert.False(t, sawDelete)
+}
+
+// "deleted" is a documented job status (Get job details API reference). The
+// provider no longer has the job, so it is reported like the 404 "Job not
+// found" answer: domain.ErrNotFound, which the poller turns into a failed row
+// once past its grace window, instead of an unknown status polled forever.
+func TestGetStatus_DeletedStatusMapsToNotFound(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		_, _ = w.Write([]byte(`{"job":{"id":"sm-1","status":"deleted"}}`)) //nolint:errcheck // test server
+	}))
+	defer srv.Close()
+
+	result, err := newTestClient(t, srv).GetStatus(context.Background(), "sm-1")
+	require.Error(t, err)
+	assert.Nil(t, result)
+	assert.ErrorIs(t, err, domain.ErrNotFound)
 }
 
 // A "done" job whose transcript body is not a transcript at all must surface as
@@ -1159,4 +1175,127 @@ func TestSubmit_OmitsNotificationConfigWhenCallbackDisabled(t *testing.T) {
 		CallbackURL: "https://voxis.test/api/v1/webhooks/speechmatics/s3cr3t",
 	})
 	assert.NotContains(t, got, "notification_config")
+}
+
+// goneBodies are the provider's own answers for a job that no longer exists:
+// the 404 was captured live on 2026-12-06 after a DELETE, the 410 is the
+// documented "Job Expired" answer for a job past the 7-day retention.
+var goneBodies = map[int]string{
+	http.StatusNotFound: `{"code":404,"detail":"Job deleted by user","error":"Job not found"}`,
+	http.StatusGone:     `{"code":410,"error":"Job Expired"}`,
+}
+
+func goneServer(t *testing.T, status int) *httptest.Server {
+	t.Helper()
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(status)
+		_, _ = w.Write([]byte(goneBodies[status])) //nolint:errcheck // test server
+	}))
+	t.Cleanup(srv.Close)
+	return srv
+}
+
+// A vanished job must be distinguishable from an outage, or the poller retries
+// it forever.
+func TestGetStatus_GoneJobMapsToNotFound(t *testing.T) {
+	for status := range goneBodies {
+		t.Run(http.StatusText(status), func(t *testing.T) {
+			_, err := newTestClient(t, goneServer(t, status)).GetStatus(context.Background(), "sm-1")
+			require.ErrorIs(t, err, domain.ErrNotFound)
+			assert.NotErrorIs(t, err, domain.ErrInternal)
+		})
+	}
+}
+
+// Deleting a job the provider already dropped is a success: no audio or
+// transcript is left there, which is what the zero-retention promise needs.
+func TestDelete_GoneJobIsAlreadyDeleted(t *testing.T) {
+	for status := range goneBodies {
+		t.Run(http.StatusText(status), func(t *testing.T) {
+			c := newTestClient(t, goneServer(t, status))
+			require.NoError(t, c.Delete(context.Background(), "sm-1"))
+			require.NoError(t, c.ConfirmDeleted(context.Background(), "sm-1"))
+		})
+	}
+}
+
+// assertTransientNotFound checks that a 404/410 surfaced as a retryable fetch
+// failure: never ErrNotFound (which fails the row and deletes the job) and
+// never worded as "job gone".
+func assertTransientNotFound(t *testing.T, err error) {
+	t.Helper()
+	require.ErrorIs(t, err, domain.ErrInternal)
+	require.NotErrorIs(t, err, domain.ErrNotFound)
+	assert.NotContains(t, err.Error(), "job gone")
+}
+
+// A 404/410 on the job GET proves the job is gone only when Speechmatics
+// itself says so. A proxy page, an empty body, someone else's JSON, or a code
+// that does not echo the status must stay retryable, or a misrouted
+// SPEECHMATICS_API_URL would fail and delete every pending job in one cycle.
+func TestGetStatus_UnprovenNotFoundStaysTransient(t *testing.T) {
+	tests := []struct {
+		name   string
+		status int
+		body   string
+	}{
+		{"html proxy 404", http.StatusNotFound, `<html><body><h1>404 Not Found</h1></body></html>`},
+		{"empty 404", http.StatusNotFound, ``},
+		{"foreign json 404", http.StatusNotFound, `{"message":"Not Found"}`},
+		{"code does not echo status", http.StatusNotFound, `{"code":410,"error":"Job not found"}`},
+		{"other error text", http.StatusNotFound, `{"code":404,"error":"Route not found"}`},
+		{"html proxy 410", http.StatusGone, `<html>Gone</html>`},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+				w.WriteHeader(tt.status)
+				_, _ = w.Write([]byte(tt.body)) //nolint:errcheck // test server
+			}))
+			t.Cleanup(srv.Close)
+
+			_, err := newTestClient(t, srv).GetStatus(context.Background(), "sm-1")
+			assertTransientNotFound(t, err)
+		})
+	}
+}
+
+// The transcript download is not the job resource: a 404 there, even with the
+// provider's own body, is retried next poll rather than failing a job that
+// was just reported done.
+func TestGetStatus_TranscriptNotFoundIsTransient(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/v2/jobs/sm-1" {
+			_, _ = w.Write([]byte(`{"job":{"id":"sm-1","status":"done"}}`)) //nolint:errcheck // test server
+			return
+		}
+		w.WriteHeader(http.StatusNotFound)
+		_, _ = w.Write([]byte(goneBodies[http.StatusNotFound])) //nolint:errcheck // test server
+	}))
+	t.Cleanup(srv.Close)
+
+	_, err := newTestClient(t, srv).GetStatus(context.Background(), "sm-1")
+	assertTransientNotFound(t, err)
+}
+
+// The server-side wait reads the same job resource, so the provider's own
+// gone answer means gone there too.
+func TestWaitForResult_GoneJobMapsToNotFound(t *testing.T) {
+	for status := range goneBodies {
+		t.Run(http.StatusText(status), func(t *testing.T) {
+			_, err := newTestClient(t, goneServer(t, status)).WaitForResult(context.Background(), "sm-1", time.Second)
+			require.ErrorIs(t, err, domain.ErrNotFound)
+		})
+	}
+}
+
+// Submission and the startup probe are not job reads: a 404 there stays the
+// transient error it was before gone-job detection existed.
+func TestSubmitAndCheckAuth_NotFoundIsNotJobGone(t *testing.T) {
+	c := newTestClient(t, goneServer(t, http.StatusNotFound))
+	token, _ := stage(t, c, "x")
+
+	_, err := c.Submit(context.Background(), port.TranscriptionRequest{AudioURL: token})
+	assertTransientNotFound(t, err)
+	assertTransientNotFound(t, c.CheckAuth(context.Background()))
 }

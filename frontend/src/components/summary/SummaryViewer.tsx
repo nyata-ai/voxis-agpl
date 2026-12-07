@@ -8,6 +8,12 @@ import { Button } from '@/components/ui/button'
 import { cn, formatDuration } from '@/lib/utils'
 import { getStructuredSummaryContent, parseQuestionAnswerContent } from '@/lib/summary-content'
 import { getSummaryTypeMeta } from './SummaryTypeMeta'
+import {
+  citationSource,
+  hasSourceDetail,
+  type BriefingSpeakers,
+  type CitationSource,
+} from './briefing-speakers'
 import type {
   StructuredActionItemsSummary,
   StructuredGeneralSummary,
@@ -36,6 +42,9 @@ interface SummaryViewerProps {
    *  row) to draw Copy, Show sources and `actions` into, instead of a row
    *  above the text. */
   toolbarContainer?: HTMLElement | null
+  /** The transcript's speakers, so a citation names the speaker the way the
+   *  transcript does (and marks a name that is only a suggestion). */
+  speakers?: BriefingSpeakers
 }
 
 /** The general lens's prose column. The reader's briefing panel already caps the
@@ -64,16 +73,28 @@ interface ParsedKeyPoint {
   evidence?: string
 }
 
-function citationLabel(citation: SummaryCitation | undefined, id: string, t: TranslateFn) {
-  if (!citation) return t('viewer.citation', { id })
-  const start = citation.start_seconds
-  const time =
-    typeof start === 'number' && Number.isFinite(start) && start >= 0 ? formatDuration(start) : null
-  if (citation.speaker && time)
-    return t('viewer.citationWithSpeakerTime', { id, speaker: citation.speaker, time })
-  if (citation.speaker) return t('viewer.citationWithSpeaker', { id, speaker: citation.speaker })
-  if (time) return t('viewer.citationWithTime', { id, time })
-  return t('viewer.citation', { id })
+/** A chip's visible text and its accessible name. The visible text is the
+ *  source itself ("Speaker 4 · 01:24"); "Citation" is only in the accessible
+ *  name, and the citation's internal id is in neither. */
+function citationText(
+  source: CitationSource,
+  t: TranslateFn,
+): { shown: string; spoken: string } | null {
+  const speaker = source.speaker
+    ? source.suggested
+      ? t('viewer.chip.suggested', { label: source.speaker, name: source.suggested })
+      : source.speaker
+    : undefined
+  const time = source.time === undefined ? undefined : formatDuration(source.time)
+  if (speaker && time) {
+    return {
+      shown: t('viewer.chip.speakerTime', { speaker, time }),
+      spoken: t('viewer.chip.ariaSpeakerTime', { speaker, time }),
+    }
+  }
+  const only = speaker ?? time
+  if (!only) return null
+  return { shown: only, spoken: t('viewer.chip.aria', { source: only }) }
 }
 
 /** True when the structured body this summary renders actually carries chips —
@@ -85,51 +106,73 @@ function hasStructuredCitations(summary: SummaryDetail): boolean {
     summary.summary_type === 'general' ? 'paragraphs' in structured : 'items' in structured
   if (!matchesShape) return false
   const entries = 'paragraphs' in structured ? structured.paragraphs : structured.items
-  return entries.some((entry) => entry.citation_ids.length > 0)
+  // Ids alone are not sources: without the server's details (a speaker or a
+  // time) a chip could only show an internal id. The server withholds them
+  // once speaker names change; the briefing pane says so instead.
+  const known = new Set(
+    summary.citations
+      ?.filter(hasSourceDetail)
+      .map((citation) => citation.id),
+  )
+  return entries.some((entry) => entry.citation_ids.some((id) => known.has(id)))
 }
 
-function CitationChips({
-  show,
-  citationIDs,
-  citations,
-  onCitationSeek,
-  t,
-}: {
-  show: boolean
-  citationIDs: string[]
+/** Everything a chip needs besides its ids; null while sources are hidden. */
+interface ChipSources {
   citations?: SummaryCitation[]
   onCitationSeek?: (startSeconds: number) => void
+  speakers?: BriefingSpeakers
+  defaultLabel: (speaker: number) => string
   t: TranslateFn
+}
+
+// Small tabular chips on a hairline, green-tinted border. The ones that seek
+// are 44 px tall on a phone, the touch target a finger needs.
+const CHIP_CLASS =
+  'inline-flex items-center rounded-full border border-mark/30 bg-card px-2 py-0.5 text-caption tabular-nums text-ink-faint'
+
+function CitationChips({
+  sources,
+  citationIDs,
+}: {
+  sources: ChipSources | null
+  citationIDs: string[]
 }) {
-  if (!show || citationIDs.length === 0) return null
+  if (!sources || citationIDs.length === 0) return null
+  const { citations, onCitationSeek, speakers, defaultLabel, t } = sources
   const citationsByID = new Map(citations?.map((citation) => [citation.id, citation]))
 
   return (
-    <div className="mt-2 flex flex-wrap gap-1.5" aria-label={t('viewer.citations')}>
+    <div role="group" className="mt-2 flex flex-wrap gap-1.5" aria-label={t('viewer.citations')}>
       {citationIDs.map((id) => {
         const citation = citationsByID.get(id)
-        const start = citation?.start_seconds
-        const canSeek =
-          onCitationSeek && typeof start === 'number' && Number.isFinite(start) && start >= 0
-        const className =
-          'rounded-full border border-border bg-muted px-2 py-0.5 text-xs text-muted-foreground'
-        const label = citationLabel(citation, id, t)
+        // An id the server sent no details for has nothing to show but itself.
+        if (!citation) return null
+        const source = citationSource(citation, speakers, defaultLabel)
+        const text = citationText(source, t)
+        if (!text) return null
+        const start = source.time
 
-        if (canSeek) {
+        if (onCitationSeek && start !== undefined) {
           return (
             <button
               key={id}
               type="button"
-              className={className}
+              className={cn(
+                CHIP_CLASS,
+                'transition-colors hover:border-mark hover:text-mark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring max-sm:min-h-11 max-sm:px-3',
+              )}
+              aria-label={text.spoken}
               onClick={() => onCitationSeek(start)}
             >
-              {label}
+              {text.shown}
             </button>
           )
         }
         return (
-          <span key={id} className={className}>
-            {label}
+          <span key={id} className={CHIP_CLASS}>
+            <span aria-hidden="true">{text.shown}</span>
+            <span className="sr-only">{text.spoken}</span>
           </span>
         )
       })}
@@ -140,9 +183,8 @@ function CitationChips({
 function renderStructuredContent(
   summary: SummaryDetail,
   t: TranslateFn,
-  showSources: boolean,
   bodyClass: string,
-  onCitationSeek?: (startSeconds: number) => void
+  sources: ChipSources | null,
 ) {
   const structured = getStructuredSummaryContent(summary)
   if (!structured) return null
@@ -154,13 +196,7 @@ function renderStructuredContent(
         {content.paragraphs.map((paragraph) => (
           <div key={paragraph.id}>
             <p className="text-reading">{paragraph.text}</p>
-            <CitationChips
-              show={showSources}
-              citationIDs={paragraph.citation_ids}
-              citations={summary.citations}
-              onCitationSeek={onCitationSeek}
-              t={t}
-            />
+            <CitationChips sources={sources} citationIDs={paragraph.citation_ids} />
           </div>
         ))}
       </div>
@@ -179,13 +215,7 @@ function renderStructuredContent(
             />
             <div className="min-w-0">
               <p>{item.text}</p>
-              <CitationChips
-                show={showSources}
-                citationIDs={item.citation_ids}
-                citations={summary.citations}
-                onCitationSeek={onCitationSeek}
-                t={t}
-              />
+              <CitationChips sources={sources} citationIDs={item.citation_ids} />
             </div>
           </div>
         ))}
@@ -214,13 +244,7 @@ function renderStructuredContent(
                     {t('viewer.due')} {item.deadline ?? t('viewer.notSpecified')}
                   </span>
                 </div>
-                <CitationChips
-                  show={showSources}
-                  citationIDs={item.citation_ids}
-                  citations={summary.citations}
-                  onCitationSeek={onCitationSeek}
-                  t={t}
-                />
+                <CitationChips sources={sources} citationIDs={item.citation_ids} />
               </div>
             </div>
           </div>
@@ -255,13 +279,7 @@ function renderStructuredContent(
                 {item.answer}
               </p>
             </div>
-            <CitationChips
-              show={showSources}
-              citationIDs={item.citation_ids}
-              citations={summary.citations}
-              onCitationSeek={onCitationSeek}
-              t={t}
-            />
+            <CitationChips sources={sources} citationIDs={item.citation_ids} />
           </div>
         ))}
       </div>
@@ -444,11 +462,10 @@ function renderQuestionAnswer(content: string, t: TranslateFn, bodyClass: string
 function renderContent(
   summary: SummaryDetail,
   t: TranslateFn,
-  showSources: boolean,
   bodyClass: string,
-  onCitationSeek?: (startSeconds: number) => void
+  sources: ChipSources | null,
 ) {
-  const structured = renderStructuredContent(summary, t, showSources, bodyClass, onCitationSeek)
+  const structured = renderStructuredContent(summary, t, bodyClass, sources)
   const content =
     structured ??
     (() => {
@@ -528,8 +545,9 @@ export function SummaryViewer({
   actions,
   onCitationSeek,
   toolbarContainer,
+  speakers,
 }: SummaryViewerProps) {
-  const { t } = useTranslation('summary')
+  const { t } = useTranslation(['summary', 'transcription'])
   const [copied, setCopied] = useState(false)
   // Off by default — the reading view stays clean until the reader asks for
   // provenance. Deliberately not persisted: it is a per-view glance, not a setting.
@@ -590,7 +608,7 @@ export function SummaryViewer({
   }
 
   if (summary.status === 'failed') {
-    // Failure is always the error colour; coral means "look here", never "broken".
+    // Failure is always the error colour; green means "act here", never "broken".
     const failTone = 'text-destructive'
     return (
       <StatusFrame
@@ -608,6 +626,15 @@ export function SummaryViewer({
   }
 
   const canShowSources = hasStructuredCitations(summary)
+  const sources: ChipSources | null = showSources
+    ? {
+        citations: summary.citations,
+        onCitationSeek,
+        speakers,
+        defaultLabel: (speaker) => t('transcription:speakers.speakerLabel', { index: speaker + 1 }),
+        t,
+      }
+    : null
   const hasControls = Boolean(actions) || canShowSources || Boolean(summary.content)
   const controls = (
     <>
@@ -652,7 +679,7 @@ export function SummaryViewer({
     return (
       <div className="space-y-3">
         {hasControls && <Toolbar container={toolbarContainer}>{controls}</Toolbar>}
-        {renderContent(summary, t, showSources, generalBodyClass(true), onCitationSeek)}
+        {renderContent(summary, t, generalBodyClass(true), sources)}
       </div>
     )
   }
@@ -666,7 +693,7 @@ export function SummaryViewer({
         {hasControls && <div className="flex flex-row items-center gap-2">{controls}</div>}
       </CardHeader>
       <CardContent>
-        {renderContent(summary, t, showSources, generalBodyClass(false), onCitationSeek)}
+        {renderContent(summary, t, generalBodyClass(false), sources)}
       </CardContent>
     </Card>
   )

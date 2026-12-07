@@ -1,20 +1,21 @@
 {
   "types": {
-    "general": "Allgemeine Zusammenfassung",
-    "keyPoints": "Wichtige Punkte",
+    "general": "Überblick",
+    "keyPoints": "Kernpunkte",
     "actionItems": "Aufgaben",
-    "questionsAnswers": "Fragen und Antworten"
+    "questionsAnswers": "Fragen mit Antworten"
   },
   "typeMeta": {
-    "general": "Allgemein",
-    "keyPoints": "Wichtige Punkte",
+    "general": "Überblick",
+    "keyPoints": "Kernpunkte",
     "actions": "Aufgaben",
-    "qAndA": "Fragen und Antworten",
+    "qAndA": "Fragen mit Antworten",
     "fallback": "Zusammenfassung"
   },
   "profile": {
-    "label": "Profil",
-    "general_professional": "Allgemein professionell",
+    "styleLabel": "Stil der Zusammenfassung",
+    "styleHint": "Gilt für die nächste Zusammenfassung, die Sie erstellen.",
+    "general_professional": "Allgemein",
     "legal": "Recht",
     "investment_analysis": "Investmentanalyse",
     "journalism": "Journalismus",
@@ -28,21 +29,23 @@
     "evidence": "Beleg:",
     "owner": "Verantwortlich:",
     "due": "Fällig:",
-    "questionPrefix": "Frage:",
-    "answerPrefix": "Antwort:",
-    "questionMarker": "Q",
+    "questionPrefix": "Frage: ",
+    "answerPrefix": "Antwort: ",
+    "questionMarker": "F",
     "answerMarker": "A",
     "processing": "In Bearbeitung…",
     "unknownError": "Es ist ein unbekannter Fehler aufgetreten",
-    "copied": "Kopiert!",
+    "copied": "Kopiert",
     "copy": "Kopieren",
     "showSources": "Quellen anzeigen",
     "hideSources": "Quellen ausblenden",
     "citations": "Zitate",
-    "citation": "Zitat {{id}}",
-    "citationWithSpeaker": "Zitat {{id}}, {{speaker}}",
-    "citationWithTime": "Zitat {{id}}, {{time}}",
-    "citationWithSpeakerTime": "Zitat {{id}}, {{speaker}}, {{time}}",
+    "chip": {
+      "speakerTime": "{{speaker}} · {{time}}",
+      "suggested": "{{label}} (Vorschlag: {{name}})",
+      "ariaSpeakerTime": "Zitat: {{speaker}}, {{time}}",
+      "aria": "Zitat: {{source}}"
+    },
     "actionKinds": {
       "action_item": "Aufgabe",
       "decision": "Entscheidung",
@@ -50,10 +53,10 @@
       "open_issue": "Offener Punkt"
     },
     "notSpecified": "Im Transkript nicht genannt.",
-    "degradationNotice": "Diese Zusammenfassung wurde mit Fallback- oder normalisierter Ausgabe abgeschlossen. Prüfen Sie sie anhand des Transkripts."
+    "degradationNotice": "Bei dieser Zusammenfassung kam ein Ausweichverfahren zum Einsatz oder die Ausgabe wurde nachträglich angepasst. Prüfen Sie sie anhand des Transkripts."
   },
   "briefing": {
-    "title": "Zusammenfassung",
+    "title": "Zusammenfassungen",
     "empty": "Für diese Sitzung gibt es noch keine Zusammenfassungen.",
     "autoStarted": "Automatisch gestartet, als Sie diese Sitzung geöffnet haben.",
     "notGenerated": "Diese Zusammenfassung wurde noch nicht erstellt.",
@@ -77,19 +80,31 @@
       "failed": "Fehlgeschlagen"
     },
     "tabsLabel": "Art der Zusammenfassung",
-    "note": "Erstellt am {{date}} · Profil {{profile}} · Sprechernamen vom Modell abgeleitet",
-    "noteWithoutProfile": "Erstellt am {{date}} · Sprechernamen vom Modell abgeleitet"
+    "note": "Erstellt am {{date}} · Stil: {{profile}} · Sprechernamen vom Modell abgeleitet",
+    "noteWithoutProfile": "Erstellt am {{date}} · Sprechernamen vom Modell abgeleitet",
+    "suggestedNames_one": "{{count}} Sprechername in dieser Zusammenfassung ist nur ein Vorschlag und nicht bestätigt.",
+    "suggestedNames_other": "{{count}} Sprechernamen in dieser Zusammenfassung sind nur Vorschläge und nicht bestätigt.",
+    "confirmInSpeakers": "Namen unter „Sprecher“ bestätigen",
+    "namesChanged": "Die Sprechernamen haben sich geändert, seit diese Zusammenfassung erstellt wurde. Erstellen Sie sie neu, um die aktuellen Namen zu verwenden."
+  },
+  "speakers": {
+    "talkShare": "{{share}} der Redezeit",
+    "addName": "Namen hinzufügen",
+    "suggested": "Vorschlag"
+  },
+  "export": {
+    "noneReady": "Erstellen Sie zuerst eine Zusammenfassung, um sie zu exportieren."
   },
   "summarize": {
     "button": "Zusammenfassen",
     "title": "Zusammenfassung erstellen",
     "description": "Wählen Sie aus, welche Zusammenfassung aus diesem Transkript erstellt werden soll.",
-    "typeLabel": "Zusammenfassungstyp",
-    "alreadyExists": "Dieser Zusammenfassungstyp ist bereits vorhanden.",
+    "typeLabel": "Art der Zusammenfassung",
+    "alreadyExists": "Diese Zusammenfassung ist bereits vorhanden.",
     "started": "Zusammenfassung gestartet",
     "failed": "Die Zusammenfassung konnte nicht gestartet werden. Bitte versuchen Sie es erneut.",
-    "generating": "Generieren...",
-    "start": "Zusammenfassung starten"
+    "generating": "Wird erstellt…",
+    "start": "Zusammenfassung erstellen"
   },
   "detail": {
     "loading": "Zusammenfassung wird geladen..."

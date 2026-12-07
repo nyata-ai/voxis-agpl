@@ -55,8 +55,14 @@ proxy together used about 2.24 GiB. Treat this as the tested starting point,
 not a lower limit or a concurrency promise.
 
 ClamAV runs as two services from the same image. `clamav` (the clamd scanner)
-has a 3 GiB memory limit. It used about 0.95 GiB in a steady sample and
-briefly holds a second copy of its signatures while it loads an update.
+has a 3 GiB memory limit. It used about 0.95 GiB in a steady sample. The image
+raises clamd's scan limits to cover the 1 GiB upload limit and tells clamd to
+report a file it could not scan in full. Voxis treats that report as a failed
+scan, never a clean one, so a large upload is never marked clean after a
+partial scan. To leave room for those larger scans, clamd keeps one copy of
+its signatures while it loads an update, and pauses scanning for that time.
+Media still waiting for a scan after 24 hours, because its scan job was lost,
+is marked as failed by an hourly check.
 `freshclam` (signature updates) has a 2 GiB limit, because it loads each
 downloaded database once to test it. Gemma has no memory limit: its use is set
 by the model and the fixed context size.
@@ -89,8 +95,9 @@ cd voxis-agpl/infra/oss
 ```
 
 Copy `.env.example` to `.env`. Set the public hostname, URLs, CORS and MCP
-origins, TLS email, the approved DCR hosts, the operator's Speechmatics
-credential, and `BACKUP_AGE_RECIPIENT` (the public key of an age identity kept
+origins, TLS email, the approved DCR hosts, the transcription credential
+(Speechmatics by default; see [Transcription providers](#transcription-providers)),
+and `BACKUP_AGE_RECIPIENT` (the public key of an age identity kept
 off this host). Then run, in order:
 
 ```bash
@@ -133,6 +140,95 @@ and to prepare the empty OpenBao Raft directory for the image-owned account.
 rendered Keycloak realm is public configuration and is readable by Keycloak.
 It holds no secret: Keycloak reads the lookup-client secret from its
 environment when it imports the realm.
+
+## Transcription providers
+
+Voxis sends audio to Speechmatics by default. Two other set-ups are available.
+To change provider later, edit `.env` and restart the `api` service.
+
+### Speechmatics (default)
+
+Set `SPEECHMATICS_API_KEY` to your own key and `SPEECHMATICS_API_URL` to the
+regional endpoint you have approved. Voxis deletes each job at Speechmatics as
+soon as the transcript is saved. If Speechmatics no longer has a job, because
+it was deleted in the Speechmatics console or expired, Voxis marks the
+transcription failed after ten minutes instead of asking for it forever.
+
+### Speechmatics on your own hardware
+
+Speechmatics also offers its batch model as a container that runs on your own
+GPU server, under its own Speechmatics licence. To use it, set:
+
+```
+SPEECHMATICS_MODE=container
+SPEECHMATICS_API_URL=http://speechmatics-batch:8001
+```
+
+Leave `SPEECHMATICS_API_KEY` empty. The address may use plain `http`, because
+the container should sit on your private network. Attach the container to a
+network the `api` service joins, or use an address the `api` service can
+reach.
+
+Things to know:
+
+- The container cannot delete jobs. Voxis marks each job deleted as soon as
+  the transcript is saved, but the container keeps its own job history.
+  Purging that history is up to you.
+- Completion notifications (webhooks) are not used. Voxis asks the container
+  for finished jobs every 20 seconds.
+- At startup Voxis checks the container's `/live` address. If the container
+  does not answer, Voxis logs a warning and starts anyway.
+- This mode has been tested only against a simulated container built from the
+  Speechmatics documentation, not yet against a real one.
+
+### Microsoft MAI-Transcribe (optional)
+
+For those who prefer Microsoft services, Voxis can send audio to
+MAI-Transcribe, part of Azure AI Speech, instead. Speechmatics stays the
+default. Set:
+
+```
+TRANSCRIPTION_PROVIDER=mai
+MAI_ENDPOINT=https://your-resource.cognitiveservices.azure.com
+MAI_API_KEY=your-resource-key
+MAI_MODEL=MAI-Transcribe-2.5
+MAI_TRANSCRIBE_STYLE=clean
+```
+
+- `MAI_ENDPOINT` is your Azure Speech resource's own `https` address, ending
+  in `cognitiveservices.azure.com` or `api.cognitive.microsoft.com`.
+- `MAI_MODEL` must be `MAI-Transcribe-2` or `MAI-Transcribe-2.5`. There is no
+  default.
+- `MAI_TRANSCRIBE_STYLE` is `clean` (the default, which drops fillers and false
+  starts) or `verbatim`.
+
+Voxis refuses to start if any of these is missing or wrong. A Speechmatics key
+is not needed.
+
+Know two limits before you switch:
+
+- Speaker labels restart in every 30-minute piece. Voxis sends long recordings
+  to MAI in 30-minute pieces, and MAI numbers the speakers afresh in each one.
+  A long meeting can show more speakers than took part until you rename them.
+- MAI ignores the number of speakers you declare when you start a
+  transcription.
+
+With MAI, Microsoft receives the audio. Its fast transcription service keeps
+no audio or transcript once it has answered, so Voxis has nothing to delete
+there afterwards. Check your resource's Azure region and Microsoft's terms
+against your own data-handling commitments, and update any privacy notice you
+give your users.
+
+Each MAI transcription runs from start to finish inside one job. It holds one
+of the five transcription slots for a few minutes and needs scratch space for
+a copy of the audio. If your Microsoft quota runs out, Voxis waits and tries
+again for up to a day, then marks the transcription failed.
+
+When you switch from Speechmatics to MAI, keep the Speechmatics settings until
+the transcriptions already in progress have finished. Voxis can finish them,
+and delete them at Speechmatics, only while those settings are present. If a
+transcription was interrupted on MAI and you have since switched back, Voxis
+marks it failed; transcribe it again.
 
 ## Unseal shares and custodians
 
@@ -280,7 +376,7 @@ Each Compose network joins only the services that must talk to each other:
 
 | Network | Members | Internet |
 | --- | --- | --- |
-| `edge` | proxy, api | yes (TLS certificates, Speechmatics) |
+| `edge` | proxy, api | yes (TLS certificates, transcription provider) |
 | `web` | proxy, web | no |
 | `identity-proxy` | proxy, keycloak | no |
 | `identity` | api, keycloak | no |

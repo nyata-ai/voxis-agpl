@@ -1,11 +1,12 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { BriefingPane } from './BriefingPane'
 import { toLenses } from './lenses'
 import type { SessionBriefingControls, SessionLens } from './session-view'
 import type { SummaryDetail, SummaryType } from '@/types/summary'
 import type { SummaryProfile } from '@/types/settings'
+import type { BriefingSpeakers } from '@/components/summary/briefing-speakers'
 
 interface SummaryQueryResult {
   data: SummaryDetail | undefined
@@ -58,6 +59,9 @@ interface PaneProps {
   defaultSummaryProfile?: SummaryProfile
   summaryProfilesEnabled?: boolean
   onCitationSeek?: (startSeconds: number) => void
+  speakers?: BriefingSpeakers
+  onOpenSpeakers?: () => void
+  hideHeading?: boolean
 }
 
 /** The tab is controlled by the reader shell, so every render supplies it. */
@@ -73,6 +77,9 @@ function renderPane(props: PaneProps) {
       defaultSummaryProfile={next.defaultSummaryProfile}
       summaryProfilesEnabled={next.summaryProfilesEnabled}
       onCitationSeek={next.onCitationSeek}
+      speakers={next.speakers}
+      onOpenSpeakers={next.onOpenSpeakers}
+      hideHeading={next.hideHeading}
     />
   )
   const view = render(element(props))
@@ -89,7 +96,7 @@ const allGenerated = toLenses([
   summary({ id: 's-qa', summary_type: 'q_and_a' }),
 ])
 
-/** One lens's tab, by its localized full-type label. */
+/** One lens's segment, by its localized short label. */
 function tab(name: string) {
   return screen.getByRole('tab', { name: new RegExp(name) })
 }
@@ -107,33 +114,54 @@ describe('BriefingPane', () => {
     expect(band).toHaveAttribute('aria-labelledby', 'briefing-pane-title')
   })
 
+  it('heads the pane "Summaries"', () => {
+    renderPane({ lenses: allGenerated })
+    expect(screen.getByRole('heading', { level: 2, name: 'Summaries' })).toBeInTheDocument()
+  })
+
+  // Regenerate, Show sources and Copy belong to the briefing being read, so
+  // they sit under it as its footer rather than beside the tabs.
+  it('draws the tools of the open briefing as a footer under its text', () => {
+    renderPane({ lenses: allGenerated, activeLens: 'general' })
+    const tools = screen.getByTestId('briefing-tools')
+    const panel = screen.getByRole('tabpanel')
+    expect(panel.compareDocumentPosition(tools) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(tools).toHaveClass('border-t')
+    expect(within(tools).getByRole('button', { name: 'Regenerate' })).toBeInTheDocument()
+  })
+
   it('renders one tab per lens in SUMMARY_TYPE_ORDER', () => {
     renderPane({ lenses: allGenerated })
 
     const tabs = screen.getAllByRole('tab')
+    // The short names: four segments share a 340 px rail.
     expect(tabs.map((element) => element.textContent)).toEqual([
-      'General Summary',
-      'Key Points',
-      'Action Items',
-      'Questions & Answers',
+      'Summary',
+      'Key points',
+      'To-dos',
+      'Q&A',
     ])
   })
 
   describe('tab accessibility', () => {
-    // twMerge has to let the ink pill beat the shadcn default, or the
-    // selected tab is indistinguishable from the other three.
-    it('paints the selected tab ink', () => {
+    // A segmented control: the open briefing white on a stone track, the
+    // others quiet text on the track itself.
+    it('draws the briefing types as a segmented control', () => {
       renderPane({ lenses: allGenerated, activeLens: 'key_points' })
-      expect(tab('Key Points').className).toContain('data-[state=active]:bg-primary')
-      expect(tab('Key Points').className).not.toContain('data-[state=active]:bg-background')
+      expect(screen.getByRole('tablist')).toHaveClass('bg-muted', 'rounded-lg')
+      expect(tab('Key points')).toHaveClass(
+        'data-[state=active]:bg-card',
+        'data-[state=active]:text-foreground',
+        'text-ink-faint',
+      )
     })
 
     it('names the tab list and marks only the active tab selected', () => {
       renderPane({ lenses: allGenerated, activeLens: 'key_points' })
 
-      expect(screen.getByRole('tablist')).toHaveAttribute('aria-label', 'Briefing type')
-      expect(tab('Key Points')).toHaveAttribute('aria-selected', 'true')
-      expect(tab('General Summary')).toHaveAttribute('aria-selected', 'false')
+      expect(screen.getByRole('tablist')).toHaveAttribute('aria-label', 'Summary type')
+      expect(tab('Key points')).toHaveAttribute('aria-selected', 'true')
+      expect(tab('Summary')).toHaveAttribute('aria-selected', 'false')
     })
 
     // One panel at a time is the whole point of tabs over the old accordion.
@@ -143,7 +171,7 @@ describe('BriefingPane', () => {
       const panels = screen.getAllByRole('tabpanel')
       expect(panels).toHaveLength(1)
 
-      const controlled = tab('Action Items').getAttribute('aria-controls')
+      const controlled = tab('To-dos').getAttribute('aria-controls')
       expect(controlled).toBeTruthy()
       expect(panels[0]).toHaveAttribute('id', controlled)
     })
@@ -159,7 +187,7 @@ describe('BriefingPane', () => {
       const onActiveLensChange = vi.fn()
       renderPane({ lenses: allGenerated, activeLens: 'general', onActiveLensChange })
 
-      await user.click(tab('General Summary'))
+      await user.click(tab('Summary'))
       await user.keyboard('{ArrowRight}')
       expect(onActiveLensChange).toHaveBeenLastCalledWith('key_points')
 
@@ -168,7 +196,7 @@ describe('BriefingPane', () => {
       expect(onActiveLensChange).toHaveBeenLastCalledWith('action_items')
 
       // Left from the first tab wraps to the last.
-      await user.click(tab('General Summary'))
+      await user.click(tab('Summary'))
       await user.keyboard('{ArrowLeft}')
       expect(onActiveLensChange).toHaveBeenLastCalledWith('q_and_a')
     })
@@ -178,11 +206,11 @@ describe('BriefingPane', () => {
       const onActiveLensChange = vi.fn()
       renderPane({ lenses: allGenerated, activeLens: 'general', onActiveLensChange })
 
-      await user.click(tab('Action Items'))
+      await user.click(tab('To-dos'))
 
       expect(onActiveLensChange).toHaveBeenCalledWith('action_items')
       // Controlled: the pane shows what it was given until the owner says otherwise.
-      expect(tab('General Summary')).toHaveAttribute('aria-selected', 'true')
+      expect(tab('Summary')).toHaveAttribute('aria-selected', 'true')
     })
 
     it('falls back to the first lens when activeLens names none of them', () => {
@@ -190,7 +218,7 @@ describe('BriefingPane', () => {
         lenses: toLenses([summary({ id: 's-general', summary_type: 'general' })]).slice(1),
         activeLens: 'general',
       })
-      expect(tab('Key Points')).toHaveAttribute('aria-selected', 'true')
+      expect(tab('Key points')).toHaveAttribute('aria-selected', 'true')
     })
 
     // A silent fallback would leave the shell (and the export panel's
@@ -224,29 +252,29 @@ describe('BriefingPane', () => {
       ])
       renderPane({ lenses })
 
-      expect(tab('Key Points')).toHaveTextContent('Summarizing…')
-      expect(tab('Action Items')).toHaveTextContent('Failed')
-      expect(tab('Questions & Answers')).toHaveTextContent('Not generated')
+      expect(tab('Key points')).toHaveTextContent('Generating…')
+      expect(tab('To-dos')).toHaveTextContent('Failed')
+      expect(tab('Q&A')).toHaveTextContent('Not generated')
     })
 
     // A dot on every tab is a dot that means nothing.
     it('says nothing on a ready tab', () => {
       renderPane({ lenses: allGenerated })
-      expect(tab('General Summary')).toHaveTextContent('General Summary')
-      expect(tab('General Summary')).not.toHaveTextContent('Ready')
+      expect(tab('Summary')).toHaveTextContent('Summary')
+      expect(tab('Summary')).not.toHaveTextContent('Ready')
     })
 
     it('reads as running the moment a generate is in flight, before its row exists', () => {
       renderPane({ lenses: toLenses([]), briefing: controls({ generatingType: 'q_and_a' }) })
-      expect(tab('Questions & Answers')).toHaveTextContent('Summarizing…')
-      expect(tab('General Summary')).toHaveTextContent('Not generated')
+      expect(tab('Q&A')).toHaveTextContent('Generating…')
+      expect(tab('Summary')).toHaveTextContent('Not generated')
     })
   })
 
   it('shows the empty line for a session with no briefings', () => {
     renderPane({ lenses: toLenses([]) })
 
-    expect(screen.getByText('No briefings for this session yet.')).toBeInTheDocument()
+    expect(screen.getByText('No summaries for this session yet.')).toBeInTheDocument()
     expect(useSummaryDetailMock).not.toHaveBeenCalled()
   })
 
@@ -258,7 +286,7 @@ describe('BriefingPane', () => {
     expect(
       screen.getByText('Started automatically when you opened this session.')
     ).toBeInTheDocument()
-    expect(screen.queryByText('No briefings for this session yet.')).not.toBeInTheDocument()
+    expect(screen.queryByText('No summaries for this session yet.')).not.toBeInTheDocument()
   })
 
   // The line explains an empty band. Once the briefings land it is explaining
@@ -269,7 +297,7 @@ describe('BriefingPane', () => {
     expect(
       screen.queryByText('Started automatically when you opened this session.')
     ).not.toBeInTheDocument()
-    expect(screen.queryByText('No briefings for this session yet.')).not.toBeInTheDocument()
+    expect(screen.queryByText('No summaries for this session yet.')).not.toBeInTheDocument()
   })
 
   describe('per-type generation', () => {
@@ -277,7 +305,7 @@ describe('BriefingPane', () => {
       const user = userEvent.setup()
       const { briefing } = renderPane({ lenses: toLenses([]), activeLens: 'action_items' })
 
-      const button = screen.getByRole('button', { name: 'Generate Action Items' })
+      const button = screen.getByRole('button', { name: 'Generate To-dos' })
       await user.click(button)
       expect(briefing.generateType).toHaveBeenCalledWith('action_items')
     })
@@ -290,7 +318,7 @@ describe('BriefingPane', () => {
         summaryProfilesEnabled: true,
       })
 
-      await user.click(screen.getByRole('button', { name: 'Generate General Summary' }))
+      await user.click(screen.getByRole('button', { name: 'Generate Summary' }))
       expect(briefing.generateType).toHaveBeenCalledWith('general', 'legal')
     })
 
@@ -298,7 +326,7 @@ describe('BriefingPane', () => {
       const lenses = toLenses([summary({ id: 's-general', summary_type: 'general' })])
       renderPane({ lenses, activeLens: 'general' })
 
-      expect(screen.queryByRole('button', { name: /Generate General/ })).not.toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: /Generate Summary/ })).not.toBeInTheDocument()
     })
 
     it('disables Generate while one type is in flight', () => {
@@ -325,7 +353,7 @@ describe('BriefingPane', () => {
 
       const alerts = screen.getAllByRole('alert')
       expect(alerts).toHaveLength(1)
-      expect(alerts[0]).toHaveTextContent("Couldn't generate this briefing. Please try again.")
+      expect(alerts[0]).toHaveTextContent("Couldn't generate this summary. Please try again.")
     })
   })
 
@@ -371,7 +399,7 @@ describe('BriefingPane', () => {
       renderPane({ lenses })
 
       expect(screen.getByRole('button', { name: 'Generate all' })).toBeDisabled()
-      expect(tab('Questions & Answers')).toHaveTextContent('Failed')
+      expect(tab('Q&A')).toHaveTextContent('Failed')
     })
 
     // …but a type with no row at all still has something for it to do, even
@@ -393,7 +421,7 @@ describe('BriefingPane', () => {
       renderPane({ lenses, briefing: controls({ error: new Error('boom') }) })
 
       expect(screen.getByRole('alert')).toHaveTextContent(
-        "Couldn't generate briefings. Please try again."
+        "Couldn't generate summaries. Please try again."
       )
     })
   })
@@ -446,10 +474,10 @@ describe('BriefingPane', () => {
       renderPane({ lenses, onCitationSeek })
 
       // Chips are hidden until the reader asks for them.
-      expect(screen.queryByRole('button', { name: 'Citation u1, 00:45' })).not.toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: 'Citation: 00:45' })).not.toBeInTheDocument()
       await user.click(screen.getByRole('button', { name: 'Show sources' }))
 
-      await user.click(screen.getByRole('button', { name: 'Citation u1, 00:45' }))
+      await user.click(screen.getByRole('button', { name: 'Citation: 00:45' }))
 
       expect(onCitationSeek).toHaveBeenCalledWith(45)
     })
@@ -460,7 +488,7 @@ describe('BriefingPane', () => {
       renderPane({ lenses: toLenses([summary({ id: 's-general', summary_type: 'general' })]) })
 
       expect(screen.getByRole('alert')).toHaveTextContent(
-        "Couldn't load this briefing. Please try again."
+        "Couldn't load this summary. Please try again."
       )
       expect(screen.queryByText('No summary content')).not.toBeInTheDocument()
     })
@@ -468,7 +496,7 @@ describe('BriefingPane', () => {
     it('explains an open lens that has nothing in it yet', () => {
       renderPane({ lenses: toLenses([]) })
 
-      expect(screen.getByText("This briefing hasn't been generated yet.")).toBeInTheDocument()
+      expect(screen.getByText("This summary hasn't been generated yet.")).toBeInTheDocument()
     })
   })
 
@@ -486,7 +514,7 @@ describe('BriefingPane', () => {
       renderPane({ lenses, summaryProfilesEnabled: true })
 
       expect(
-        screen.getByText('Generated Sep 3, 2026 · Legal profile · Speaker names inferred by the model')
+        screen.getByText('Generated Sep 3, 2026 · Legal style · Speaker names suggested by AI')
       ).toBeInTheDocument()
     })
 
@@ -505,7 +533,7 @@ describe('BriefingPane', () => {
       renderPane({ lenses, summaryProfilesEnabled: false })
 
       expect(
-        screen.getByText('Generated Sep 3, 2026 · Speaker names inferred by the model')
+        screen.getByText('Generated Sep 3, 2026 · Speaker names suggested by AI')
       ).toBeInTheDocument()
     })
 
@@ -544,24 +572,24 @@ describe('BriefingPane', () => {
         summaryProfilesEnabled: true,
       })
 
-      const profileSelect = screen.getByRole('combobox', { name: 'Profile' })
+      const profileSelect = screen.getByRole('combobox', { name: 'Summary style' })
       expect(profileSelect).toHaveTextContent('Legal')
       await user.click(profileSelect)
       for (const label of [
-        'General Professional',
+        'General',
         'Legal',
-        'Investment Analysis',
+        'Investment analysis',
         'Journalism',
         'Negotiation',
-        'Decision Committee',
+        'Decision committee',
         'Investigation',
       ]) {
         expect(screen.getByRole('option', { name: label })).toBeInTheDocument()
       }
 
-      await user.click(screen.getByRole('option', { name: 'Investment Analysis' }))
-      expect(screen.getByRole('combobox', { name: 'Profile' })).toHaveTextContent(
-        'Investment Analysis'
+      await user.click(screen.getByRole('option', { name: 'Investment analysis' }))
+      expect(screen.getByRole('combobox', { name: 'Summary style' })).toHaveTextContent(
+        'Investment analysis'
       )
 
       // One panel, one Regenerate — the open lens's.
@@ -575,7 +603,7 @@ describe('BriefingPane', () => {
     it('keeps the profile control hidden when professional profiles are disabled', () => {
       renderPane({ lenses: allGenerated, summaryProfilesEnabled: false })
 
-      expect(screen.queryByRole('combobox', { name: 'Profile' })).not.toBeInTheDocument()
+      expect(screen.queryByRole('combobox', { name: 'Summary style' })).not.toBeInTheDocument()
     })
 
     it('does not offer Regenerate for a lens that was never generated', () => {
@@ -593,7 +621,7 @@ describe('BriefingPane', () => {
       })
 
       expect(screen.getByRole('alert')).toHaveTextContent(
-        "Couldn't regenerate the General Summary briefing. Please try again."
+        "Couldn't regenerate Summary. Please try again."
       )
     })
 
@@ -612,7 +640,7 @@ describe('BriefingPane', () => {
       })
 
       expect(screen.getByRole('alert')).toHaveTextContent(
-        "Couldn't regenerate the Key Points briefing. Please try again."
+        "Couldn't regenerate Key points. Please try again."
       )
 
       rerenderPane({ activeLens: 'general' })
@@ -620,7 +648,7 @@ describe('BriefingPane', () => {
       // Still exactly one alert, still naming the lens that actually failed.
       expect(screen.getAllByRole('alert')).toHaveLength(1)
       expect(screen.getByRole('alert')).toHaveTextContent(
-        "Couldn't regenerate the Key Points briefing. Please try again."
+        "Couldn't regenerate Key points. Please try again."
       )
     })
 
@@ -656,6 +684,123 @@ describe('BriefingPane', () => {
       renderPane({ lenses, briefing: controls({ regeneratingId: 's-other' }) })
 
       expect(screen.getByRole('button', { name: /Regenerate/ })).toBeDisabled()
+    })
+  })
+
+  describe('speaker names', () => {
+    const speakers: BriefingSpeakers = {
+      utterances: [
+        { id: 0, speaker: 0, start: 0, end: 60, text: 'Opening.', words: [] },
+        { id: 1, speaker: 3, start: 80, end: 95, text: 'Daniel ran the numbers.', words: [] },
+      ],
+      speakerMap: { '0': 'Ana Vidal' },
+      suggestedSpeakerMap: {
+        '3': { name: 'Daniel Fisk', evidence: 'Daniel ran', confidence: 'high' },
+      },
+    }
+    const structured = {
+      schema_version: 'structured_summary_v1',
+      matrix_language: 'en',
+      paragraphs: [{ id: 'g1', text: 'The costs were checked.', speaker: null, citation_ids: ['c2'] }],
+    }
+    const usesSuggestion = toLenses([
+      summary({
+        id: 's-general',
+        summary_type: 'general',
+        content: 'The costs were checked.',
+        structured_content: structured,
+        citations: [{ id: 'c2', speaker: 'Daniel Fisk', start_seconds: 84.7 }],
+      }),
+    ])
+
+    it('says when a briefing uses a name nobody has confirmed, and links to Speakers', () => {
+      renderPane({ lenses: usesSuggestion, speakers })
+
+      const notice = screen.getByTestId('briefing-name-notice')
+      expect(notice).toHaveTextContent(
+        '1 speaker name in this summary is a suggestion, not a confirmed name.',
+      )
+      expect(within(notice).getByRole('link', { name: 'Confirm names in Speakers' })).toHaveAttribute(
+        'href',
+        '#speakers',
+      )
+    })
+
+    it("opens Speakers through the reader's own switch when it gives one", async () => {
+      const user = userEvent.setup()
+      const onOpenSpeakers = vi.fn()
+      renderPane({ lenses: usesSuggestion, speakers, onOpenSpeakers })
+
+      await user.click(screen.getByRole('button', { name: 'Confirm names in Speakers' }))
+      expect(onOpenSpeakers).toHaveBeenCalledOnce()
+    })
+
+    it('says nothing once the name is confirmed', () => {
+      renderPane({
+        lenses: usesSuggestion,
+        speakers: { ...speakers, speakerMap: { ...speakers.speakerMap, '3': 'Daniel Fisk' } },
+      })
+      expect(screen.queryByTestId('briefing-name-notice')).not.toBeInTheDocument()
+    })
+
+    // The server withholds citations once the transcript no longer rebuilds to
+    // the source the briefing was written from — and speaker names are the only
+    // thing a reader can change in a finished transcript.
+    it('asks for a regenerate when the names changed after the briefing was made', () => {
+      const lenses = toLenses([
+        summary({
+          id: 's-general',
+          summary_type: 'general',
+          content: 'The costs were checked.',
+          structured_content: structured,
+          generation_metadata: { source_version: 'summary_source_v1' },
+        }),
+      ])
+      renderPane({ lenses, speakers })
+
+      expect(screen.getByTestId('briefing-name-notice')).toHaveTextContent(
+        'Speaker names have changed since this summary was generated. Regenerate it to use the current names.',
+      )
+      expect(screen.queryByRole('button', { name: 'Show sources' })).not.toBeInTheDocument()
+    })
+  })
+
+  describe('controls', () => {
+    it('keeps the heading for screen readers when the reader names the pane itself', () => {
+      renderPane({ lenses: allGenerated, hideHeading: true })
+
+      const heading = screen.getByRole('heading', { level: 2, name: 'Summaries' })
+      expect(heading).toHaveClass('sr-only')
+      expect(screen.getByRole('region', { name: 'Summaries' })).toBeInTheDocument()
+    })
+
+    it('sizes the briefing-type control to its segments, not the column', () => {
+      renderPane({ lenses: allGenerated })
+      const list = screen.getByRole('tablist', { name: 'Summary type' })
+      expect(list).toHaveClass('w-auto')
+      expect(list).not.toHaveClass('w-full')
+    })
+
+    it('labels the briefing style visibly and says when it applies', () => {
+      renderPane({ lenses: allGenerated, summaryProfilesEnabled: true })
+
+      const select = screen.getByRole('combobox', { name: 'Summary style' })
+      expect(screen.getByText('Summary style')).toBeVisible()
+      expect(select).toHaveAccessibleDescription('Applies to the next summary you generate.')
+    })
+
+    it('explains the mark on a briefing that is not generated yet', () => {
+      renderPane({ lenses: toLenses([summary({ id: 's-general', summary_type: 'general' })]) })
+
+      expect(tab('Q&A')).toHaveAttribute('title', 'Not generated')
+      expect(tab('Summary')).not.toHaveAttribute('title')
+    })
+
+    it('draws no decorative icon on the generate buttons', () => {
+      const { container } = renderPane({ lenses: toLenses([]) })
+
+      expect(screen.getByRole('button', { name: 'Generate all' })).toBeInTheDocument()
+      expect(container.querySelector('svg.lucide-sparkles')).toBeNull()
     })
   })
 })

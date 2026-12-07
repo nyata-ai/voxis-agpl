@@ -29,7 +29,6 @@ import (
 	"github.com/voxis/backend/internal/adapter/localfs"
 	"github.com/voxis/backend/internal/adapter/postgres"
 	"github.com/voxis/backend/internal/adapter/riverjob"
-	"github.com/voxis/backend/internal/adapter/speechmatics"
 	"github.com/voxis/backend/internal/adapter/streamtoken"
 	"github.com/voxis/backend/internal/adapter/system"
 	"github.com/voxis/backend/internal/adapter/vault"
@@ -104,22 +103,15 @@ func run() error {
 	return serve(server, deps.river, logger)
 }
 
-func serve(server *http.Server, riverClient *river.Client[pgx.Tx], logger *slog.Logger) (returnErr error) {
+func serve(server *http.Server, riverClient *river.Client[pgx.Tx], logger *slog.Logger) error {
 	if riverClient != nil {
 		if err := riverClient.Start(context.Background()); err != nil {
 			return fmt.Errorf("start job queue: %w", err)
 		}
-		defer func() {
-			ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
-			defer cancel()
-			if err := riverClient.Stop(ctx); err != nil {
-				if returnErr == nil {
-					returnErr = fmt.Errorf("stop job queue: %w", err)
-					return
-				}
-				logger.Error("stop job queue after server error", "error", err)
-			}
-		}()
+		// stopRiver lets running jobs finish, then cancels what is left so a
+		// job's own error path records the attempt instead of the process
+		// abandoning it.
+		defer stopRiver(riverClient, logger)
 	}
 	serverErr := make(chan error, 1)
 	go func() {
@@ -152,6 +144,7 @@ type dependencies struct {
 	segmentRepo port.TranscriptionSegmentRepository
 	smTrans     port.SpeechmaticsTranscriptionRepository
 	smSegments  port.SpeechmaticsSegmentRepository
+	maiRepo     port.MAITranscriptionRepository
 	summaryRepo port.SummaryRepository
 	dashboard   port.DashboardRepository
 	usage       port.UsageRepository
@@ -165,10 +158,17 @@ type dependencies struct {
 	storage     port.StorageClient
 	localDir    string
 	vault       port.VaultClient
-	speech      port.TranscriptionProvider
-	gemma       *gemma.Client
-	river       *river.Client[pgx.Tx]
-	close       func()
+	// speech is the Speechmatics client, nil when Speechmatics is not
+	// configured (possible only with TRANSCRIPTION_PROVIDER=mai).
+	speech port.TranscriptionProvider
+	gemma  *gemma.Client
+	river  *river.Client[pgx.Tx]
+	close  func()
+
+	// transcriber receives new transcriptions; transcriberName is its
+	// persisted provider name. Both are set by configureTranscription.
+	transcriber     port.TranscriptionProvider
+	transcriberName string
 }
 
 func initDependencies(cfg *config.OSSConfig, logger *slog.Logger) (*dependencies, error) {
@@ -214,19 +214,12 @@ func initDependencies(cfg *config.OSSConfig, logger *slog.Logger) (*dependencies
 		pool.Close()
 		return nil, err
 	}
-	smConfig, err := speechmatics.LoadConfig()
+	speechClient, _, err := newSpeechmaticsProviderIfConfigured(logger)
 	if err != nil {
 		closeWithWarning(logger, "transit client", vaultClient)
 		closeWithWarning(logger, "local storage", storage)
 		pool.Close()
-		return nil, fmt.Errorf("load Speechmatics configuration: %w", err)
-	}
-	speechClient, err := speechmatics.NewClient(smConfig, speechmatics.WithLogger(logger))
-	if err != nil {
-		closeWithWarning(logger, "transit client", vaultClient)
-		closeWithWarning(logger, "local storage", storage)
-		pool.Close()
-		return nil, fmt.Errorf("create Speechmatics client: %w", err)
+		return nil, err
 	}
 	promptRepo := postgres.NewLLMPromptRepository(pool.Pool)
 	gemmaClient, err := gemma.NewClient(cfg.Gemma, gemma.WithPromptRepository(promptRepo))
@@ -247,6 +240,7 @@ func initDependencies(cfg *config.OSSConfig, logger *slog.Logger) (*dependencies
 		segmentRepo: transRepo,
 		smTrans:     transRepo,
 		smSegments:  transRepo,
+		maiRepo:     transRepo,
 		summaryRepo: postgres.NewSummaryRepository(pool.Pool),
 		dashboard:   postgres.NewDashboardRepository(pool.Pool),
 		usage:       postgres.NewUsageRepository(pool.Pool),
@@ -308,6 +302,21 @@ func closeWithWarning(logger *slog.Logger, name string, closer io.Closer) {
 	}
 }
 
+// newOSSVerifier builds the Keycloak token verifier, refusing to start without
+// an issuer and API client ID.
+func newOSSVerifier(cfg *config.OSSConfig) (port.TokenVerifier, error) {
+	if cfg.Auth.IssuerURL() == "" || cfg.Auth.ClientID == "" {
+		return nil, errors.New("OSS Keycloak issuer, realm, and API client ID are required")
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	verifier, err := buildOIDCVerifier(ctx, cfg)
+	if err != nil {
+		return nil, fmt.Errorf("create OIDC verifier: %w", err)
+	}
+	return verifier, nil
+}
+
 func setupRouter(cfg *config.OSSConfig, deps *dependencies, logger *slog.Logger) (*gin.Engine, error) {
 	router := gin.New()
 	if err := router.SetTrustedProxies(cfg.TrustedProxies); err != nil {
@@ -323,14 +332,9 @@ func setupRouter(cfg *config.OSSConfig, deps *dependencies, logger *slog.Logger)
 	router.GET("/ready", health.Readiness)
 	router.GET("/api/v1/openapi.json", handler.ServeOpenAPI(apispec.OpenAPISpec, cfg.PublicBaseURL))
 
-	if cfg.Auth.IssuerURL() == "" || cfg.Auth.ClientID == "" {
-		return nil, errors.New("OSS Keycloak issuer, realm, and API client ID are required")
-	}
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-	defer cancel()
-	verifier, err := buildOIDCVerifier(ctx, cfg)
+	verifier, err := newOSSVerifier(cfg)
 	if err != nil {
-		return nil, fmt.Errorf("create OIDC verifier: %w", err)
+		return nil, err
 	}
 
 	orgService := service.NewOrganizationService(deps.orgRepo, deps.userRepo, deps.vault, logger,
@@ -353,6 +357,9 @@ func setupRouter(cfg *config.OSSConfig, deps *dependencies, logger *slog.Logger)
 	preprocessor, enhancedPreprocessor, err := newOSSPreprocessors(cfg, logger)
 	if err != nil {
 		return nil, err
+	}
+	if txErr := configureTranscription(cfg, deps, stitcher, transService, logger); txErr != nil {
+		return nil, txErr
 	}
 	policy := service.RecordingPolicy{
 		MaxDuration:          cfg.Recording.MaxDuration,
@@ -429,6 +436,43 @@ func setupRouter(cfg *config.OSSConfig, deps *dependencies, logger *slog.Logger)
 	return router, nil
 }
 
+// configureTranscription picks the provider for new transcriptions, checks
+// that the worker can run it, and probes its credentials once.
+func configureTranscription(cfg *config.OSSConfig, deps *dependencies, stitcher *ffmpeg.Stitcher,
+	transService *service.TranscriptionService, logger *slog.Logger) error {
+	maiProvider, maiAuth, err := newMAIProviderIfRequested(cfg.TranscriptionProvider, stitcher, logger)
+	if err != nil {
+		return err
+	}
+	name, provider, err := activeTranscriptionProvider(cfg.TranscriptionProvider, deps.speech, maiProvider)
+	if err != nil {
+		return err
+	}
+	if err := validateMAIWiring(name, provider, deps.maiRepo, transService); err != nil {
+		return err
+	}
+	probe := maiAuth
+	if name == domain.TranscriptionProviderSpeechmatics {
+		// A nil checker is handled by probeProviderCredentials, so a provider
+		// without an auth check is not an error here.
+		if checker, ok := deps.speech.(providerAuthChecker); ok {
+			probe = checker
+		} else {
+			probe = nil
+		}
+	}
+	probeCtx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+	defer cancel()
+	if err := probeProviderCredentials(probeCtx, name, probe, logger); err != nil {
+		return err
+	}
+	if name == domain.TranscriptionProviderMAI {
+		logger.Warn("new transcriptions go to MAI-Transcribe; Microsoft receives the audio")
+	}
+	deps.transcriber, deps.transcriberName = provider, name
+	return nil
+}
+
 func newOSSPreprocessors(cfg *config.OSSConfig, logger *slog.Logger) (defaultPreprocessor, enhancedPreprocessor port.AudioPreprocessor, err error) {
 	var enhanced port.AudioPreprocessor
 	if cfg.DeepFilterEnabled {
@@ -474,14 +518,24 @@ func startWorkers(cfg *config.OSSConfig, deps *dependencies, envelope *crypto.En
 	river.AddWorker(workers, worker.NewTranscribeWorker(worker.TranscribeWorkerConfig{
 		SandboxRequired: cfg.Media.SandboxRequired, MaxMediaDuration: cfg.Media.MaxDuration,
 		MediaRepo: deps.mediaRepo, TransRepo: deps.transRepo,
-		SegRepo: deps.segmentRepo, Storage: deps.storage, Envelope: envelope, Provider: deps.speech, SpeechmaticsRepo: deps.smTrans,
-		SpeechmaticsSegRepo: deps.smSegments, Chunker: stitcher, Prober: prober,
+		SegRepo: deps.segmentRepo, Storage: deps.storage, Envelope: envelope,
+		Provider: deps.transcriber, ProviderName: deps.transcriberName, SpeechmaticsRepo: deps.smTrans,
+		SpeechmaticsSegRepo: deps.smSegments, MAIRepo: deps.maiRepo, ResultProcessor: transService,
+		Chunker: stitcher, Prober: prober,
 		DefaultPreprocessor: preprocessor, EnhancedPreprocessor: enhancedPreprocessor,
 		CustomVocabularyEnabled: false, Logger: logger,
 	}))
-	river.AddWorker(workers, worker.NewPollSpeechmaticsWorker(deps.smTrans, deps.smSegments, transService, segmentService, deps.speech, logger))
-	river.AddWorker(workers, worker.NewCleanSpeechmaticsWorker(deps.smTrans, deps.smSegments, deps.transRepo, deps.speech, logger))
-	river.AddWorker(workers, worker.NewSpeechmaticsWaitWorker(deps.smTrans, deps.smSegments, transService, segmentService, deps.speech, logger))
+	if deps.speech != nil {
+		// Registered whenever Speechmatics is configured, even under MAI, so
+		// jobs submitted before a switch still finish and are deleted there.
+		river.AddWorker(workers, worker.NewPollSpeechmaticsWorker(deps.smTrans, deps.smSegments, transService, segmentService, deps.speech, logger))
+		river.AddWorker(workers, worker.NewCleanSpeechmaticsWorker(deps.smTrans, deps.smSegments, deps.transRepo, deps.speech, logger))
+		river.AddWorker(workers, worker.NewSpeechmaticsWaitWorker(deps.smTrans, deps.smSegments, transService, segmentService, deps.speech, logger))
+	}
+	// MAI keeps no remote job, so a row stranded in "submitted" has no poller
+	// to finish it; this sweep fails it. Registered whatever the provider, so
+	// rows MAI stranded are recovered after a switch back to Speechmatics.
+	river.AddWorker(workers, worker.NewFailStaleMAIWorker(deps.maiRepo, transService, logger))
 	river.AddWorker(workers, worker.NewSummarizeWorker(deps.summaryRepo, deps.transRepo, envelope, deps.gemma, summaryService, logger,
 		worker.WithStructuredOutput(true), worker.WithStructuredHighStakes(cfg.SummaryHighStakesEnabled),
 		worker.WithStructuredLegacyFallback(false), worker.WithStructuredSourceChunkBytes(cfg.SummarySourceChunkBytes),
@@ -490,6 +544,7 @@ func startWorkers(cfg *config.OSSConfig, deps *dependencies, envelope *crypto.En
 		worker.WithStitchJobTimeout(time.Duration(cfg.Recording.StitchJobTimeoutMin)*time.Minute)))
 	river.AddWorker(workers, worker.NewCleanupRecordingWorker(recordingService, logger))
 	river.AddWorker(workers, worker.NewScanMediaWorker(deps.mediaRepo, deps.storage, envelope, scanner, logger))
+	river.AddWorker(workers, worker.NewExpireStaleScansWorker(deps.mediaRepo, logger))
 
 	migrator, err := rivermigrate.New(riverpgxv5.New(deps.pool.Pool), nil)
 	if err != nil {
@@ -498,12 +553,7 @@ func startWorkers(cfg *config.OSSConfig, deps *dependencies, envelope *crypto.En
 	if _, migrateErr := migrator.Migrate(context.Background(), rivermigrate.DirectionUp, nil); migrateErr != nil {
 		return fmt.Errorf("migrate job queue: %w", migrateErr)
 	}
-	periodic := []*river.PeriodicJob{
-		river.NewPeriodicJob(river.PeriodicInterval(20*time.Second), func() (river.JobArgs, *river.InsertOpts) { return worker.PollSpeechmaticsJobArgs{}, nil }, &river.PeriodicJobOpts{RunOnStart: true}),
-		river.NewPeriodicJob(river.PeriodicInterval(5*time.Minute), func() (river.JobArgs, *river.InsertOpts) { return worker.CleanSpeechmaticsJobArgs{}, nil }, &river.PeriodicJobOpts{RunOnStart: true}),
-		river.NewPeriodicJob(river.PeriodicInterval(5*time.Minute), func() (river.JobArgs, *river.InsertOpts) { return worker.CleanupRecordingJobArgs{}, nil }, &river.PeriodicJobOpts{}),
-	}
-	client, err := river.NewClient(riverpgxv5.New(deps.pool.Pool), newRiverConfig(workers, periodic))
+	client, err := river.NewClient(riverpgxv5.New(deps.pool.Pool), newRiverConfig(workers, periodicJobs(deps.speech != nil)))
 	if err != nil {
 		return fmt.Errorf("create job queue: %w", err)
 	}
@@ -511,8 +561,31 @@ func startWorkers(cfg *config.OSSConfig, deps *dependencies, envelope *crypto.En
 	return nil
 }
 
+// periodicJobs lists the scheduled jobs. The Speechmatics poll and clean-up
+// run only when Speechmatics is configured. The stale-scan sweep ends scans
+// whose job was lost, so no media waits in scan_pending forever.
+func periodicJobs(speechmaticsConfigured bool) []*river.PeriodicJob {
+	periodic := []*river.PeriodicJob{
+		river.NewPeriodicJob(river.PeriodicInterval(5*time.Minute), func() (river.JobArgs, *river.InsertOpts) { return worker.CleanupRecordingJobArgs{}, nil }, &river.PeriodicJobOpts{}),
+		river.NewPeriodicJob(river.PeriodicInterval(worker.FailStaleMAIInterval), func() (river.JobArgs, *river.InsertOpts) { return worker.FailStaleMAIJobArgs{}, nil }, &river.PeriodicJobOpts{}),
+		river.NewPeriodicJob(river.PeriodicInterval(worker.ExpireStaleScansInterval), func() (river.JobArgs, *river.InsertOpts) { return worker.ExpireStaleScansJobArgs{}, nil }, &river.PeriodicJobOpts{RunOnStart: true}),
+	}
+	if speechmaticsConfigured {
+		periodic = append(periodic,
+			river.NewPeriodicJob(river.PeriodicInterval(20*time.Second), func() (river.JobArgs, *river.InsertOpts) { return worker.PollSpeechmaticsJobArgs{}, nil }, &river.PeriodicJobOpts{RunOnStart: true}),
+			river.NewPeriodicJob(river.PeriodicInterval(5*time.Minute), func() (river.JobArgs, *river.InsertOpts) { return worker.CleanSpeechmaticsJobArgs{}, nil }, &river.PeriodicJobOpts{RunOnStart: true}),
+		)
+	}
+	return periodic
+}
+
 func newRiverConfig(workers *river.Workers, periodic []*river.PeriodicJob) *river.Config {
 	return &river.Config{
+		// An MAI job holds its "transcription" slot for the whole transcription
+		// (normally a few minutes, bounded by the adapter's request budget
+		// inside the 2 h job timeout) instead of returning after a submit, so
+		// five long MAI jobs at once delay other transcriptions, and each
+		// spools up to 2 GB of audio on local disk.
 		Queues: map[string]river.QueueConfig{
 			river.QueueDefault:          {MaxWorkers: 20},
 			"transcription":             {MaxWorkers: 5},

@@ -3,12 +3,14 @@ package speechmatics
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"log/slog"
 	"net/http"
 	"net/url"
 	"os"
+	"strings"
 	"sync"
 	"time"
 
@@ -245,18 +247,25 @@ func (c *Client) Submit(ctx context.Context, req port.TranscriptionRequest) (str
 		return "", err
 	}
 
+	// SaaS answers {"id": "..."}. The on-prem batch worker's docs say it
+	// "returns a job_id" without showing the body, so both spellings are read.
 	var result struct {
-		ID string `json:"id"`
+		ID    string `json:"id"`
+		JobID string `json:"job_id"`
 	}
 	if err := decodeJSON(resp.Body, maxJSONBodyBytes, &result); err != nil {
 		return "", fmt.Errorf("speechmatics: decode submit response: %w", err)
 	}
-	if result.ID == "" {
+	jobID := result.ID
+	if jobID == "" {
+		jobID = result.JobID
+	}
+	if jobID == "" {
 		return "", fmt.Errorf("speechmatics: submit response carried no job id: %w", domain.ErrInternal)
 	}
 
-	c.logger.Info("submitted transcription to Speechmatics", "speechmatics_job_id", result.ID)
-	return result.ID, nil
+	c.logger.Info("submitted transcription to Speechmatics", "speechmatics_job_id", jobID)
+	return jobID, nil
 }
 
 // buildJobConfig renders the Speechmatics job configuration for req.
@@ -302,7 +311,7 @@ func (c *Client) buildJobConfig(req port.TranscriptionRequest) ([]byte, error) {
 		// deliberately empty: Speechmatics posts an empty body with the job id
 		// and status in the query string, and no transcript or audio is ever
 		// pushed to us. auth_headers is likewise unset — the shared secret
-		// travels in the URL path, exactly like the Gladia callback.
+		// travels in the URL path.
 		body["notification_config"] = []map[string]interface{}{{
 			"url":      req.CallbackURL,
 			"contents": []string{},
@@ -411,6 +420,13 @@ func (c *Client) WaitForResult(ctx context.Context, jobID string, maxWait time.D
 	if jobID == "" {
 		return nil, fmt.Errorf("speechmatics: empty job ID: %w", domain.ErrInvalidInput)
 	}
+	// "wait is available on SaaS on Cloud only; on-prem deployments do not
+	// support it" (Speechmatics synchronous-batch docs). A plain GET right
+	// after submission would only say "running", so the container leaves
+	// completion to the periodic poller without spending a request.
+	if c.isContainer() {
+		return nil, errContainerNoWait
+	}
 
 	waitSeconds := int(maxWait / time.Second)
 	if waitSeconds < minServerWaitSeconds {
@@ -440,11 +456,20 @@ func (c *Client) resultForJob(ctx context.Context, jobID string, job jobDetails)
 	// default branch, which retries), but "rejected"/"expired" are TERMINAL
 	// and delete the provider's copy of the audio. Confirm both against a real
 	// rejected job before relying on them.
-	switch job.Status {
+	// Lower-cased because the on-prem batch worker's docs spell the terminal
+	// state "DONE" while the SaaS API answers "done"; both must complete.
+	switch strings.ToLower(job.Status) {
 	case "running", "accepted", "queued":
 		return &port.TranscriptionResult{Status: "processing"}, nil
 	case "done":
 		return c.fetchTranscript(ctx, jobID)
+	case "deleted":
+		// Documented job status ("The user deleted the job", Get job details
+		// API reference). The job holds no audio or transcript any more, so it
+		// is reported exactly like the 404 "Job not found" answer: the poller
+		// fails the row once it is past the gone-job grace window, instead of
+		// polling an unknown status forever.
+		return nil, fmt.Errorf("speechmatics: job %s has status deleted: %w", jobID, domain.ErrNotFound)
 	case "rejected", "expired":
 		return &port.TranscriptionResult{
 			Status:       "error",
@@ -456,8 +481,7 @@ func (c *Client) resultForJob(ctx context.Context, jobID string, job jobDetails)
 		// TERMINAL to the poller: it
 		// marks the transcription failed and then deletes the provider job,
 		// which at that point holds the only copy of the audio. Speechmatics
-		// already documents statuses this switch does not name ("deleted"),
-		// and a vendor may add more. An unrecognized status lands in the
+		// may add statuses this switch does not name. An unrecognized status lands in the
 		// poller's own default branch, which logs and leaves the row alone for
 		// the next cycle — the only non-destructive way to be wrong.
 		c.logger.Warn("unrecognized Speechmatics job status; leaving the job untouched",
@@ -492,9 +516,40 @@ func jobErrorMessage(status string) string {
 // how many rows happen to still be running.
 const noWaitQuery = "wait=0"
 
+// isContainer reports whether the client talks to an on-prem container.
+func (c *Client) isContainer() bool {
+	return c.cfg.Mode == ModeContainer
+}
+
+// errContainerNoWait is WaitForResult's answer in container mode. The wait
+// worker treats any error as "leave it to the poller".
+var errContainerNoWait = errors.New("speechmatics: server-side wait is not supported in container mode")
+
+// jobPath is the job-resource path, with ?wait=0 in SaaS mode only. The
+// container does not support the wait parameter, so it gets the bare path
+// rather than an argument it may reject.
+func (c *Client) jobPath(jobID string) string {
+	path := "/v2/jobs/" + url.PathEscape(jobID)
+	if c.isContainer() {
+		return path
+	}
+	return path + "?" + noWaitQuery
+}
+
+// transcriptPath is the json-v2 transcript path, with wait=0 in SaaS mode
+// only. json-v2 is the documented default format; it is named explicitly so a
+// changed default cannot hand the mapper a different shape.
+func (c *Client) transcriptPath(jobID string) string {
+	path := "/v2/jobs/" + url.PathEscape(jobID) + "/transcript?format=json-v2"
+	if c.isContainer() {
+		return path
+	}
+	return path + "&" + noWaitQuery
+}
+
 // fetchJob retrieves job metadata.
 func (c *Client) fetchJob(ctx context.Context, jobID string) (jobDetails, error) {
-	resp, err := c.doShortGet(ctx, "/v2/jobs/"+url.PathEscape(jobID)+"?"+noWaitQuery, shortCallTimeout)
+	resp, err := c.doShortGet(ctx, c.jobPath(jobID), shortCallTimeout)
 	if err != nil {
 		return jobDetails{}, err
 	}
@@ -523,15 +578,25 @@ func (c *Client) fetchJobWaiting(
 // decodeJobEnvelope validates the response status and decodes the {"job": ...}
 // envelope both job fetches share.
 func (c *Client) decodeJobEnvelope(resp *http.Response, jobID string) (jobDetails, error) {
+	if jobGone(resp.StatusCode) {
+		return jobDetails{}, goneJobError(resp)
+	}
 	if err := c.checkStatus(resp); err != nil {
 		return jobDetails{}, err
 	}
 
 	var payload struct {
 		Job jobDetails `json:"job"`
+		// Flat fields, read in container mode only: the on-prem worker's docs
+		// do not show its status body, so a top-level {"status": ...} is
+		// accepted there as well as the SaaS {"job": {...}} envelope.
+		jobDetails
 	}
 	if err := decodeJSON(resp.Body, maxJSONBodyBytes, &payload); err != nil {
 		return jobDetails{}, fmt.Errorf("speechmatics: decode job status: %w", err)
+	}
+	if payload.Job.Status == "" && c.isContainer() {
+		payload.Job = payload.jobDetails
 	}
 	// A body that carried no "job" envelope, or one with no status, decodes
 	// cleanly into the zero value. Reporting that as a status would let a
@@ -546,8 +611,7 @@ func (c *Client) decodeJobEnvelope(resp *http.Response, jobID string) (jobDetail
 
 // fetchTranscript retrieves and maps the json-v2 transcript of a done job.
 func (c *Client) fetchTranscript(ctx context.Context, jobID string) (*port.TranscriptionResult, error) {
-	resp, err := c.doShortGet(ctx,
-		"/v2/jobs/"+url.PathEscape(jobID)+"/transcript?format=json-v2&"+noWaitQuery, transcriptFetchTimeout)
+	resp, err := c.doShortGet(ctx, c.transcriptPath(jobID), transcriptFetchTimeout)
 	if err != nil {
 		return nil, err
 	}
@@ -564,11 +628,21 @@ func (c *Client) fetchTranscript(ctx context.Context, jobID string) (*port.Trans
 	return MapTranscript(raw)
 }
 
-// Delete removes the job and its audio from Speechmatics. 404 means the job is
+// Delete removes the job and its audio from Speechmatics. 404 or 410 means the job is
 // already gone, which is the outcome the caller wants.
+//
+// In container mode it is a no-op that reports success: the on-prem batch
+// worker does not support DELETE /v2/jobs/{id}, and the audio and transcript
+// never left the client's network. Returning nil lets the poller and the
+// clean-up worker mark the row deleted at once instead of retrying a call the
+// container cannot answer. What the container keeps (its in-memory job
+// history and its output directory) is the operator's to manage.
 func (c *Client) Delete(ctx context.Context, jobID string) error {
 	if jobID == "" {
 		return fmt.Errorf("speechmatics: empty job ID: %w", domain.ErrInvalidInput)
+	}
+	if c.isContainer() {
+		return nil
 	}
 
 	ctx, cancel := context.WithTimeout(ctx, shortCallTimeout)
@@ -593,27 +667,68 @@ func (c *Client) Delete(ctx context.Context, jobID string) error {
 	}
 	defer closeBody(resp)
 
-	if resp.StatusCode == http.StatusNotFound {
+	if jobGone(resp.StatusCode) {
 		return nil
 	}
 	return c.checkStatus(resp)
 }
 
+// jobGone reports whether a job-resource response means the job no longer
+// exists: 404 after a delete (live-verified 2026-12-06: "Job deleted by user")
+// and 410 once the 7-day retention has expired it. Either way the provider
+// holds no audio or transcript for it, which is the outcome a delete wants.
+func jobGone(status int) bool {
+	return status == http.StatusNotFound || status == http.StatusGone
+}
+
+// goneJobError classifies a 404/410 on the job GET. It returns
+// domain.ErrNotFound only for the provider's own JSON error body, because the
+// poller fails the row on that and then deletes the job. An HTML page from a
+// proxy, a wrong region or path, or any other body proves nothing, so it stays
+// ErrInternal and the next poll retries.
+func goneJobError(resp *http.Response) error {
+	body, readErr := io.ReadAll(io.LimitReader(resp.Body, maxErrorBodyBytes))
+	if readErr == nil && isProviderGoneBody(resp.StatusCode, body) {
+		return fmt.Errorf("speechmatics: job gone (HTTP %d): %w", resp.StatusCode, domain.ErrNotFound)
+	}
+	return fmt.Errorf("speechmatics: not found (HTTP %d): %w", resp.StatusCode, domain.ErrInternal)
+}
+
+// isProviderGoneBody reports whether body is Speechmatics' own answer for a job
+// it no longer has: {"code":404,...,"error":"Job not found"} (live-observed
+// 2026-12-06) or {"code":410,"error":"Job Expired"} (documented). The code
+// must echo the HTTP status, which a generic proxy error page will not do.
+func isProviderGoneBody(status int, body []byte) bool {
+	var payload struct {
+		Code  int    `json:"code"`
+		Error string `json:"error"`
+	}
+	if err := json.Unmarshal(body, &payload); err != nil || payload.Code != status {
+		return false
+	}
+	msg := strings.TrimSpace(payload.Error)
+	return strings.EqualFold(msg, "Job not found") || strings.EqualFold(msg, "Job Expired")
+}
+
 // ConfirmDeleted verifies the job is gone:
-// 404 confirms deletion (nil), a 2xx means it still exists (ErrConflict so the
-// caller retries), anything else surfaces as-is.
+// 404 or 410 confirms deletion (nil), a 2xx means it still exists (ErrConflict so the
+// caller retries), anything else surfaces as-is. In container mode it is
+// trivially true, for the reason given on Delete.
 func (c *Client) ConfirmDeleted(ctx context.Context, jobID string) error {
 	if jobID == "" {
 		return fmt.Errorf("speechmatics: empty job ID: %w", domain.ErrInvalidInput)
 	}
+	if c.isContainer() {
+		return nil
+	}
 
-	resp, err := c.doShortGet(ctx, "/v2/jobs/"+url.PathEscape(jobID)+"?"+noWaitQuery, shortCallTimeout)
+	resp, err := c.doShortGet(ctx, c.jobPath(jobID), shortCallTimeout)
 	if err != nil {
 		return err
 	}
 	defer closeBody(resp)
 
-	if resp.StatusCode == http.StatusNotFound {
+	if jobGone(resp.StatusCode) {
 		return nil // deletion confirmed
 	}
 	if resp.StatusCode >= 200 && resp.StatusCode < 300 {
@@ -635,8 +750,17 @@ func (c *Client) ConfirmDeleted(ctx context.Context, jobID string) error {
 // A rejected credential returns domain.ErrUnauthorized; the caller decides
 // whether that is fatal. Every other failure (network, 5xx) is returned as-is
 // so the caller can treat it as inconclusive rather than as a verdict.
+//
+// In container mode there is no credential to check, so it asks the worker's
+// documented liveness probe (GET /live) instead: an unreachable container is
+// then a startup warning rather than a surprise on the first job. /ready is
+// not used because it answers 503 whenever every engine is busy.
 func (c *Client) CheckAuth(ctx context.Context) error {
-	resp, err := c.doShortGet(ctx, "/v2/jobs?limit=1", shortCallTimeout)
+	path := "/v2/jobs?limit=1"
+	if c.isContainer() {
+		path = "/live"
+	}
+	resp, err := c.doShortGet(ctx, path, shortCallTimeout)
 	if err != nil {
 		return err
 	}

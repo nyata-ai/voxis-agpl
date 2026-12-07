@@ -23,6 +23,9 @@ export default defineConfig({
   retries: 0,
   workers: 1,
   timeout: 120_000,
+  // The first page after a dependency change waits on Vite compiling the app
+  // on demand; the session reader took 5.2 s there, past the 5 s default.
+  expect: { timeout: 15_000 },
   reporter: [['list']],
   use: {
     ...devices['Desktop Chrome'],

@@ -46,3 +46,16 @@ type TranscriptionProvider interface {
 	Delete(ctx context.Context, jobID string) error
 	ConfirmDeleted(ctx context.Context, jobID string) error
 }
+
+// SyncTranscriptionProvider is the synchronous entry point of MAI-Transcribe:
+// Transcribe answers with the final result, and req.AudioURL is the token
+// Upload returned. It is not a generic capability — the transcribe worker's
+// synchronous path is keyed on the provider being bound under the "mai" name
+// and writes MAI-specific state (the provider='mai' stamp), so a new
+// synchronous provider needs its own worker path, not just this method.
+//
+// The MAI client still implements TranscriptionProvider so the selector can
+// bind it; its Submit and GetStatus are never called.
+type SyncTranscriptionProvider interface {
+	Transcribe(ctx context.Context, req TranscriptionRequest) (*TranscriptionResult, error)
+}

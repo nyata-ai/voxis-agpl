@@ -16,7 +16,7 @@
     "uploadBody": "Tambahkan berkas audio dari perangkat ini.",
     "welcome": "Selamat datang, {{name}}.",
     "defaultName": "pengguna",
-    "dataFlow": "Audio dikirim ke Speechmatics untuk transkripsi. Transkrip dikirim ke endpoint Gemma lokal untuk fitur AI.",
+    "dataFlow": "Audio dikirim ke layanan transkripsi yang dipakai instalasi ini (secara bawaan Speechmatics). Transkrip dikirim ke endpoint Gemma lokal untuk fitur AI.",
     "libraryTitle": "Pustaka Anda",
     "libraryBody": "{{files}} berkas audio tersimpan di organisasi ini.",
     "statsUnavailable": "Pustaka tetap tersedia saat jumlah dasbor belum tersedia.",
@@ -47,7 +47,8 @@
     "pagination": "Halaman pustaka",
     "previous": "Halaman sebelumnya",
     "next": "Halaman berikutnya",
-    "page": "Halaman {{page}} dari {{pages}} hasil audio dan metadata."
+    "page": "Halaman {{page}} dari {{pages}} hasil audio dan metadata.",
+    "transcriptSearching": "Mencari di transkrip…"
   },
   "login": {
     "title": "Masuk ke Voxis",
@@ -60,12 +61,12 @@
   "landing": {
     "eyebrow": "Transkripsi sumber terbuka",
     "title": "Transkripsi audio yang dapat diperiksa dengan rangkuman AI lokal.",
-    "summary": "Pemilik instalasi mengelola aplikasi, penyimpanan terenkripsi, layanan identitas, dan endpoint Gemma. Speechmatics memproses audio lewat API cloud dengan kredensial pemilik.",
+    "summary": "Pemilik instalasi mengelola aplikasi, penyimpanan terenkripsi, layanan identitas, dan endpoint Gemma. Secara bawaan, transkripsi memakai akun Speechmatics milik pemilik sendiri.",
     "signIn": "Masuk",
     "guide": "Panduan pengguna",
     "setup": "Baca panduan penyiapan",
     "audioTitle": "Pemrosesan audio",
-    "audioBody": "Audio dikirim ke API cloud Speechmatics. Speechmatics juga menawarkan penerapan lokal dengan pengaturan lisensi terpisah; penerapan itu belum diverifikasi menyeluruh untuk rilis ini.",
+    "audioBody": "Secara bawaan, audio dikirim ke API cloud Speechmatics dengan kredensial operator. Sebagai gantinya, operator dapat menjalankan kontainer lokal Speechmatics, yang dilisensikan terpisah oleh Speechmatics dan sejauh ini baru diuji dengan Voxis memakai kontainer tiruan, atau memilih Microsoft MAI-Transcribe.",
     "aiTitle": "AI lokal",
     "aiBody": "Rangkuman memakai model lokal google/gemma-4-12B-it atau varian QAT GGUF resmi yang dipilih operator.",
     "securityTitle": "Batas keamanan",
@@ -78,7 +79,7 @@
   },
   "security": {
     "label": "Aliran data",
-    "audio": "Audio dikirim ke Speechmatics",
+    "audio": "Audio dikirim ke layanan transkripsi yang dikonfigurasi",
     "transcript": "Transkrip dikirim ke Gemma lokal",
     "boundary": "Administrator host berada dalam batas kepercayaan"
   },
@@ -91,8 +92,8 @@
     "license": "Baca lisensi lengkap",
     "thirdParty": "Lisensi pihak ketiga",
     "dataTitle": "Aliran data dan batas keamanan",
-    "dataFlow": "Voxis mengirim audio ke API cloud Speechmatics dengan kredensial pemilik instalasi, memakai nama berkas umum. Speechmatics mengembalikan transkrip, lalu Voxis meminta Speechmatics menghapus pekerjaan tersebut. Transkrip dikirim ke endpoint Gemma lokal untuk fitur AI. Aplikasi menyimpan media, transkrip, dan rangkuman dalam bentuk terenkripsi.",
-    "boundary": "Teks biasa dapat ada sementara saat media divalidasi, diproses, atau dikirim ke Speechmatics. Layanan kunci lokal mengekspor kunci ke aplikasi yang berjalan, yang menyimpan materi kunci dalam memori. Administrator host yang dapat mengakses proses berjalan dan kunci berada dalam batas kepercayaan.",
+    "dataFlow": "Secara bawaan, Voxis mengirim audio ke API cloud Speechmatics dengan kredensial pemilik instalasi, memakai nama berkas umum. Speechmatics mengembalikan transkrip, lalu Voxis meminta Speechmatics menghapus pekerjaan tersebut. Jika operator menjalankan kontainer lokal Speechmatics, audio tetap berada di server operator sendiri; jika operator memilih Microsoft MAI-Transcribe, audio dikirim ke layanan Microsoft. Transkrip dikirim ke endpoint Gemma lokal untuk fitur AI. Aplikasi menyimpan media, transkrip, dan rangkuman dalam bentuk terenkripsi.",
+    "boundary": "Teks biasa dapat ada sementara saat media divalidasi, diproses, atau dikirim untuk ditranskripsi. Layanan kunci lokal mengekspor kunci ke aplikasi yang berjalan, yang menyimpan materi kunci dalam memori. Administrator host yang dapat mengakses proses berjalan dan kunci berada dalam batas kepercayaan.",
     "retention": "Menghapus rekaman berarti menghapus permanen audio, transkrip, rangkuman, dan rincian berkasnya dari server. Salinan dalam cadangan yang sudah ada tetap tersimpan sampai operator menghapus atau merotasi cadangan tersebut."
   },
   "admin": {

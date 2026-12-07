@@ -2,8 +2,13 @@ import { describe, expect, it } from 'vitest'
 import { CAPTURE_TABS, getVisibleNavGroups, routes } from './routes'
 
 describe('Voxis-OSS routes', () => {
-  it('exposes only upload and standard recording capture tabs', () => {
-    expect(CAPTURE_TABS).toEqual(['upload', 'record'])
+  it('exposes only standard recording and upload capture tabs, in display order', () => {
+    expect(CAPTURE_TABS).toEqual(['record', 'upload'])
+  })
+
+  it('keeps the record route but out of the nav', () => {
+    expect(routes.record.path).toBe('/record')
+    expect(routes.record.showInNav).toBe(false)
   })
 
   it('does not expose billing, URL transcription, or privilege routes', () => {

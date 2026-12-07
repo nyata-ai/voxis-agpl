@@ -2,6 +2,7 @@ package worker
 
 import (
 	"context"
+	"errors"
 	"log/slog"
 	"time"
 
@@ -28,6 +29,22 @@ const speechmaticsDeleteTimeout = 30 * time.Second
 // most 100 rows (50 parents + 50 segments), so even a full cycle of stale work
 // stays under 5 GET/s against that budget.
 const speechmaticsStaleCutoff = 15 * time.Second
+
+// speechmaticsGoneGrace is how long a row must have sat in submitted before a
+// "job not found / expired" answer is treated as final.
+//
+// Without it, a job that no longer exists at Speechmatics (deleted in the
+// console, expired after the 7-day retention, or created under another
+// account's key) leaves its row in submitted forever: every cycle polls it,
+// gets the same 404/410, and keeps it. The stale-row query takes the 50 OLDEST
+// rows, so 50 such rows would starve every newer job of polling. The grace
+// keeps a just-submitted job safe from any brief inconsistency right after
+// creation; Melia finishes in seconds, so ten minutes is far past any normal
+// completion.
+const speechmaticsGoneGrace = 10 * time.Minute
+
+// speechmaticsGoneMessage is the failure recorded for such a row.
+const speechmaticsGoneMessage = "Speechmatics no longer has this job (deleted or expired); please transcribe again"
 
 // pollSpeechmaticsTimeout overrides River's 60-second default. One cycle walks
 // up to 50 parents plus 50 segments, and a single Speechmatics transcript fetch
@@ -172,8 +189,12 @@ func (w *PollSpeechmaticsWorker) pollOne(ctx context.Context, trans *domain.Tran
 
 	result, err := w.provider.GetStatus(ctx, trans.SpeechmaticsJobID)
 	if err != nil {
-		logger.Warn("failed to poll Speechmatics status", "error", err)
-		return
+		if !jobGoneForGood(err, trans.UpdatedAt) {
+			logger.Warn("failed to poll Speechmatics status", "error", err)
+			return
+		}
+		logger.Warn("Speechmatics job no longer exists; failing the transcription", "error", err)
+		result = &port.TranscriptionResult{Status: "error", ErrorMessage: speechmaticsGoneMessage}
 	}
 
 	w.dispatchParentResult(ctx, logger, trans, result, completionSourcePoll)
@@ -229,8 +250,12 @@ func (w *PollSpeechmaticsWorker) pollSegmentOne(ctx context.Context, seg *domain
 
 	result, err := w.provider.GetStatus(ctx, seg.SpeechmaticsJobID)
 	if err != nil {
-		logger.Warn("failed to poll Speechmatics segment status", "error", err)
-		return
+		if !jobGoneForGood(err, seg.UpdatedAt) {
+			logger.Warn("failed to poll Speechmatics segment status", "error", err)
+			return
+		}
+		logger.Warn("Speechmatics segment job no longer exists; failing the segment", "error", err)
+		result = &port.TranscriptionResult{Status: "error", ErrorMessage: speechmaticsGoneMessage}
 	}
 
 	w.dispatchSegmentResult(ctx, logger, seg, result, completionSourcePoll)
@@ -281,6 +306,15 @@ func (w speechmaticsDeps) dispatchSegmentResult(
 	default:
 		logger.Warn("unknown segment provider status", "provider_status", result.Status)
 	}
+}
+
+// jobGoneForGood reports whether a poll error means the provider job is gone
+// (the Speechmatics adapter returns domain.ErrNotFound only for the provider's
+// own not-found body on the job GET, never for a transcript download or a
+// proxy page) and the row is old enough for that to be final. Any other error
+// is an outage the next cycle retries.
+func jobGoneForGood(err error, updatedAt time.Time) bool {
+	return errors.Is(err, domain.ErrNotFound) && time.Since(updatedAt) > speechmaticsGoneGrace
 }
 
 // staleAgeSeconds is the non-negative age of a row in seconds.

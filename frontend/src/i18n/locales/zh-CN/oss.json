@@ -16,7 +16,7 @@
     "uploadBody": "从此设备添加音频文件。",
     "welcome": "欢迎，{{name}}。",
     "defaultName": "您",
-    "dataFlow": "音频会发送到 Speechmatics 进行转录。转录文本会发送到本地 Gemma 端点以提供 AI 功能。",
+    "dataFlow": "音频会发送到本安装所用的转录服务（默认为 Speechmatics）。转录文本会发送到本地 Gemma 端点以提供 AI 功能。",
     "libraryTitle": "您的资料库",
     "libraryBody": "此组织已存储 {{files}} 个音频文件。",
     "statsUnavailable": "即使仪表板统计不可用，资料库仍可使用。",
@@ -47,7 +47,8 @@
     "pagination": "资料库分页",
     "previous": "上一页",
     "next": "下一页",
-    "page": "音频和元数据结果第 {{page}} / {{pages}} 页。"
+    "page": "音频和元数据结果第 {{page}} / {{pages}} 页。",
+    "transcriptSearching": "正在搜索转写稿…"
   },
   "login": {
     "title": "登录 Voxis",
@@ -60,12 +61,12 @@
   "landing": {
     "eyebrow": "开源音频转录",
     "title": "可检查的音频转录和本地 AI 摘要。",
-    "summary": "安装所有者控制应用、加密存储、身份服务和 Gemma 端点。Speechmatics 使用所有者凭据通过云 API 处理音频。",
+    "summary": "安装所有者控制应用、加密存储、身份服务和 Gemma 端点。默认情况下，转录使用所有者自己的 Speechmatics 账户。",
     "signIn": "登录",
     "guide": "用户指南",
     "setup": "阅读设置指南",
     "audioTitle": "音频处理",
-    "audioBody": "音频会发送到 Speechmatics 云 API。Speechmatics 也提供需要单独许可和部署安排的本地部署；本版本尚未端到端验证该方案。",
+    "audioBody": "默认情况下，音频会使用运营者的凭据发送到 Speechmatics 云 API。运营者也可以改用 Speechmatics 本地容器（需向 Speechmatics 另行获取许可；Voxis 目前仅用模拟容器测试过），或选择启用 Microsoft MAI-Transcribe。",
     "aiTitle": "本地 AI",
     "aiBody": "摘要使用本地 google/gemma-4-12B-it 模型或运营者选择的官方 QAT GGUF 变体。",
     "securityTitle": "安全边界",
@@ -78,7 +79,7 @@
   },
   "security": {
     "label": "数据流",
-    "audio": "音频发送到 Speechmatics",
+    "audio": "音频发送到所配置的转录服务",
     "transcript": "转录文本发送到本地 Gemma",
     "boundary": "主机管理员在信任边界内"
   },
@@ -91,8 +92,8 @@
     "license": "阅读完整许可证",
     "thirdParty": "第三方软件许可证",
     "dataTitle": "数据流和安全边界",
-    "dataFlow": "Voxis 使用安装所有者的凭据，以通用文件名将音频发送到 Speechmatics 云 API。Speechmatics 返回转录文本后，Voxis 会请求其删除该任务。转录文本会发送到本地 Gemma 端点以提供 AI 功能。应用程序以加密形式存储媒体、转录文本和摘要。",
-    "boundary": "在验证、处理媒体或将其发送给 Speechmatics 时，明文可能会暂时存在。本地密钥服务会将密钥导出到运行中的应用程序，应用程序会在内存中缓存密钥材料。能够访问运行中进程和密钥的主机管理员属于信任边界的一部分。",
+    "dataFlow": "默认情况下，Voxis 使用安装所有者的凭据，以通用文件名将音频发送到 Speechmatics 云 API。Speechmatics 返回转录文本后，Voxis 会请求其删除该任务。如果运营者改用 Speechmatics 本地容器，音频会留在运营者自己的服务器上；如果运营者选择启用 Microsoft MAI-Transcribe，音频会发送到 Microsoft 的服务。转录文本会发送到本地 Gemma 端点以提供 AI 功能。应用程序以加密形式存储媒体、转录文本和摘要。",
+    "boundary": "在验证、处理媒体或将其发送去转录时，明文可能会暂时存在。本地密钥服务会将密钥导出到运行中的应用程序，应用程序会在内存中缓存密钥材料。能够访问运行中进程和密钥的主机管理员属于信任边界的一部分。",
     "retention": "删除录音会从服务器上永久删除其音频、转录文本、摘要和文件信息。现有备份中的副本会一直保留，直到运营者删除或轮换这些备份。"
   },
   "admin": {

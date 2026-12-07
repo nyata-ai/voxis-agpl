@@ -85,7 +85,14 @@ type Querier interface {
 	ListOrganizationMediaIDsAfter(ctx context.Context, arg ListOrganizationMediaIDsAfterParams) ([]pgtype.UUID, error)
 	ListRecordingChunksBySession(ctx context.Context, sessionID pgtype.UUID) ([]RecordingChunk, error)
 	ListRecordingSessionsByStatusOlderThan(ctx context.Context, arg ListRecordingSessionsByStatusOlderThanParams) ([]RecordingSession, error)
+	// Sessions in a final status whose chunk artifacts still need purging: not
+	// purged yet, or updated after the last purge. Bounded per sweep.
+	ListRecordingSessionsForChunkPurge(ctx context.Context, arg ListRecordingSessionsForChunkPurgeParams) ([]RecordingSession, error)
 	ListRecordingSessionsWithChunksByStatusOlderThan(ctx context.Context, arg ListRecordingSessionsWithChunksByStatusOlderThanParams) ([]RecordingSession, error)
+	// MAI rows stamped "submitted" whose transcribe job is long gone: the result
+	// was in hand but never saved, and no retry finished it. MAI has no remote job
+	// for a poller to fetch, so the stale-row sweeper fails these.
+	ListStaleSubmittedMAI(ctx context.Context, olderThan time.Time) ([]Transcription, error)
 	ListStaleSubmittedSpeechmatics(ctx context.Context, olderThan time.Time) ([]Transcription, error)
 	ListSummariesByOrganization(ctx context.Context, arg ListSummariesByOrganizationParams) ([]ListSummariesByOrganizationRow, error)
 	ListSummariesByTranscription(ctx context.Context, transcriptionID pgtype.UUID) ([]ListSummariesByTranscriptionRow, error)
@@ -101,7 +108,15 @@ type Querier interface {
 	LockMediaTranscriptionsForPurge(ctx context.Context, mediaID pgtype.UUID) ([]pgtype.UUID, error)
 	LockTranscriptionForPurge(ctx context.Context, id pgtype.UUID) (pgtype.UUID, error)
 	MarkMediaAudioDeleted(ctx context.Context, arg MarkMediaAudioDeletedParams) (Medium, error)
+	MarkRecordingChunksPurged(ctx context.Context, id pgtype.UUID) error
 	MarkSpeechmaticsDeleted(ctx context.Context, id pgtype.UUID) (int64, error)
+	// Stamps provider = 'mai' and moves the row to "submitted". MAI is
+	// synchronous, so the worker calls this only once it already holds the
+	// transcript; there is no provider job id to record. Only a pending row, or
+	// one MAI already owns (a retry re-stamping its own row), may move: a row
+	// submitted to Speechmatics is never re-stamped as MAI's. A NULL
+	// preprocessor_used leaves the stored value untouched.
+	MarkTranscriptionSubmittedToMAI(ctx context.Context, arg MarkTranscriptionSubmittedToMAIParams) (Transcription, error)
 	MarkTranscriptionSubmittedToSpeechmatics(ctx context.Context, arg MarkTranscriptionSubmittedToSpeechmaticsParams) (Transcription, error)
 	MaxSeqRecordingChunksBySession(ctx context.Context, sessionID pgtype.UUID) (int32, error)
 	// PurgeMediaRow keeps a content-free tombstone: status, size, duration and

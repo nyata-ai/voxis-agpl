@@ -86,6 +86,15 @@ jobs:
           npm run lint
           npm test
           npm run build:strict
+      # Meeting recording in real Chromium with fake media and a mocked API: it
+      # decodes the uploaded chunks and checks that both the meeting and the
+      # microphone are in them.
+      - name: Install Playwright Chromium
+        working-directory: frontend
+        run: npx playwright install --with-deps chromium
+      - name: Offline browser tests (meeting recording)
+        working-directory: frontend
+        run: npm run test:e2e:offline
 
   composition:
     name: composition

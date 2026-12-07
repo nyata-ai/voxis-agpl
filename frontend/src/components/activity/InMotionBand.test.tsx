@@ -96,20 +96,19 @@ describe('InMotionBand', () => {
     ])
     renderBand()
 
-    expect(screen.getByRole('heading', { name: /in motion/i })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: /in progress/i })).toBeInTheDocument()
     expect(screen.getAllByRole('listitem')).toHaveLength(2)
     expect(screen.getByText('Board Meeting')).toBeInTheDocument()
     // Stage vocabulary comes from activity-labels.ts — same strings the tray uses.
     expect(screen.getByText('Transcribing')).toBeInTheDocument()
     expect(screen.getByText('Saving')).toBeInTheDocument()
-    // A step track per row instead of a spinner, and the intake disc per channel.
-    expect(screen.getAllByTestId('step-track')).toHaveLength(2)
-    expect(document.querySelector('[data-intake="upload"]')).toBeInTheDocument()
-    expect(document.querySelector('[data-intake="record"]')).toBeInTheDocument()
+    // A text step track per row instead of a spinner; no intake discs.
+    expect(screen.getAllByTestId('step-text')).toHaveLength(2)
+    expect(document.querySelector('[data-intake]')).not.toBeInTheDocument()
     expect(document.querySelector('[class*="animate-spin"]')).not.toBeInTheDocument()
     // Untitled recordings fall back to the shared activity title.
     expect(screen.getByText('Live recording')).toBeInTheDocument()
-    expect(screen.getAllByText('1m').length).toBeGreaterThanOrEqual(1)
+    expect(screen.getAllByText('Started 1 minute ago').length).toBe(2)
   })
 
   it('renders the summarizing stage with its terminal/total counts', () => {
@@ -125,7 +124,76 @@ describe('InMotionBand', () => {
       },
     ])
     renderBand()
-    expect(screen.getByText('Briefing 1 of 3')).toBeInTheDocument()
+    expect(screen.getByText('Summary 1 of 3')).toBeInTheDocument()
+  })
+
+  // Done steps in ink, the current one green at 600 and named as current for
+  // screen readers, upcoming steps faint.
+  it('spells out every step and marks the current one', () => {
+    mockItems([
+      {
+        kind: 'transcription',
+        ref_id: 't1',
+        title: 'Deposition',
+        stage: 'summarizing',
+        status: 'in_progress',
+        detail: { terminal: 1, total: 3 },
+        link: '/transcriptions/t1',
+        started_at: startedAt,
+      },
+    ])
+    renderBand()
+
+    const steps = [...screen.getByTestId('step-text').querySelectorAll('[data-step]')]
+    expect(steps.map((step) => step.getAttribute('data-step'))).toEqual(['done', 'current', 'pending'])
+    expect(steps[0]).toHaveTextContent('Transcribing')
+    expect(steps[0]).toHaveClass('text-foreground')
+    // Running work is ink, never green; the pulsing dot carries "live".
+    expect(steps[1]).toHaveClass('font-semibold', 'text-foreground')
+    expect(steps[1]).not.toHaveClass('text-mark')
+    expect(steps[2]).toHaveTextContent('Ready')
+    expect(steps[2]).toHaveClass('text-ink-faint')
+    // The link's accessible name says which step is current.
+    expect(screen.getByRole('link')).toHaveAccessibleName(/Summary 1 of 3 \(current step\)/)
+    expect(screen.getByRole('link')).not.toHaveAccessibleName(/Transcribing \(current step\)/)
+  })
+
+  it('shows only the current step on phones', () => {
+    mockItems([
+      {
+        kind: 'transcription',
+        ref_id: 't1',
+        title: 'Deposition',
+        stage: 'summarizing',
+        status: 'in_progress',
+        detail: { terminal: 1, total: 3 },
+        started_at: startedAt,
+      },
+    ])
+    renderBand()
+
+    const [done, current, pending] = screen.getByTestId('step-text').querySelectorAll('[data-step]')
+    expect(done).toHaveClass('max-sm:hidden')
+    expect(pending).toHaveClass('max-sm:hidden')
+    expect(current).not.toHaveClass('max-sm:hidden')
+  })
+
+  it('sets the band as ruled rows, with no card around them', () => {
+    mockItems([
+      {
+        kind: 'transcription',
+        ref_id: 't1',
+        title: 'Board Meeting',
+        stage: 'transcribing',
+        status: 'in_progress',
+        started_at: startedAt,
+      },
+    ])
+    renderBand()
+    const list = screen.getByRole('list')
+    expect(list).toHaveClass('border-b')
+    expect(list).not.toHaveClass('rounded-lg')
+    expect(screen.getByRole('listitem')).toHaveClass('border-t', 'border-border')
   })
 
   it('links a row to the item link when the feed provides one', () => {
@@ -179,7 +247,7 @@ describe('InMotionBand', () => {
     expect(label).toBeInTheDocument()
     expect(label.className).toContain('text-destructive')
     // A failed item never shows an elapsed clock — it stopped moving.
-    expect(screen.queryByText('1m')).not.toBeInTheDocument()
+    expect(screen.queryByText(/Started/)).not.toBeInTheDocument()
   })
 
   it('drops completed items but keeps the band alive for the rest', () => {

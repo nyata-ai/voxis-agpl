@@ -4,13 +4,12 @@
     "subtitle": "Kelola pengaturan dan preferensi akun Anda"
   },
   "nav": {
-    "notifications": "Pemberitahuan",
+    "notifications": "Notifikasi",
     "profile": "Profil",
-    "appearance": "Penampilan",
+    "appearance": "Tampilan",
     "language": "Bahasa",
     "transcription": "Transkripsi",
     "summary": "Ringkasan & ekspor",
-    "playback": "Pemutaran",
     "apiKeys": "Kunci API",
     "retention": "Masa simpan rekaman"
   },
@@ -20,7 +19,7 @@
     "name": "Nama",
     "email": "Email",
     "username": "Nama pengguna",
-    "ssoNote": "Profil Anda dikelola oleh SSO. Untuk memperbarui informasi Anda, hubungi administrator Anda.",
+    "ssoNote": "Data ini berasal dari akun yang Anda gunakan untuk masuk. Untuk mengubahnya, hubungi administrator Anda.",
     "updatePassword": "Ubah kata sandi",
     "manageMfa": "Kelola MFA",
     "usage": {
@@ -28,14 +27,11 @@
       "description": "Pemakaian sumber daya organisasi Anda",
       "error": "Tidak dapat memuat statistik penggunaan.",
       "audioProcessed": "Audio yang diproses",
-      "aiTokens": "Token AI yang digunakan",
       "remainingToday": "{{count}} tersisa hari ini",
-      "liveRecordingRetention": "Masa simpan rekaman langsung (hari)",
+      "liveRecordingRetention": "Audio rekaman langsung disimpan selama",
       "retentionDays_one": "{{count}} hari",
       "retentionDays_other": "{{count}} hari",
-      "notEnabled": "Tidak diaktifkan",
-      "storage": "Penggunaan / batas penyimpanan",
-      "unlimited": "Tanpa batas",
+      "storage": "Penyimpanan terpakai",
       "remaining": "Tersisa: {{value}}",
       "duration": {
         "zero": "0 menit",
@@ -48,14 +44,18 @@
     "securityAction": "Kelola kata sandi dan MFA"
   },
   "appearance": {
-    "title": "Penampilan",
+    "title": "Tampilan",
     "description": "Sesuaikan tampilan",
     "light": "Terang",
     "lightDescription": "Latar belakang terang dengan teks gelap",
     "dark": "Gelap",
     "darkDescription": "Latar belakang gelap dengan teks terang",
     "system": "Sistem",
-    "systemDescription": "Mengikuti preferensi OS Anda"
+    "systemDescription": "Mengikuti preferensi OS Anda",
+    "readingPlayback": {
+      "title": "Membaca dan memutar audio",
+      "description": "Kecepatan putar audio saat Anda membuka sesi."
+    }
   },
   "transcription": {
     "title": "Transkripsi",
@@ -63,36 +63,36 @@
     "defaultLanguage": "Bahasa default untuk transkripsi baru",
     "diarization": {
       "label": "Pisahkan pembicara",
-      "description": "Identifikasi dan pisahkan pembicara yang berbeda"
+      "description": "Tampilkan siapa yang berbicara di setiap bagian transkrip."
     }
   },
   "summary": {
     "title": "Ringkasan & ekspor",
-    "description": "Ringkasan default dan pengaturan ekspor",
-    "defaultType": "Jenis ringkasan default",
+    "description": "Pengaturan default untuk ringkasan dan ekspor",
+    "defaultType": "Ringkasan default",
     "types": {
-      "general": "Umum",
+      "general": "Ringkasan umum",
       "keyPoints": "Poin penting",
       "actionItems": "Tindak lanjut",
       "qAndA": "Tanya jawab"
     },
-    "typeDescription": "Jenis ringkasan yang dihasilkan untuk transkripsi baru",
+    "typeDescription": "Terbuka lebih dulu pada sesi yang belum memiliki ringkasan.",
     "defaultFormat": "Format ekspor default",
-    "formatDescription": "Format default saat mengekspor transkrip dan ringkasan",
+    "formatDescription": "Format default saat mengekspor transkrip atau ringkasan",
     "autoBriefings": {
       "label": "Buat ringkasan otomatis",
-      "description": "Membuat keempat jenis ringkasan begitu Anda membuka sesi yang sudah selesai. Nonaktif secara default: ringkasan dibuat saat Anda memintanya, satu jenis dalam satu waktu."
+      "description": "Membuat keempat jenis ringkasan begitu Anda membuka sesi yang sudah selesai. Nonaktif secara default: ringkasan dibuat saat Anda memintanya, satu jenis per permintaan."
     },
     "highStakes": {
       "label": "Ringkasan untuk pekerjaan berisiko tinggi",
-      "description": "Peringkasan dua tahap untuk pekerjaan hukum, notaris, dan pekerjaan lain yang sangat bergantung pada akurasi. Model mula-mula mengekstrak setiap nama, tanggal, angka, dan komitmen dari transkrip, lalu menulis ringkasan yang berlandaskan fakta tersebut. Proses ini lebih lambat dan memakai lebih banyak token daripada jalur standar, tetapi mengurangi detail yang terlewat atau ditulis ulang."
+      "description": "Dua tahap untuk pekerjaan hukum, notaris, dan pekerjaan lain yang menuntut ketelitian. Voxis lebih dulu mencatat setiap nama, tanggal, angka, dan komitmen dari transkrip, lalu menulis ringkasan berdasarkan fakta tersebut. Prosesnya lebih lama daripada mode standar, tetapi lebih sedikit detail yang terlewat atau berubah."
     },
     "profile": {
-      "label": "Profil profesional",
-      "description": "Menentukan penekanan untuk ringkasan baru. Profil ini tidak memberi saran atau memverifikasi klaim.",
+      "label": "Gaya ringkasan",
+      "description": "Menentukan penekanan untuk ringkasan baru. Pengaturan ini tidak memberi saran atau memverifikasi klaim.",
       "options": {
         "general_professional": {
-          "label": "Profesional umum",
+          "label": "Umum",
           "description": "Menekankan keputusan, komitmen, hambatan, dan pertanyaan terbuka."
         },
         "legal": {
@@ -112,7 +112,7 @@
           "description": "Menekankan penawaran, syarat, konsesi, serta poin yang disepakati dan yang masih terbuka."
         },
         "decision_committee": {
-          "label": "Komite Keputusan",
+          "label": "Komite keputusan",
           "description": "Menekankan usulan, persetujuan, syarat, perbedaan pendapat, dan tindak lanjut."
         },
         "investigation": {
@@ -123,16 +123,14 @@
     }
   },
   "playback": {
-    "title": "Pemutaran",
-    "description": "Preferensi pemutaran audio",
     "speed": "Kecepatan pemutaran"
   },
   "apiKeys": {
     "title": "Kunci API",
-    "description": "Kelola kunci API untuk akses terprogram ke server Voxis API dan MCP.",
+    "description": "Kelola kunci API untuk akses terprogram ke API Voxis dan server MCP.",
     "create": "Buat kunci API",
     "empty": "Belum ada kunci API. Buat kunci untuk menghubungkan alat dan layanan eksternal.",
-    "scopesCount": "{{count}} izin",
+    "scopesCount_other": "{{count}} izin",
     "lastUsed": "Terakhir digunakan: {{value}}",
     "never": "Tidak pernah",
     "expires": "Berlaku hingga: {{value}}",
@@ -149,7 +147,7 @@
     },
     "createDialog": {
       "title": "Buat kunci API baru",
-      "description": "Buat kunci untuk akses terprogram ke server Voxis API dan MCP.",
+      "description": "Buat kunci untuk akses terprogram ke API Voxis dan server MCP.",
       "keyName": "Nama kunci",
       "keyNamePlaceholder": "misalnya Produksi, Claude Desktop",
       "scopes": "Izin",
@@ -209,9 +207,9 @@
       },
       "instructions": {
         "claude": "Tambahkan ke konfigurasi MCP Claude Desktop atau Claude Code Anda:",
-        "codex": "Tambahkan ke konfigurasi OpenAI Codex MCP Anda:",
-        "adk": "Tambahkan ke konfigurasi Google ADK MCP Anda:",
-        "cursor": "Tambahkan ke konfigurasi Cursor atau VS Code MCP Anda:",
+        "codex": "Tambahkan ke konfigurasi MCP OpenAI Codex Anda:",
+        "adk": "Tambahkan ke konfigurasi MCP Google ADK Anda:",
+        "cursor": "Tambahkan ke konfigurasi MCP Cursor atau VS Code Anda:",
         "rest": "Gunakan kunci API Anda dengan curl atau klien HTTP apa pun:",
         "openapi": "URL spesifikasi OpenAPI:",
         "openapiNote": "Catatan: GPT kustom di ChatGPT memerlukan autentikasi OAuth (Fase 2). Untuk akses langsung, gunakan REST API dengan kunci API Anda."
@@ -238,20 +236,26 @@
     },
     "applyExisting": {
       "label": "Terapkan pada rekaman langsung yang sudah ada",
-      "description": "Hapus juga audio dari rekaman langsung selesai yang sudah lebih lama dari periode yang dipilih."
+      "description": "Hapus juga audio dari rekaman langsung yang sudah selesai dan usianya melewati periode yang dipilih."
     },
     "preview": {
-      "count": "{{count}} rekaman langsung memiliki audio yang memenuhi syarat untuk dihapus segera.",
-      "oldest": "Rekaman tertua yang memenuhi syarat selesai pada {{date}}."
+      "count": "Audio dari {{count}} rekaman langsung akan segera dihapus.",
+      "oldest": "Rekaman tertua yang terdampak selesai pada {{date}}."
     },
     "confirm": {
       "label": "Konfirmasi jumlah yang dihapus segera",
-      "description": "Masukkan {{count}} untuk mengonfirmasi penghapusan audio permanen secara langsung."
+      "description": "Masukkan {{count}} untuk mengonfirmasi penghapusan permanen audio sekarang."
     },
     "confirmationRequired": "Masukkan jumlah yang akan dihapus segera sebelum menyimpan.",
     "save": "Simpan kebijakan masa simpan",
     "saving": "Sedang menyimpan...",
     "saved": "Kebijakan masa simpan rekaman disimpan.",
     "saveError": "Tidak dapat menyimpan kebijakan masa simpan rekaman."
+  },
+  "languagePicker": {
+    "search": "Cari bahasa",
+    "noResults": "Tidak ada bahasa yang cocok dengan pencarian Anda.",
+    "selected": "Bahasa terpilih",
+    "remove": "Hapus {{language}}"
   }
 }

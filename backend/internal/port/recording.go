@@ -53,6 +53,15 @@ type RecordingRepository interface {
 	// is older than the threshold timestamp.
 	ListByStatusOlderThan(ctx context.Context, status string, threshold time.Time) ([]domain.RecordingSession, error)
 
+	// ListChunkPurgeCandidates returns up to limit sessions in the given status,
+	// last updated before threshold, whose chunk artifacts have not been purged
+	// since that update. Oldest first.
+	ListChunkPurgeCandidates(ctx context.Context, status string, threshold time.Time, limit int) ([]domain.RecordingSession, error)
+
+	// MarkChunksPurged records that a session's chunk artifacts were purged, so
+	// later sweeps skip it until the session is updated again.
+	MarkChunksPurged(ctx context.Context, id string) error
+
 	// SetCompletedAt sets the completed_at and total_duration on a session.
 	SetCompletedAt(ctx context.Context, id string, completedAt time.Time, totalDuration float64) error
 

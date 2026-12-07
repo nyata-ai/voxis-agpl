@@ -58,6 +58,11 @@ function renderTray(queryClient = new QueryClient()) {
   return render(trayTree(queryClient))
 }
 
+/** The tray rests folded; open it the way a reader would. */
+async function expand() {
+  await userEvent.click(screen.getByRole('button', { expanded: false }))
+}
+
 describe('ActivityTray', () => {
   beforeEach(() => {
     window.sessionStorage.clear()
@@ -82,31 +87,81 @@ describe('ActivityTray', () => {
     expect(screen.getAllByTestId('activity-card')).toHaveLength(1)
   })
 
-  it('renders a compact count header, capped cards, and media link for overflow', () => {
+  it('renders a compact header, capped cards, and a Library link for overflow', async () => {
     mockItems(['one', 'two', 'three', 'four', 'five'].map((id) => activityItem(id)))
     renderTray()
+    await expand()
 
-    expect(screen.getByText('5 processing', { selector: 'span.font-semibold' })).toBeInTheDocument()
+    expect(screen.getByText('Saving +4 more', { selector: 'span.font-semibold' })).toBeInTheDocument()
     expect(screen.getAllByTestId('activity-card')).toHaveLength(4)
     expect(screen.getByRole('link', { name: '+1 more' })).toHaveAttribute('href', '/library')
   })
 
-  // Below `md` the cards fold into one 44px pill; the tray marks itself so the
-  // reader's dock keeps clear of it only while it is on screen.
-  it('folds into a pill on phones that opens the cards on tap', async () => {
+  // At every width the tray rests as one pill so it never covers the page;
+  // the tray marks itself so the reader's dock keeps clear of it.
+  it('rests as a folded pill at every width and opens the cards on click', async () => {
     mockItems([activityItem('one'), activityItem('two')])
     const { container } = renderTray()
 
     expect(container.querySelector('aside')).toHaveAttribute('data-activity-tray')
-    const pill = screen.getByRole('button', { name: /2 processing/ })
-    expect(pill).toHaveClass('min-h-11', 'md:hidden')
+    const pill = screen.getByRole('button', { name: /Saving \+1 more/ })
+    expect(pill).toHaveClass('min-h-11', 'md:min-h-9')
+    expect(pill).not.toHaveClass('md:hidden')
     expect(pill).toHaveAttribute('aria-expanded', 'false')
     const cards = document.getElementById(pill.getAttribute('aria-controls') ?? '')
-    expect(cards).toHaveClass('max-md:hidden')
+    expect(cards).not.toBeVisible()
 
     await userEvent.click(pill)
     expect(pill).toHaveAttribute('aria-expanded', 'true')
-    expect(cards).not.toHaveClass('max-md:hidden')
+    expect(cards).toBeVisible()
+  })
+
+  it('folds again on Escape, on a press outside, and after following a link', async () => {
+    mockItems([activityItem('one', 'completed')])
+    renderTray()
+    const pill = screen.getByRole('button', { expanded: false })
+
+    await userEvent.click(pill)
+    await userEvent.keyboard('{Escape}')
+    expect(pill).toHaveAttribute('aria-expanded', 'false')
+
+    await userEvent.click(pill)
+    await userEvent.click(document.body)
+    expect(pill).toHaveAttribute('aria-expanded', 'false')
+
+    await userEvent.click(pill)
+    await userEvent.click(screen.getByRole('link', { name: 'View' }))
+    expect(pill).toHaveAttribute('aria-expanded', 'false')
+  })
+
+  it('stays open while the reader works inside it', async () => {
+    mockItems([activityItem('one'), activityItem('two')])
+    renderTray()
+    await expand()
+    await userEvent.click(screen.getAllByTestId('activity-card')[0]!)
+    expect(screen.getByRole('button', { expanded: true })).toBeInTheDocument()
+  })
+
+  it('remembers nothing: a fresh mount rests folded', async () => {
+    mockItems([activityItem('one')])
+    const first = renderTray()
+    await expand()
+    first.unmount()
+    renderTray()
+    expect(screen.getByRole('button', { expanded: false })).toBeInTheDocument()
+  })
+
+  // A transcription has a page from the moment it is queued; a recording
+  // only once its file is ready.
+  it('links a card title to the session as soon as there is one', async () => {
+    mockItems([
+      { ...activityItem('tx'), kind: 'transcription', stage: 'transcribing', link: '/transcriptions/tx' },
+      activityItem('rec'),
+    ])
+    renderTray()
+    await expand()
+    expect(screen.getByRole('link', { name: 'Activity tx' })).toHaveAttribute('href', '/transcriptions/tx')
+    expect(screen.queryByRole('link', { name: 'Activity rec' })).not.toBeInTheDocument()
   })
 
   // Below `md` the pill is the tray's only visible text and the only text its
@@ -117,7 +172,7 @@ describe('ActivityTray', () => {
 
     const label = screen.getByTestId('activity-pill-label')
     expect(label).toHaveTextContent('Recording couldn\'t be processed')
-    expect(label).toHaveClass('text-destructive-inverse')
+    expect(label).toHaveClass('text-destructive')
   })
 
   it('counts the other failures on the pill, ahead of anything still running', () => {
@@ -131,11 +186,22 @@ describe('ActivityTray', () => {
     expect(screen.getByTestId('activity-pill-label')).toHaveTextContent('Recording couldn\'t be processed +1 more')
   })
 
-  it('counts only running items as processing', () => {
+  // One job, one name: the pill says the step Home and the cards say.
+  it('names the running step on the pill, counting only running items', () => {
     mockItems([activityItem('one'), activityItem('two', 'completed')])
     renderTray()
 
-    expect(screen.getByTestId('activity-pill-label')).toHaveTextContent('1 processing')
+    expect(screen.getByTestId('activity-pill-label')).toHaveTextContent(/^Saving$/)
+  })
+
+  it('names the first running step and counts the rest', () => {
+    mockItems([
+      { ...activityItem('tx'), kind: 'transcription', stage: 'transcribing' },
+      activityItem('rec'),
+    ])
+    renderTray()
+
+    expect(screen.getByTestId('activity-pill-label')).toHaveTextContent('Transcribing +1 more')
   })
 
   it('reads Ready, not "processing", once everything has finished', () => {
@@ -145,14 +211,13 @@ describe('ActivityTray', () => {
     expect(screen.getByTestId('activity-pill-label')).toHaveTextContent('Ready')
   })
 
-  it('announces a failure through the live region when the pill text changes', () => {
+  it('announces a failure through its status region, and never the cards', () => {
     const queryClient = new QueryClient()
     mockItems([activityItem('one')])
-    const { container, rerender } = renderTray(queryClient)
-    const live = container.querySelector('[aria-live="polite"]')
-    const label = screen.getByTestId('activity-pill-label')
-    expect(live).toContainElement(label)
-    expect(label).toHaveTextContent('1 processing')
+    const { rerender } = renderTray(queryClient)
+    const live = screen.getByRole('status')
+    expect(live).toHaveTextContent(/^Saving$/)
+    expect(live).not.toContainElement(screen.getByTestId('activity-card'))
 
     mockItems([activityItem('one', 'failed')])
     rerender(
@@ -165,7 +230,7 @@ describe('ActivityTray', () => {
       </I18nextProvider>,
     )
 
-    expect(live).toContainElement(screen.getByTestId('activity-pill-label'))
+    expect(live).toHaveTextContent("Recording couldn't be processed")
     expect(screen.getByTestId('activity-pill-label')).toHaveTextContent('Recording couldn\'t be processed')
   })
 
@@ -182,16 +247,15 @@ describe('ActivityTray', () => {
     expect(screen.getByTestId('activity-pill-label')).toBeInTheDocument()
   })
 
-  it('uses the inverse surface tokens for the count header and overflow link', () => {
+  it('draws the overflow header as a white card with a green overflow link', async () => {
     mockItems(['one', 'two', 'three', 'four', 'five'].map((id) => activityItem(id)))
     renderTray()
+    await expand()
 
-    expect(screen.getByText('5 processing', { selector: 'span.font-semibold' }).parentElement).toHaveClass(
-      'border-background/20',
-      'bg-foreground',
-      'text-background',
-    )
-    expect(screen.getByRole('link', { name: '+1 more' })).toHaveClass('text-background')
+    const header = screen.getByText('Saving +4 more', { selector: 'span.font-semibold' }).parentElement
+    expect(header).toHaveClass('border', 'bg-card', 'text-foreground', 'shadow-sm')
+    expect(header?.className).not.toMatch(/bg-foreground|text-background/)
+    expect(screen.getByRole('link', { name: '+1 more' })).toHaveClass('text-primary')
   })
 
   // The Library keeps its own cached list; without this it can still say
@@ -222,6 +286,7 @@ describe('ActivityTray', () => {
     const user = userEvent.setup()
     mockItems([activityItem('one', 'completed')])
     renderTray()
+    await expand()
 
     await user.click(screen.getByRole('button', { name: 'Dismiss' }))
 
@@ -274,6 +339,7 @@ describe('ActivityTray', () => {
     const user = userEvent.setup()
     mockItems([activityItem('one', 'completed')])
     const { rerender } = renderTray()
+    await expand()
 
     await user.click(screen.getByRole('button', { name: 'Dismiss' }))
     expect(screen.queryByText('Activity one')).not.toBeInTheDocument()
@@ -307,6 +373,7 @@ describe('ActivityTray', () => {
     const STORAGE_KEY = 'voxis-activity-dismissed'
 
     async function dismissOnlyCard() {
+      await expand()
       await userEvent.click(screen.getByRole('button', { name: 'Dismiss' }))
     }
 
@@ -336,16 +403,17 @@ describe('ActivityTray', () => {
       expect(screen.queryByTestId('activity-card')).not.toBeInTheDocument()
     })
 
-    it('lets go of the red pill and shows the running count', async () => {
+    it('lets go of the red pill and shows the running step', async () => {
       mockItems([activityItem('bad', 'failed'), activityItem('running')])
       renderTray()
-      expect(screen.getByTestId('activity-pill-label')).toHaveClass('text-destructive-inverse')
+      expect(screen.getByTestId('activity-pill-label')).toHaveClass('text-destructive')
 
+      await expand()
       await userEvent.click(screen.getAllByRole('button', { name: 'Dismiss' })[0]!)
 
       const pill = screen.getByTestId('activity-pill-label')
-      expect(pill).not.toHaveClass('text-destructive-inverse')
-      expect(pill).toHaveTextContent(i18n.t('common:activity.count', { count: 1 }))
+      expect(pill).not.toHaveClass('text-destructive')
+      expect(pill).toHaveTextContent(i18n.t('common:activity.stage.stitching'))
     })
 
     it('still shows a failure nobody dismissed', async () => {

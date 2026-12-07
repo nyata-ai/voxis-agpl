@@ -15,7 +15,7 @@ function statusToI18nKey(status: string): string {
 }
 
 /**
- * Quiet status language, in one place. Live work pulses with the accent;
+ * Quiet status language, in one place. Live work pulses, in ink on stone;
  * finished work is neutral muted; only real failures/warnings/successes get
  * their own color. Backed by the shared `statusTone` map — never add
  * per-status colors elsewhere, route through this component instead.
@@ -38,7 +38,7 @@ export function StatusChip({ status, label, className }: StatusChipProps) {
       {tone === 'live' && (
         <span className="status-pulse h-1.5 w-1.5 rounded-full bg-current" aria-hidden="true" />
       )}
-      {displayLabel}
+      <span className="truncate">{displayLabel}</span>
     </span>
   )
 }

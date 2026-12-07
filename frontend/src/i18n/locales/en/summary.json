@@ -1,25 +1,26 @@
 {
   "types": {
-    "general": "General Summary",
-    "keyPoints": "Key Points",
-    "actionItems": "Action Items",
-    "questionsAnswers": "Questions & Answers"
+    "general": "Summary",
+    "keyPoints": "Key points",
+    "actionItems": "To-dos",
+    "questionsAnswers": "Q&A"
   },
   "typeMeta": {
-    "general": "General",
-    "keyPoints": "Key Points",
-    "actions": "Actions",
+    "general": "Summary",
+    "keyPoints": "Key points",
+    "actions": "To-dos",
     "qAndA": "Q&A",
     "fallback": "Summary"
   },
   "profile": {
-    "label": "Profile",
-    "general_professional": "General Professional",
+    "styleLabel": "Summary style",
+    "styleHint": "Applies to the next summary you generate.",
+    "general_professional": "General",
     "legal": "Legal",
-    "investment_analysis": "Investment Analysis",
+    "investment_analysis": "Investment analysis",
     "journalism": "Journalism",
     "negotiation": "Negotiation",
-    "decision_committee": "Decision Committee",
+    "decision_committee": "Decision committee",
     "investigation": "Investigation"
   },
   "viewer": {
@@ -34,15 +35,17 @@
     "answerMarker": "A",
     "processing": "Processing...",
     "unknownError": "An unknown error occurred",
-    "copied": "Copied!",
+    "copied": "Copied",
     "copy": "Copy",
     "showSources": "Show sources",
     "hideSources": "Hide sources",
     "citations": "Citations",
-    "citation": "Citation {{id}}",
-    "citationWithSpeaker": "Citation {{id}}, {{speaker}}",
-    "citationWithTime": "Citation {{id}}, {{time}}",
-    "citationWithSpeakerTime": "Citation {{id}}, {{speaker}}, {{time}}",
+    "chip": {
+      "speakerTime": "{{speaker}} · {{time}}",
+      "suggested": "{{label}} (suggested: {{name}})",
+      "ariaSpeakerTime": "Citation: {{speaker}}, {{time}}",
+      "aria": "Citation: {{source}}"
+    },
     "actionKinds": {
       "action_item": "Action item",
       "decision": "Decision",
@@ -50,46 +53,58 @@
       "open_issue": "Open issue"
     },
     "notSpecified": "Not stated in the transcript.",
-    "degradationNotice": "This summary was completed with fallback or normalized output. Review it against the transcript."
+    "degradationNotice": "This summary needed automatic recovery during generation. Review it carefully against the transcript."
   },
   "briefing": {
-    "title": "Briefing",
-    "empty": "No briefings for this session yet.",
+    "title": "Summaries",
+    "empty": "No summaries for this session yet.",
     "autoStarted": "Started automatically when you opened this session.",
-    "notGenerated": "This briefing hasn't been generated yet.",
+    "notGenerated": "This summary hasn't been generated yet.",
     "generateAll": "Generate all",
     "generatingAll": "Generating…",
     "generateOne": "Generate {{type}}",
     "generatingOne": "Generating…",
-    "error": "Couldn't generate briefings. Please try again.",
-    "generateTypeError": "Couldn't generate this briefing. Please try again.",
-    "aiUnavailable": "AI summarization is not available.",
+    "error": "Couldn't generate summaries. Please try again.",
+    "generateTypeError": "Couldn't generate this summary. Please try again.",
+    "aiUnavailable": "AI summarisation is not available.",
     "rateLimited": "Generation is rate-limited. Please wait a minute and try again.",
-    "regenerateError": "Couldn't regenerate this briefing. Please try again.",
-    "regenerateTypeError": "Couldn't regenerate the {{type}} briefing. Please try again.",
+    "regenerateError": "Couldn't regenerate this summary. Please try again.",
+    "regenerateTypeError": "Couldn't regenerate {{type}}. Please try again.",
     "regenerate": "Regenerate",
     "regenerating": "Regenerating…",
-    "loadError": "Couldn't load this briefing. Please try again.",
+    "loadError": "Couldn't load this summary. Please try again.",
     "status": {
       "notGenerated": "Not generated",
-      "processing": "Summarizing…",
+      "processing": "Generating…",
       "ready": "Ready",
       "failed": "Failed"
     },
-    "tabsLabel": "Briefing type",
-    "note": "Generated {{date}} · {{profile}} profile · Speaker names inferred by the model",
-    "noteWithoutProfile": "Generated {{date}} · Speaker names inferred by the model"
+    "tabsLabel": "Summary type",
+    "note": "Generated {{date}} · {{profile}} style · Speaker names suggested by AI",
+    "noteWithoutProfile": "Generated {{date}} · Speaker names suggested by AI",
+    "suggestedNames_one": "{{count}} speaker name in this summary is a suggestion, not a confirmed name.",
+    "suggestedNames_other": "{{count}} speaker names in this summary are suggestions, not confirmed names.",
+    "confirmInSpeakers": "Confirm names in Speakers",
+    "namesChanged": "Speaker names have changed since this summary was generated. Regenerate it to use the current names."
+  },
+  "speakers": {
+    "talkShare": "{{share}} of speaking time",
+    "addName": "Add a name",
+    "suggested": "Suggested"
+  },
+  "export": {
+    "noneReady": "Generate a summary first to export it."
   },
   "summarize": {
-    "button": "Summarize",
-    "title": "Generate Summary",
-    "description": "Choose a summary type to generate from this transcription.",
-    "typeLabel": "Summary Type",
-    "alreadyExists": "This summary type already exists.",
-    "started": "Summarization started",
-    "failed": "Failed to start summarization. Please try again.",
+    "button": "Summarise",
+    "title": "Generate a summary",
+    "description": "Choose a summary to generate from this transcript.",
+    "typeLabel": "Summary type",
+    "alreadyExists": "This summary already exists.",
+    "started": "Summarisation started",
+    "failed": "Failed to start summarisation. Please try again.",
     "generating": "Generating...",
-    "start": "Start Summarization"
+    "start": "Generate summary"
   },
   "detail": {
     "loading": "Loading summary..."

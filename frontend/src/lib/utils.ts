@@ -65,6 +65,16 @@ export function formatIDR(amount: number): string {
   }).format(value)
 }
 
+/**
+ * Format a credit count. Credits sit beside rupiah prices, so they share the
+ * id-ID grouping ("1.000 credits", "Rp 40.000") in every UI language rather
+ * than mixing a comma and a dot on one line.
+ */
+export function formatCredits(count: number): string {
+  const value = Number.isFinite(count) ? count : 0
+  return new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 }).format(value)
+}
+
 /** Format duration in seconds to a human-friendly string (e.g. "1 min 23 sec"). */
 export function formatDurationHuman(seconds: number): string {
   if (seconds <= 0) return '0 sec'

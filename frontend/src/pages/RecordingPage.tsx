@@ -120,6 +120,9 @@ export function RecordingPage() {
   // Segments this page has handed to the outbox; the ticks under the tape
   // compare it with the outbox size to show how many the server already has.
   const [segmentsCaptured, setSegmentsCaptured] = useState(0)
+  // The shared meeting has carried no sound for a minute. The user is usually
+  // in the meeting window, so the warning also goes into the tab title.
+  const [meetingAudioSilent, setMeetingAudioSilent] = useState(false)
 
   // MediaRecorder
   const recorder = useMediaRecorder({
@@ -141,9 +144,9 @@ export function RecordingPage() {
       void handleStop()
       toast.info(t('toast.autoStop'))
     },
-    onCaptureEnded: () => {
+    onCaptureEnded: (source) => {
       void handleStop()
-      toast.info(t('toast.captureEnded'))
+      toast.info(t(source === 'microphone' ? 'toast.microphoneDisconnected' : 'toast.captureEnded'))
     },
     onCaptureInterrupted: (error) => {
       void handleCaptureInterrupted(error)
@@ -153,6 +156,16 @@ export function RecordingPage() {
     },
     onMicrophoneUnavailable: () => {
       toast.info(t('toast.meetingWithoutMicrophone'))
+    },
+    onMicrophoneRestored: () => {
+      toast.info(t('toast.microphoneRestored'))
+    },
+    onMeetingAudioSilent: () => {
+      setMeetingAudioSilent(true)
+      toast.error(t('toast.meetingAudioSilent'))
+    },
+    onMeetingAudioBack: () => {
+      setMeetingAudioSilent(false)
     },
   })
 
@@ -201,7 +214,11 @@ export function RecordingPage() {
 
     const updateTitle = () => {
       const prefix =
-        store.status === 'paused' ? t('documentTitle.paused') : t('documentTitle.recording')
+        store.status === 'paused'
+          ? t('documentTitle.paused')
+          : meetingAudioSilent
+            ? t('documentTitle.noMeetingAudio')
+            : t('documentTitle.recording')
       document.title = t('documentTitle.withApp', { prefix })
     }
     updateTitle()
@@ -210,7 +227,7 @@ export function RecordingPage() {
       clearInterval(interval)
       document.title = t('layout.brand')
     }
-  }, [store.status, t])
+  }, [store.status, meetingAudioSilent, t])
 
   // Heartbeat while the server session is alive. That includes 'completing':
   // the session stays `recording` server-side until the complete call returns,
@@ -403,6 +420,7 @@ export function RecordingPage() {
       store.setMimeType(recorder.mimeType)
       store.setElapsed(0)
       setSegmentsCaptured(0)
+      setMeetingAudioSilent(false)
     } catch (err) {
       await recorder.discardPrepared()
       // 409 means another session is still active — a generic "failed to
@@ -824,8 +842,14 @@ export function RecordingPage() {
               />
             </div>
 
+            {meetingAudioSilent && store.status === 'recording' && (
+              <p role="alert" className="max-w-md text-center text-sm text-destructive">
+                {t('toast.meetingAudioSilent')}
+              </p>
+            )}
+
             {/* Controls: Stop is how a recording finishes, so it is the
-                primary ink button; Pause stays outline. */}
+                primary (green) button; Pause stays outline. */}
             <PinnedControls>
               <div className="flex w-full items-center gap-4 sm:w-auto sm:justify-center">
                 {store.status === 'recording' ? (

@@ -4,7 +4,9 @@ import {
   negotiateCodec,
   useMediaRecorder,
   getRecordingMaxDurationMs,
+  supportsMeetingAudioCapture,
   MAX_RECORDING_CHUNK_BYTES,
+  MEETING_SILENCE_WARNING_MS,
 } from './useMediaRecorder'
 
 describe('negotiateCodec', () => {
@@ -56,6 +58,39 @@ describe('negotiateCodec', () => {
   })
 })
 
+describe('supportsMeetingAudioCapture', () => {
+  afterEach(() => {
+    Reflect.deleteProperty(navigator, 'mediaDevices')
+  })
+
+  function stubMediaDevices(value: unknown) {
+    Object.defineProperty(navigator, 'mediaDevices', { value, configurable: true })
+  }
+
+  it('is true where shared audio exists (Chrome, Edge)', () => {
+    stubMediaDevices({
+      getDisplayMedia: vi.fn(),
+      getSupportedConstraints: () => ({ suppressLocalAudioPlayback: true }),
+    })
+    expect(supportsMeetingAudioCapture()).toBe(true)
+  })
+
+  it('is false where the picker opens but never shares sound (Firefox, Safari)', () => {
+    stubMediaDevices({
+      getDisplayMedia: vi.fn(),
+      getSupportedConstraints: () => ({ displaySurface: true }),
+    })
+    expect(supportsMeetingAudioCapture()).toBe(false)
+  })
+
+  it('is false without display capture at all (phones)', () => {
+    stubMediaDevices({
+      getSupportedConstraints: () => ({ suppressLocalAudioPlayback: true }),
+    })
+    expect(supportsMeetingAudioCapture()).toBe(false)
+  })
+})
+
 describe('useMediaRecorder', () => {
   const onDataAvailable = vi.fn()
   const onError = vi.fn()
@@ -70,6 +105,7 @@ describe('useMediaRecorder', () => {
     muted: boolean
     stop: ReturnType<typeof vi.fn>
     addEventListener: ReturnType<typeof vi.fn>
+    getSettings: () => MediaTrackSettings
     emitEnded: () => void
     emitMuted: () => void
     emitUnmuted: () => void
@@ -112,9 +148,10 @@ describe('useMediaRecorder', () => {
       this.state = 'inactive'
       this.onstop?.()
     })
+    requestData = vi.fn()
   }
 
-  function makeTrack(kind: string): FakeTrack {
+  function makeTrack(kind: string, settings: MediaTrackSettings = {}): FakeTrack {
     const listeners = new Map<string, EventListener[]>()
     const emit = (event: string) => {
       for (const listener of listeners.get(event) ?? []) {
@@ -129,6 +166,7 @@ describe('useMediaRecorder', () => {
       addEventListener: vi.fn((event: string, listener: EventListener) => {
         listeners.set(event, [...(listeners.get(event) ?? []), listener])
       }),
+      getSettings: () => settings,
       emitEnded: () => {
         track.readyState = 'ended'
         emit('ended')
@@ -178,19 +216,31 @@ describe('useMediaRecorder', () => {
       connect,
     }
 
+    // Every analyser reads this level, so a test can make the meeting go quiet.
+    const level = { value: 0 }
+    const contexts: FakeAudioContext[] = []
+
     class FakeAudioContext {
       state = audioContextState
+      onstatechange: (() => void) | null = null
       resume = resume.bind(this)
       close = close
+      constructor() {
+        contexts.push(this)
+      }
       createMediaStreamSource = vi.fn(() => ({ connect }))
-      createAnalyser = vi.fn(() => ({ fftSize: 0, connect }))
+      createAnalyser = vi.fn(() => ({
+        fftSize: 0,
+        connect,
+        getFloatTimeDomainData: (buffer: Float32Array) => buffer.fill(level.value),
+      }))
       createGain = createGain
       createDynamicsCompressor = vi.fn(() => compressor)
       createMediaStreamDestination = vi.fn(() => ({ stream: destinationStream }))
     }
 
     vi.stubGlobal('AudioContext', FakeAudioContext)
-    return { destinationStream, resume, close, createGain, compressor }
+    return { destinationStream, resume, close, createGain, compressor, level, contexts }
   }
 
   beforeEach(() => {
@@ -356,6 +406,37 @@ describe('useMediaRecorder', () => {
     expect(calls).toEqual(['display', 'mic'])
   })
 
+  it('asks for shared audio without microphone processing and for few video frames', async () => {
+    installRecorderMocks()
+    const getDisplayMedia = vi.fn().mockResolvedValue(makeStream([makeTrack('video'), makeTrack('audio')]))
+    Object.defineProperty(navigator, 'mediaDevices', {
+      value: { getDisplayMedia, getUserMedia: vi.fn().mockResolvedValue(makeStream([makeTrack('audio')])) },
+      configurable: true,
+    })
+
+    const { result } = renderHook(() =>
+      useMediaRecorder({
+        deviceId: 'default',
+        captureSource: 'mixed_audio',
+        onDataAvailable,
+        onError,
+        onAutoStop,
+      }),
+    )
+    await act(async () => {
+      await result.current.prepare()
+    })
+
+    expect(getDisplayMedia).toHaveBeenCalledWith(
+      expect.objectContaining({
+        video: { frameRate: { max: 5 } },
+        audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false },
+        systemAudio: 'include',
+        selfBrowserSurface: 'exclude',
+      }),
+    )
+  })
+
   it('mixed prepare() records display audio without requiring a microphone', async () => {
     installRecorderMocks()
     const displayStream = makeStream([makeTrack('video'), makeTrack('audio')])
@@ -417,6 +498,296 @@ describe('useMediaRecorder', () => {
     expect(onMicrophoneUnavailable).toHaveBeenCalledTimes(1)
     expect(onCaptureEnded).not.toHaveBeenCalled()
     expect(result.current.isPreparedCaptureLive()).toBe(true)
+  })
+
+  describe('microphone lost mid-meeting', () => {
+    beforeEach(() => {
+      vi.useFakeTimers()
+    })
+
+    afterEach(() => {
+      vi.useRealTimers()
+    })
+
+    async function prepareMeeting(getUserMedia: ReturnType<typeof vi.fn>) {
+      const mocks = installRecorderMocks()
+      Object.defineProperty(navigator, 'mediaDevices', {
+        value: {
+          getDisplayMedia: vi.fn().mockResolvedValue(makeStream([makeTrack('video'), makeTrack('audio')])),
+          getUserMedia,
+        },
+        configurable: true,
+      })
+      const onMicrophoneUnavailable = vi.fn()
+      const onMicrophoneRestored = vi.fn()
+      const hook = renderHook(() =>
+        useMediaRecorder({
+          deviceId: 'headset-mic',
+          captureSource: 'mixed_audio',
+          onDataAvailable,
+          onError,
+          onAutoStop,
+          onCaptureEnded,
+          onMicrophoneUnavailable,
+          onMicrophoneRestored,
+        }),
+      )
+      await act(async () => {
+        await hook.result.current.prepare()
+        await hook.result.current.start()
+      })
+      return { ...mocks, hook, onMicrophoneUnavailable, onMicrophoneRestored }
+    }
+
+    it('re-opens a microphone and mixes it back in when the headset drops out', async () => {
+      const headsetMic = makeTrack('audio')
+      const laptopMic = makeTrack('audio')
+      const getUserMedia = vi
+        .fn()
+        .mockResolvedValueOnce(makeStream([headsetMic]))
+        .mockResolvedValueOnce(makeStream([laptopMic]))
+      const { createGain, onMicrophoneUnavailable, onMicrophoneRestored } =
+        await prepareMeeting(getUserMedia)
+      const gainsBefore = createGain.mock.calls.length
+
+      headsetMic.emitEnded()
+      expect(onMicrophoneUnavailable).toHaveBeenCalledTimes(1)
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(1_000)
+      })
+
+      expect(getUserMedia).toHaveBeenLastCalledWith({
+        audio: { deviceId: { ideal: 'headset-mic' }, echoCancellation: true },
+      })
+      expect(onMicrophoneRestored).toHaveBeenCalledTimes(1)
+      expect(onCaptureEnded).not.toHaveBeenCalled()
+      // The replacement joins the mix through its own half-gain input.
+      expect(createGain.mock.calls.length).toBe(gainsBefore + 1)
+      expect(createGain.mock.results[createGain.mock.results.length - 1]?.value.gain.value).toBe(0.5)
+    })
+
+    it('keeps trying for a short while, then records the meeting without a microphone', async () => {
+      const headsetMic = makeTrack('audio')
+      const getUserMedia = vi
+        .fn()
+        .mockResolvedValueOnce(makeStream([headsetMic]))
+        .mockRejectedValue(new DOMException('no device', 'NotFoundError'))
+      const { onMicrophoneRestored } = await prepareMeeting(getUserMedia)
+
+      headsetMic.emitEnded()
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(60_000)
+      })
+
+      // One open at prepare, then three bounded retries.
+      expect(getUserMedia).toHaveBeenCalledTimes(4)
+      expect(onMicrophoneRestored).not.toHaveBeenCalled()
+      expect(onCaptureEnded).not.toHaveBeenCalled()
+    })
+
+    it('does not re-open a microphone once the recording has stopped', async () => {
+      const headsetMic = makeTrack('audio')
+      const lateMic = makeTrack('audio')
+      const getUserMedia = vi
+        .fn()
+        .mockResolvedValueOnce(makeStream([headsetMic]))
+        .mockResolvedValueOnce(makeStream([lateMic]))
+      const { hook, onMicrophoneRestored } = await prepareMeeting(getUserMedia)
+
+      headsetMic.emitEnded()
+      await act(async () => {
+        await hook.result.current.stop()
+        await vi.advanceTimersByTimeAsync(20_000)
+      })
+
+      expect(onMicrophoneRestored).not.toHaveBeenCalled()
+      expect(getUserMedia).toHaveBeenCalledTimes(1)
+    })
+  })
+
+  describe('meeting microphone echo cancellation', () => {
+    async function prepareWithSurface(displaySurface: string) {
+      installRecorderMocks()
+      const getUserMedia = vi.fn().mockResolvedValue(makeStream([makeTrack('audio')]))
+      Object.defineProperty(navigator, 'mediaDevices', {
+        value: {
+          getDisplayMedia: vi
+            .fn()
+            .mockResolvedValue(makeStream([makeTrack('video', { displaySurface }), makeTrack('audio')])),
+          getUserMedia,
+        },
+        configurable: true,
+      })
+      const { result } = renderHook(() =>
+        useMediaRecorder({
+          deviceId: 'default',
+          captureSource: 'mixed_audio',
+          onDataAvailable,
+          onError,
+          onAutoStop,
+        }),
+      )
+      await act(async () => {
+        await result.current.prepare()
+      })
+      return getUserMedia
+    }
+
+    it('cancels every app\'s sound when a screen or window is shared (desktop meeting apps)', async () => {
+      const getUserMedia = await prepareWithSurface('monitor')
+      expect(getUserMedia).toHaveBeenCalledWith({
+        audio: { deviceId: { exact: 'default' }, echoCancellation: { ideal: 'all' } },
+      })
+    })
+
+    it('keeps the default when a browser tab is shared (Chrome already cancels its own sound)', async () => {
+      const getUserMedia = await prepareWithSurface('browser')
+      expect(getUserMedia).toHaveBeenCalledWith({
+        audio: { deviceId: { exact: 'default' }, echoCancellation: true },
+      })
+    })
+  })
+
+  describe('while a meeting records', () => {
+    beforeEach(() => {
+      vi.useFakeTimers()
+    })
+
+    afterEach(() => {
+      vi.useRealTimers()
+    })
+
+    async function recordMeeting() {
+      const mocks = installRecorderMocks()
+      Object.defineProperty(navigator, 'mediaDevices', {
+        value: {
+          getDisplayMedia: vi.fn().mockResolvedValue(makeStream([makeTrack('video'), makeTrack('audio')])),
+          getUserMedia: vi.fn().mockResolvedValue(makeStream([makeTrack('audio')])),
+        },
+        configurable: true,
+      })
+      const onMeetingAudioSilent = vi.fn()
+      const onMeetingAudioBack = vi.fn()
+      const hook = renderHook(() =>
+        useMediaRecorder({
+          deviceId: 'default',
+          captureSource: 'mixed_audio',
+          onDataAvailable,
+          onError,
+          onAutoStop,
+          onMeetingAudioSilent,
+          onMeetingAudioBack,
+        }),
+      )
+      await act(async () => {
+        await hook.result.current.prepare()
+        await hook.result.current.start()
+      })
+      return { ...mocks, hook, onMeetingAudioSilent, onMeetingAudioBack }
+    }
+
+    async function advance(ms: number) {
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(ms)
+      })
+    }
+
+    it('warns once when the shared meeting carries no sound for a minute, and clears when sound returns', async () => {
+      const { level, onMeetingAudioSilent, onMeetingAudioBack } = await recordMeeting()
+      level.value = 0
+
+      await advance(MEETING_SILENCE_WARNING_MS - 2_000)
+      expect(onMeetingAudioSilent).not.toHaveBeenCalled()
+      await advance(3_000)
+      expect(onMeetingAudioSilent).toHaveBeenCalledTimes(1)
+      await advance(MEETING_SILENCE_WARNING_MS * 2)
+      expect(onMeetingAudioSilent).toHaveBeenCalledTimes(1)
+
+      level.value = 0.05 // someone speaks
+      await advance(1_000)
+      expect(onMeetingAudioBack).toHaveBeenCalledTimes(1)
+    })
+
+    it('does not take one quiet check after a long timer gap (sleep) for a silent minute', async () => {
+      const { level, onMeetingAudioSilent } = await recordMeeting()
+      level.value = 0
+      await advance(10_000)
+
+      // The laptop sleeps: the clock jumps, the timer fires once.
+      vi.setSystemTime(Date.now() + 30 * 60_000)
+      await advance(1_000)
+
+      expect(onMeetingAudioSilent).not.toHaveBeenCalled()
+    })
+
+    it('does not count a paused stretch as meeting silence', async () => {
+      const { level, hook, onMeetingAudioSilent } = await recordMeeting()
+      level.value = 0
+
+      act(() => {
+        hook.result.current.pause()
+      })
+      await advance(MEETING_SILENCE_WARNING_MS * 3)
+      act(() => {
+        hook.result.current.resume()
+      })
+      await advance(MEETING_SILENCE_WARNING_MS - 5_000)
+
+      expect(onMeetingAudioSilent).not.toHaveBeenCalled()
+    })
+
+    it('asks a recorder that stopped delivering chunks to flush', async () => {
+      const { level } = await recordMeeting()
+      level.value = 0.05
+      const recorder = FakeMediaRecorder.instances[0]
+
+      await advance(70_000)
+      expect(recorder.requestData).not.toHaveBeenCalled()
+      await advance(6_000)
+      expect(recorder.requestData).toHaveBeenCalledTimes(1)
+    })
+
+    it('leaves a recorder that delivers on time alone', async () => {
+      const { level } = await recordMeeting()
+      level.value = 0.05
+      const recorder = FakeMediaRecorder.instances[0]
+
+      for (let slice = 0; slice < 4; slice++) {
+        await advance(30_000)
+        act(() => {
+          recorder.ondataavailable?.({ data: new Blob(['x']) } as BlobEvent)
+        })
+      }
+
+      expect(recorder.requestData).not.toHaveBeenCalled()
+    })
+
+    it('resumes the mix when the browser interrupts or suspends it', async () => {
+      const { contexts, resume } = await recordMeeting()
+      const context = contexts[contexts.length - 1]
+      if (!context) throw new Error('the mix should have created an AudioContext')
+      resume.mockClear()
+
+      context.state = 'interrupted' as AudioContextState
+      context.onstatechange?.()
+      expect(resume).toHaveBeenCalledTimes(1)
+
+      context.state = 'running'
+      context.onstatechange?.()
+      expect(resume).toHaveBeenCalledTimes(1)
+    })
+
+    it('stops watching once the recording stops', async () => {
+      const { hook, level, onMeetingAudioSilent } = await recordMeeting()
+      level.value = 0
+
+      await act(async () => {
+        await hook.result.current.stop()
+      })
+      await advance(MEETING_SILENCE_WARNING_MS * 2)
+
+      expect(onMeetingAudioSilent).not.toHaveBeenCalled()
+    })
   })
 
   it('warns when a meeting audio track is muted', async () => {
@@ -625,6 +996,32 @@ describe('useMediaRecorder', () => {
     displayAudio.emitEnded()
 
     expect(onCaptureEnded).toHaveBeenCalledTimes(1)
+    expect(onCaptureEnded).toHaveBeenCalledWith('meeting')
+  })
+
+  it('tells the caller it was the microphone that ended in microphone mode', async () => {
+    installRecorderMocks()
+    const micAudio = makeTrack('audio')
+    Object.defineProperty(navigator, 'mediaDevices', {
+      value: { getUserMedia: vi.fn().mockResolvedValue(makeStream([micAudio])) },
+      configurable: true,
+    })
+
+    const { result } = renderHook(() =>
+      useMediaRecorder({
+        deviceId: 'usb-mic',
+        onDataAvailable,
+        onError,
+        onAutoStop,
+        onCaptureEnded,
+      }),
+    )
+    await act(async () => {
+      await result.current.prepare()
+    })
+    micAudio.emitEnded()
+
+    expect(onCaptureEnded).toHaveBeenCalledWith('microphone')
   })
 
   it('does not end meeting capture when only the display video track ends', async () => {
@@ -805,7 +1202,7 @@ describe('useMediaRecorder', () => {
     expect((caught as Error | null)?.message).toBe('audio context suspended')
 
     expect(onError).toHaveBeenCalledWith(
-      'Audio capture could not start. Click Start Recording again and keep the browser tab active.',
+      'Audio capture could not start. Click Start recording again and keep the browser tab active.',
     )
     expect(FakeMediaRecorder.instances).toHaveLength(0)
   })

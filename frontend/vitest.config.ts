@@ -24,7 +24,8 @@ export default defineConfig({
     // that genuinely hangs still fails — three seconds later.
     testTimeout: 15_000,
     include: ['src/**/*.{test,spec}.{ts,tsx}', 'tests/**/*.{test,spec}.{ts,tsx}'],
-    exclude: ['tests/e2e/**'],
+    // Playwright specs: they run in a browser, not in jsdom.
+    exclude: ['tests/e2e/**', 'tests/e2e-offline/**'],
     coverage: {
       provider: 'v8',
       reporter: ['text', 'json', 'html'],

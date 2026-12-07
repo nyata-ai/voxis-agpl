@@ -45,31 +45,68 @@ export function activitySteps(item: ActivityItem): StepState[] {
   return ['current', 'pending']
 }
 
-export type Intake = 'record' | 'upload' | 'link'
+export type Intake = 'record' | 'upload'
 
 /**
- * Which way the work came in, for the intake disc. A transcription made from a
+ * Which way the work came in, for the intake icon. A transcription made from a
  * live recording cannot yet be told apart from an upload (both point at a
  * media file), so it reads as an upload until the feed says otherwise.
  */
 export function activityIntake(item: ActivityItem): Intake {
   if (item.kind === 'recording') return 'record'
-  if (item.link?.startsWith('/url-transcriptions/')) return 'link'
   return 'upload'
 }
 
+const ELAPSED_UNITS: ReadonlyArray<{ unit: Intl.RelativeTimeFormatUnit; seconds: number }> = [
+  { unit: 'day', seconds: 86_400 },
+  { unit: 'hour', seconds: 3_600 },
+  { unit: 'minute', seconds: 60 },
+]
+
 /**
- * Coarse "how long has this been running" label — seconds, then minutes, then
- * hours, never mixed. Shared by the floating tray card and the Desk's inline
- * band so one item never reads two different ages on the same screen.
- * Returns '' for an unparseable timestamp, which callers omit entirely.
+ * How long ago a job started, in the reader's language ("5 minutes ago",
+ * "vor 2 Stunden", "3 天前"): seconds, then minutes, hours and days, never
+ * mixed. Shared by the floating tray card and Home's In progress band so one
+ * item never reads two different ages on the same screen. Returns '' for an
+ * unparseable timestamp, which callers omit entirely.
  */
-export function elapsedLabel(startedAt: string, now: number): string {
+export function elapsedLabel(startedAt: string, now: number, locale: string): string {
   const started = new Date(startedAt).getTime()
   if (Number.isNaN(started)) return ''
   const elapsedSeconds = Math.max(0, Math.floor((now - started) / 1000))
-  if (elapsedSeconds < 60) return `${elapsedSeconds}s`
-  const elapsedMinutes = Math.floor(elapsedSeconds / 60)
-  if (elapsedMinutes < 60) return `${elapsedMinutes}m`
-  return `${Math.floor(elapsedMinutes / 60)}h`
+  const format = new Intl.RelativeTimeFormat(locale, { numeric: 'always' })
+  const step = ELAPSED_UNITS.find(({ seconds }) => elapsedSeconds >= seconds)
+  if (!step) return format.format(-elapsedSeconds, 'second')
+  return format.format(-Math.floor(elapsedSeconds / step.seconds), step.unit)
+}
+
+export interface NamedStep {
+  label: string
+  state: StepState
+}
+
+/**
+ * The same steps as {@link activitySteps}, each with its name, for the Home
+ * page's text step track (Saving — Ready, Transcribing — Briefing 1 of 3 —
+ * Ready). The two lists always have the same length and order.
+ */
+export function activityNamedSteps(item: ActivityItem, t: TFunction): NamedStep[] {
+  const states = activitySteps(item)
+  const ready = t('activity.stage.ready')
+  let labels: string[]
+  if (item.kind === 'recording') {
+    labels = [t('activity.stage.stitching'), ready]
+  } else if (states.length === 3) {
+    labels = [
+      t('activity.stage.transcribing'),
+      t('activity.stage.summarizing', {
+        terminal: item.detail?.terminal ?? 0,
+        total: item.detail?.total ?? 0,
+      }),
+      ready,
+    ]
+  } else {
+    labels = [t('activity.stage.transcribing'), ready]
+  }
+  return states.map((state, index) => ({ state, label: labels[index] }))
 }

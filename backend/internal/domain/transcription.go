@@ -16,6 +16,11 @@ const (
 
 	TranscriptionProviderSpeechmatics = "speechmatics"
 	MaxExpectedSpeakers               = 10
+
+	// TranscriptionProviderMAI is Microsoft MAI-Transcribe (opt-in). It is
+	// synchronous: a row is stamped with it in the same job that already holds
+	// the result, so it never carries a provider job id.
+	TranscriptionProviderMAI = "mai"
 )
 
 // AllowedLanguages is the bounded language set accepted for Speechmatics jobs.
@@ -141,6 +146,15 @@ func (t *Transcription) SetSubmittedSpeechmatics(jobID string) {
 	t.UpdatedAt = time.Now()
 }
 
+// SetSubmittedMAI marks the transcription as handed to MAI-Transcribe,
+// stamping the owning provider. MAI is synchronous, so there is no provider
+// job id to record and nothing provider-side to delete later.
+func (t *Transcription) SetSubmittedMAI() {
+	t.Provider = TranscriptionProviderMAI
+	t.Status = TranscriptionStatusSubmitted
+	t.UpdatedAt = time.Now()
+}
+
 // SetSpeechmaticsDeleted records confirmed provider-side deletion.
 func (t *Transcription) SetSpeechmaticsDeleted() {
 	now := time.Now()
@@ -148,8 +162,14 @@ func (t *Transcription) SetSpeechmaticsDeleted() {
 	t.UpdatedAt = now
 }
 
-// ProviderName returns the sole transcription provider supported by OSS.
-func (t *Transcription) ProviderName() string { return TranscriptionProviderSpeechmatics }
+// ProviderName returns the provider that owns the row. Rows written before a
+// provider was stamped belong to Speechmatics, the default.
+func (t *Transcription) ProviderName() string {
+	if t.Provider == TranscriptionProviderMAI {
+		return TranscriptionProviderMAI
+	}
+	return TranscriptionProviderSpeechmatics
+}
 
 // SetCompleted stores provider result counts and marks the transcription complete.
 func (t *Transcription) SetCompleted(speakerCount, wordCount int, durationSec float64) {

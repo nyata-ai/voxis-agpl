@@ -24,8 +24,8 @@ describe('speaker count plural forms', () => {
   })
 
   // A language whose catalog is missing a plural category renders the wrong form
-  // for every count that falls into it — Russian shipped only one/other, so
-  // every count from 2 upwards read wrong. Only the counts the picker can
+  // for every count that falls into it (a language with few/many forms that
+  // shipped only one/other would read wrong from 2 upwards). Only the counts the picker can
   // actually produce matter; categories that need millions do not.
   it('covers every plural category the picker can produce', () => {
     const counts = Array.from({ length: MAX_EXPECTED_SPEAKERS }, (_, index) => index + 1)
@@ -40,17 +40,6 @@ describe('speaker count plural forms', () => {
         ).toHaveProperty(`count_${rules.select(count)}`)
       }
     }
-  })
-
-  it('renders the Russian singular, few and many forms', async () => {
-    await i18n.changeLanguage('ru')
-    const t = i18n.getFixedT('ru', 'transcription')
-
-    expect(t('expectedSpeakers.count', { count: 1 })).toBe('1 говорящий')
-    expect(t('expectedSpeakers.count', { count: 2 })).toBe('2 говорящих')
-    expect(t('expectedSpeakers.count', { count: 4 })).toBe('4 говорящих')
-    expect(t('expectedSpeakers.count', { count: 5 })).toBe('5 говорящих')
-    expect(t('expectedSpeakers.count', { count: 21 })).toBe('21 говорящий')
   })
 
   it('renders the English singular and plural', async () => {

@@ -1,5 +1,17 @@
 import { describe, it, expect } from 'vitest'
-import { cn, formatDuration, formatBytes, formatIDR } from './utils'
+import { cn, formatCredits, formatDuration, formatBytes, formatIDR } from './utils'
+
+describe('formatCredits', () => {
+  it('groups with dots in every UI language, like rupiah', () => {
+    expect(formatCredits(120)).toBe('120')
+    expect(formatCredits(1_000)).toBe('1.000')
+    expect(formatCredits(-12_500)).toBe('-12.500')
+  })
+
+  it('falls back to zero for non-finite input', () => {
+    expect(formatCredits(Number.NaN)).toBe('0')
+  })
+})
 
 describe('formatIDR', () => {
   // id-ID renders a non-breaking space after the symbol; normalize for assertions.

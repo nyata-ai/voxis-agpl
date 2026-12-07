@@ -113,7 +113,7 @@ INSERT INTO recording_sessions (
     organization_id, user_id, status, mime_type, microphone_label, last_activity_at, capture_source
 ) VALUES (
     $1, $2, $3, $4, $5, $6, $7
-) RETURNING id, organization_id, user_id, status, mime_type, microphone_label, capture_source, media_id, total_duration, last_chunk_at, last_activity_at, created_at, updated_at, completed_at
+) RETURNING id, organization_id, user_id, status, mime_type, microphone_label, capture_source, media_id, total_duration, last_chunk_at, last_activity_at, created_at, updated_at, completed_at, chunks_purged_at
 `
 
 type CreateRecordingSessionParams struct {
@@ -152,6 +152,7 @@ func (q *Queries) CreateRecordingSession(ctx context.Context, arg CreateRecordin
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.CompletedAt,
+		&i.ChunksPurgedAt,
 	)
 	return i, err
 }
@@ -166,7 +167,7 @@ func (q *Queries) DeleteRecordingChunksBySession(ctx context.Context, sessionID 
 }
 
 const findStaleRecordingSessions = `-- name: FindStaleRecordingSessions :many
-SELECT id, organization_id, user_id, status, mime_type, microphone_label, capture_source, media_id, total_duration, last_chunk_at, last_activity_at, created_at, updated_at, completed_at FROM recording_sessions
+SELECT id, organization_id, user_id, status, mime_type, microphone_label, capture_source, media_id, total_duration, last_chunk_at, last_activity_at, created_at, updated_at, completed_at, chunks_purged_at FROM recording_sessions
 WHERE status IN ('recording', 'paused') AND last_activity_at < $1
 ORDER BY created_at ASC
 `
@@ -195,6 +196,7 @@ func (q *Queries) FindStaleRecordingSessions(ctx context.Context, thresholdTime 
 			&i.CreatedAt,
 			&i.UpdatedAt,
 			&i.CompletedAt,
+			&i.ChunksPurgedAt,
 		); err != nil {
 			return nil, err
 		}
@@ -207,7 +209,7 @@ func (q *Queries) FindStaleRecordingSessions(ctx context.Context, thresholdTime 
 }
 
 const getActiveRecordingByUserID = `-- name: GetActiveRecordingByUserID :one
-SELECT id, organization_id, user_id, status, mime_type, microphone_label, capture_source, media_id, total_duration, last_chunk_at, last_activity_at, created_at, updated_at, completed_at FROM recording_sessions
+SELECT id, organization_id, user_id, status, mime_type, microphone_label, capture_source, media_id, total_duration, last_chunk_at, last_activity_at, created_at, updated_at, completed_at, chunks_purged_at FROM recording_sessions
 WHERE user_id = $1 AND status IN ('recording', 'paused')
 LIMIT 1
 `
@@ -230,12 +232,13 @@ func (q *Queries) GetActiveRecordingByUserID(ctx context.Context, userID string)
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.CompletedAt,
+		&i.ChunksPurgedAt,
 	)
 	return i, err
 }
 
 const getInterruptedRecordingsByUserID = `-- name: GetInterruptedRecordingsByUserID :many
-SELECT id, organization_id, user_id, status, mime_type, microphone_label, capture_source, media_id, total_duration, last_chunk_at, last_activity_at, created_at, updated_at, completed_at FROM recording_sessions
+SELECT id, organization_id, user_id, status, mime_type, microphone_label, capture_source, media_id, total_duration, last_chunk_at, last_activity_at, created_at, updated_at, completed_at, chunks_purged_at FROM recording_sessions
 WHERE user_id = $1 AND status = 'interrupted'
 ORDER BY created_at DESC
 `
@@ -264,6 +267,7 @@ func (q *Queries) GetInterruptedRecordingsByUserID(ctx context.Context, userID s
 			&i.CreatedAt,
 			&i.UpdatedAt,
 			&i.CompletedAt,
+			&i.ChunksPurgedAt,
 		); err != nil {
 			return nil, err
 		}
@@ -305,7 +309,7 @@ func (q *Queries) GetRecordingChunkBySessionAndSeq(ctx context.Context, arg GetR
 }
 
 const getRecordingSessionByID = `-- name: GetRecordingSessionByID :one
-SELECT id, organization_id, user_id, status, mime_type, microphone_label, capture_source, media_id, total_duration, last_chunk_at, last_activity_at, created_at, updated_at, completed_at FROM recording_sessions WHERE id = $1
+SELECT id, organization_id, user_id, status, mime_type, microphone_label, capture_source, media_id, total_duration, last_chunk_at, last_activity_at, created_at, updated_at, completed_at, chunks_purged_at FROM recording_sessions WHERE id = $1
 `
 
 func (q *Queries) GetRecordingSessionByID(ctx context.Context, id pgtype.UUID) (RecordingSession, error) {
@@ -326,6 +330,7 @@ func (q *Queries) GetRecordingSessionByID(ctx context.Context, id pgtype.UUID) (
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.CompletedAt,
+		&i.ChunksPurgedAt,
 	)
 	return i, err
 }
@@ -425,7 +430,7 @@ func (q *Queries) ListRecordingChunksBySession(ctx context.Context, sessionID pg
 }
 
 const listRecordingSessionsByStatusOlderThan = `-- name: ListRecordingSessionsByStatusOlderThan :many
-SELECT id, organization_id, user_id, status, mime_type, microphone_label, capture_source, media_id, total_duration, last_chunk_at, last_activity_at, created_at, updated_at, completed_at FROM recording_sessions
+SELECT id, organization_id, user_id, status, mime_type, microphone_label, capture_source, media_id, total_duration, last_chunk_at, last_activity_at, created_at, updated_at, completed_at, chunks_purged_at FROM recording_sessions
 WHERE status = $1 AND updated_at < $2
 ORDER BY updated_at ASC
 `
@@ -459,6 +464,60 @@ func (q *Queries) ListRecordingSessionsByStatusOlderThan(ctx context.Context, ar
 			&i.CreatedAt,
 			&i.UpdatedAt,
 			&i.CompletedAt,
+			&i.ChunksPurgedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listRecordingSessionsForChunkPurge = `-- name: ListRecordingSessionsForChunkPurge :many
+SELECT id, organization_id, user_id, status, mime_type, microphone_label, capture_source, media_id, total_duration, last_chunk_at, last_activity_at, created_at, updated_at, completed_at, chunks_purged_at FROM recording_sessions
+WHERE status = $1
+  AND updated_at < $2
+  AND (chunks_purged_at IS NULL OR chunks_purged_at < updated_at)
+ORDER BY updated_at ASC
+LIMIT $3
+`
+
+type ListRecordingSessionsForChunkPurgeParams struct {
+	Status        string    `db:"status" json:"status"`
+	ThresholdTime time.Time `db:"threshold_time" json:"threshold_time"`
+	LimitVal      int32     `db:"limit_val" json:"limit_val"`
+}
+
+// Sessions in a final status whose chunk artifacts still need purging: not
+// purged yet, or updated after the last purge. Bounded per sweep.
+func (q *Queries) ListRecordingSessionsForChunkPurge(ctx context.Context, arg ListRecordingSessionsForChunkPurgeParams) ([]RecordingSession, error) {
+	rows, err := q.db.Query(ctx, listRecordingSessionsForChunkPurge, arg.Status, arg.ThresholdTime, arg.LimitVal)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []RecordingSession
+	for rows.Next() {
+		var i RecordingSession
+		if err := rows.Scan(
+			&i.ID,
+			&i.OrganizationID,
+			&i.UserID,
+			&i.Status,
+			&i.MimeType,
+			&i.MicrophoneLabel,
+			&i.CaptureSource,
+			&i.MediaID,
+			&i.TotalDuration,
+			&i.LastChunkAt,
+			&i.LastActivityAt,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+			&i.CompletedAt,
+			&i.ChunksPurgedAt,
 		); err != nil {
 			return nil, err
 		}
@@ -471,7 +530,7 @@ func (q *Queries) ListRecordingSessionsByStatusOlderThan(ctx context.Context, ar
 }
 
 const listRecordingSessionsWithChunksByStatusOlderThan = `-- name: ListRecordingSessionsWithChunksByStatusOlderThan :many
-SELECT rs.id, rs.organization_id, rs.user_id, rs.status, rs.mime_type, rs.microphone_label, rs.capture_source, rs.media_id, rs.total_duration, rs.last_chunk_at, rs.last_activity_at, rs.created_at, rs.updated_at, rs.completed_at FROM recording_sessions rs
+SELECT rs.id, rs.organization_id, rs.user_id, rs.status, rs.mime_type, rs.microphone_label, rs.capture_source, rs.media_id, rs.total_duration, rs.last_chunk_at, rs.last_activity_at, rs.created_at, rs.updated_at, rs.completed_at, rs.chunks_purged_at FROM recording_sessions rs
 WHERE rs.status = $1 AND rs.updated_at < $2
   AND EXISTS (SELECT 1 FROM recording_chunks rc WHERE rc.session_id = rs.id)
 ORDER BY rs.updated_at ASC
@@ -508,6 +567,7 @@ func (q *Queries) ListRecordingSessionsWithChunksByStatusOlderThan(ctx context.C
 			&i.CreatedAt,
 			&i.UpdatedAt,
 			&i.CompletedAt,
+			&i.ChunksPurgedAt,
 		); err != nil {
 			return nil, err
 		}
@@ -517,6 +577,15 @@ func (q *Queries) ListRecordingSessionsWithChunksByStatusOlderThan(ctx context.C
 		return nil, err
 	}
 	return items, nil
+}
+
+const markRecordingChunksPurged = `-- name: MarkRecordingChunksPurged :exec
+UPDATE recording_sessions SET chunks_purged_at = NOW() WHERE id = $1
+`
+
+func (q *Queries) MarkRecordingChunksPurged(ctx context.Context, id pgtype.UUID) error {
+	_, err := q.db.Exec(ctx, markRecordingChunksPurged, id)
+	return err
 }
 
 const maxSeqRecordingChunksBySession = `-- name: MaxSeqRecordingChunksBySession :one

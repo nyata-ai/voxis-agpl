@@ -1,14 +1,15 @@
 # Upstream schema map
 
 Voxis creates a new database with
-`backend/db/migrations/000001_initial.up.sql`. It does not apply, renumber, or
+`backend/db/migrations/000001_initial.up.sql`, then applies this edition's own
+migrations in order (`000002` to `000006` today). It does not apply, renumber, or
 convert the migration history of Nyata's commercial Voxis source. Existing
 commercial databases are not supported as inputs.
 
 The review covered every upstream `*.up.sql` migration at the source revision
 recorded in `UPSTREAM.json`. “Retained” means its final schema effect is present
-in the initial migration. “Adjusted” states the deliberate difference in this
-edition. Migrations for capabilities outside this edition are grouped under
+in this edition, in the initial migration unless the row names a later edition
+migration. “Adjusted” states the deliberate difference in this edition. Migrations for capabilities outside this edition are grouped under
 [Excluded migrations](#excluded-migrations).
 
 | Upstream migration | Treatment | Initial-schema result |
@@ -50,15 +51,20 @@ edition. Migrations for capabilities outside this edition are grouped under
 | 000046 add Speechmatics provider | Retained | Speechmatics job identifiers, deletion markers, and cleanup indexes are created. |
 | 000047 add transcription expected speakers | Retained | Bounded expected-speaker fields are created. |
 | 000049 add summary model metadata | Retained | Model, model revision, runtime revision, quantization, and measured-usage availability metadata are created. |
+| 000049 add MAI provider | Adjusted | Edition migration `000003_add_mai_provider` widens the provider check to `speechmatics` or `mai`. No other provider is accepted. |
+| 000052 retire UI languages | Retained | Edition migration `000004_retire_ui_languages` moves the retired `es`, `fr`, `ja`, `ko` and `ru` UI language preferences to `en`. |
+| 000053 recording chunks purged at | Retained | Edition migration `000005_recording_chunks_purged_at` adds `recording_sessions.chunks_purged_at` and the status and `updated_at` index, so the clean-up sweep purges each session's chunks once. |
+| 000054 clear segment content with parent | Adjusted | Edition migration `000006_clear_segment_content_with_parent` adds the same two triggers and the one-off clean-up of segments whose transcription failed or was deleted. It clears only the segment columns this edition has, and has no privileged-recording clause. |
 
 ## Excluded migrations
 
-Twelve upstream migrations belong to capabilities that this edition does not
+Fourteen upstream migrations belong to capabilities that this edition does not
 include. None of their tables, columns, or indexes are created.
 
 | Capability | Migrations | Result in this edition |
 | --- | --- | --- |
-| Billing, payments, credits, and usage charges | 7 | No billing, payment, credit, reservation, sweep, or usage-charge schema. |
+| Billing, payments, credits, and usage charges | 8 | No billing, payment, credit, reservation, sweep, usage-charge, or provider-rate schema. |
+| Hosted summary model usage | 1 | No cached-input token column. Local Gemma reports no cached tokens. |
 | URL transcription | 3 | No URL source fields, metadata, or search index. |
 | Email verification | 1 | Sign-in relies on the bundled OpenID Connect issuer. |
 | Privileged recording | 1 | No privileged recording mode or related schema. |

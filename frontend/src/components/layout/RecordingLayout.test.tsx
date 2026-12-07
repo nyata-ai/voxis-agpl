@@ -76,9 +76,9 @@ describe('RecordingLayout', () => {
   })
 
   // RecordingLayout is deliberately a separate, minimal layout for the
-  // full-page recording lockout — it never imports ConfidentialityStrip.
-  // This locks in that split so the strip doesn't silently reappear here.
-  it('does not render the app-wide confidentiality strip', () => {
+  // full-page recording lockout — it never mounts the Sidebar or its ConfidentialityNote.
+  // This locks in that split so the note does not silently reappear here.
+  it('does not render the app-wide confidentiality note', () => {
     render(
       <MemoryRouter>
         <RecordingLayout>

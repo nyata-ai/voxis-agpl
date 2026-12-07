@@ -135,6 +135,7 @@ type RecordingSession struct {
 	CreatedAt       time.Time          `db:"created_at" json:"created_at"`
 	UpdatedAt       time.Time          `db:"updated_at" json:"updated_at"`
 	CompletedAt     pgtype.Timestamptz `db:"completed_at" json:"completed_at"`
+	ChunksPurgedAt  pgtype.Timestamptz `db:"chunks_purged_at" json:"chunks_purged_at"`
 }
 
 type Summary struct {

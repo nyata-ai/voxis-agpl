@@ -15,7 +15,7 @@ export function Toaster() {
       position="bottom-right"
       className={PINNED_BAR_CLEARANCE}
       toastOptions={{
-        className: 'border border-border bg-background text-foreground',
+        className: 'border border-border bg-card text-foreground',
       }}
     />
   )

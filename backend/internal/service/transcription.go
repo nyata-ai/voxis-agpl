@@ -477,13 +477,18 @@ func (s *TranscriptionService) GetByID(ctx context.Context, orgID, transcription
 		return nil, domain.ErrNotFound
 	}
 
-	// 4. Decrypt content if completed and has encrypted data.
-	if err := s.decryptCompletedContent(ctx, orgID, trans); err != nil {
+	// 4. Load media metadata for the response. The transcript of deleted
+	// media is gone too, even if this row missed the delete cascade (a
+	// transcription created while its media was being deleted).
+	if err := s.loadSourceMetadata(ctx, trans); err != nil {
 		return nil, err
 	}
+	if trans.MediaStatus == domain.MediaStatusDeleted {
+		return nil, domain.ErrNotFound
+	}
 
-	// 5. Load media metadata for the response.
-	if err := s.loadSourceMetadata(ctx, trans); err != nil {
+	// 5. Decrypt content if completed and has encrypted data.
+	if err := s.decryptCompletedContent(ctx, orgID, trans); err != nil {
 		return nil, err
 	}
 
@@ -492,13 +497,13 @@ func (s *TranscriptionService) GetByID(ctx context.Context, orgID, transcription
 
 // ProbeAccess answers "may this org read this transcription?" and nothing else.
 // It applies exactly the refusals GetByID applies — unknown id, org mismatch,
-// deleted row, and returns nil otherwise.
+// deleted row, deleted media — and returns nil otherwise.
 //
-// It deliberately performs no content decryption and no source-metadata load:
-// callers that only need the authorization answer (the generate-all endpoint
-// probing access before a state change) should not pay for an
-// AES-GCM open of a transcript up to 500KB plus a JSON parse and a media
-// lookup whose results they immediately discard.
+// It deliberately performs no content decryption and no full source-metadata
+// load: callers that only need the authorization answer (the generate-all
+// endpoint probing access before a state change) should not pay for an
+// AES-GCM open of a transcript up to 500KB plus a JSON parse. The media row
+// is read only for its status.
 func (s *TranscriptionService) ProbeAccess(ctx context.Context, orgID, transcriptionID string) error {
 	trans, err := s.transRepo.GetByID(ctx, transcriptionID)
 	if err != nil {
@@ -508,6 +513,22 @@ func (s *TranscriptionService) ProbeAccess(ctx context.Context, orgID, transcrip
 		return domain.ErrNotFound
 	}
 	if trans.Status == domain.TranscriptionStatusDeleted {
+		return domain.ErrNotFound
+	}
+	return s.refuseDeletedMedia(ctx, trans)
+}
+
+// refuseDeletedMedia returns ErrNotFound when the transcription's media row is
+// soft-deleted (GetByID applies the same refusal after loading the media).
+func (s *TranscriptionService) refuseDeletedMedia(ctx context.Context, trans *domain.Transcription) error {
+	if trans.MediaID == "" {
+		return nil
+	}
+	media, err := s.mediaRepo.GetByID(ctx, trans.MediaID)
+	if err != nil && !errors.Is(err, domain.ErrNotFound) {
+		return fmt.Errorf("load media: %w", err)
+	}
+	if media != nil && media.Status == domain.MediaStatusDeleted {
 		return domain.ErrNotFound
 	}
 	return nil

@@ -75,11 +75,11 @@ export function SummarySection() {
   if (isLoading || !preferences) {
     return (
       <div className="space-y-6">
-        <div>
-          <h3 className="text-section font-normal">{t('summary.title')}</h3>
+        <div className="border-b pb-4">
+          <h2 className="text-section font-normal">{t('summary.title')}</h2>
           <p className="text-sm text-muted-foreground">{t('summary.description')}</p>
         </div>
-        <div className="space-y-4 rounded-lg border p-4">
+        <div className="space-y-4 rounded-lg border bg-card p-4">
           <Skeleton className="h-6 w-32" />
           <Skeleton className="h-8 w-full" />
           <Skeleton className="h-6 w-32" />
@@ -91,12 +91,12 @@ export function SummarySection() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h3 className="text-section font-normal">{t('summary.title')}</h3>
+      <div className="border-b pb-4">
+        <h2 className="text-section font-normal">{t('summary.title')}</h2>
         <p className="text-sm text-muted-foreground">{t('summary.description')}</p>
       </div>
 
-      <div className="space-y-6 rounded-lg border p-4">
+      <div className="space-y-6 rounded-lg border bg-card p-4">
         {summaryProfilesEnabled && (
           <SummaryProfileSelect
             value={normalizeSummaryProfile(preferences.summary_profile)}

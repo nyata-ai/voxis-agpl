@@ -2,6 +2,16 @@ import { describe, it, expect, vi, afterEach } from 'vitest'
 import { render, screen, fireEvent } from '@testing-library/react'
 import { CaptureSourceSelector } from './CaptureSourceSelector'
 
+const MIXED_UNSUPPORTED = "Meeting audio needs Chrome or Edge on a computer. This browser cannot share meeting audio."
+
+/** What Chrome and Edge expose: display capture that can carry shared audio. */
+function chromiumMediaDevices() {
+  return {
+    getDisplayMedia: vi.fn(),
+    getSupportedConstraints: () => ({ deviceId: true, suppressLocalAudioPlayback: true }),
+  }
+}
+
 describe('CaptureSourceSelector', () => {
   afterEach(() => {
     vi.unstubAllGlobals()
@@ -22,7 +32,7 @@ describe('CaptureSourceSelector', () => {
   it('calls onChange when meeting audio is selected', () => {
     const onChange = vi.fn()
     Object.defineProperty(navigator, 'mediaDevices', {
-      value: { getDisplayMedia: vi.fn() },
+      value: chromiumMediaDevices(),
       configurable: true,
     })
 
@@ -53,13 +63,28 @@ describe('CaptureSourceSelector', () => {
 
     expect(screen.getByRole('radio', { name: /meeting audio/i })).toBeDisabled()
     expect(
-      screen.getByText('This browser cannot open a sharing picker. Use Chrome or Edge to share tab audio.'),
+      screen.getByText(MIXED_UNSUPPORTED),
     ).toBeInTheDocument()
+  })
+
+  it('disables meeting audio where the sharing picker cannot carry sound (Firefox, Safari)', () => {
+    Object.defineProperty(navigator, 'mediaDevices', {
+      value: {
+        getDisplayMedia: vi.fn(),
+        getSupportedConstraints: () => ({ deviceId: true, displaySurface: true }),
+      },
+      configurable: true,
+    })
+
+    render(<CaptureSourceSelector value="microphone" onChange={vi.fn()} />)
+
+    expect(screen.getByRole('radio', { name: /meeting audio/i })).toBeDisabled()
+    expect(screen.getByText(MIXED_UNSUPPORTED)).toBeInTheDocument()
   })
 
   it('keeps meeting audio available from the display-capture API without browser sniffing', () => {
     Object.defineProperty(navigator, 'mediaDevices', {
-      value: { getDisplayMedia: vi.fn() },
+      value: chromiumMediaDevices(),
       configurable: true,
     })
 

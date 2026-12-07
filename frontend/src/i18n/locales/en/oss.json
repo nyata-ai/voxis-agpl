@@ -16,9 +16,9 @@
     "uploadBody": "Add an audio file from this device.",
     "welcome": "Welcome, {{name}}.",
     "defaultName": "there",
-    "dataFlow": "Audio goes to Speechmatics for transcription. Transcripts go to your local Gemma endpoint for AI features.",
+    "dataFlow": "Audio goes to the transcription service this installation uses (Speechmatics by default). Transcripts go to your local Gemma endpoint for AI features.",
     "libraryTitle": "Your library",
-    "libraryBody": "{{files}} audio files are stored in this organization.",
+    "libraryBody": "{{files}} audio files are stored in this organisation.",
     "statsUnavailable": "The library is still available while dashboard counts are unavailable.",
     "openLibrary": "Open library",
     "recordCatalog": "Live",
@@ -47,7 +47,8 @@
     "pagination": "Library pages",
     "previous": "Previous page",
     "next": "Next page",
-    "page": "Page {{page}} of {{pages}} of audio and metadata results."
+    "page": "Page {{page}} of {{pages}} of audio and metadata results.",
+    "transcriptSearching": "Searching transcripts…"
   },
   "login": {
     "title": "Sign in to Voxis",
@@ -60,12 +61,12 @@
   "landing": {
     "eyebrow": "Open-source transcription",
     "title": "Inspectable audio transcription with local AI summaries.",
-    "summary": "Voxis keeps the application, encrypted storage, identity service, and Gemma endpoint under the installation owner’s control. Speechmatics processes audio through its cloud API using the owner’s credentials.",
+    "summary": "Voxis keeps the application, encrypted storage, identity service, and Gemma endpoint under the installation owner’s control. By default, transcription uses the owner’s own Speechmatics account.",
     "signIn": "Sign in",
     "guide": "User guide",
     "setup": "Read setup guide",
     "audioTitle": "Audio processing",
-    "audioBody": "Audio is sent to Speechmatics’ cloud API. Speechmatics also offers an on-premises deployment under separate licensing and deployment arrangements; it is not verified end to end for this release.",
+    "audioBody": "By default, audio is sent to Speechmatics’ cloud API with the operator’s credentials. The operator can instead run the Speechmatics on-premises container, which Speechmatics licenses separately and which Voxis has so far been tested with only against a simulated container, or opt in to Microsoft MAI-Transcribe.",
     "aiTitle": "Local AI",
     "aiBody": "Summaries use the local google/gemma-4-12B-it model or the official QAT GGUF variant selected by the operator.",
     "securityTitle": "Security boundary",
@@ -78,21 +79,21 @@
   },
   "security": {
     "label": "Data flow",
-    "audio": "Audio is sent to Speechmatics",
+    "audio": "Audio is sent to the configured transcription service",
     "transcript": "Transcript is sent to local Gemma",
     "boundary": "Host administrators are in the trust boundary"
   },
   "legal": {
     "termsTitle": "Voxis terms and licensing",
     "licenseNotice": "Voxis is open-source software published by {{publisher}} under the GNU Affero General Public License, version 3 only (AGPL-3.0-only). It comes without warranty.",
-    "distribution": "If you distribute copies, preserve the license and copyright notices. If you distribute binaries, provide the corresponding source as the license requires.",
+    "distribution": "If you distribute copies, preserve the licence and copyright notices. If you distribute binaries, provide the corresponding source as the licence requires.",
     "network": "If you modify Voxis and users interact with your version over a network, prominently offer those users its complete corresponding source at no charge. Third-party software and services have their own terms.",
     "source": "Download source code",
-    "license": "Read the full license",
-    "thirdParty": "Third-party licenses",
+    "license": "Read the full licence",
+    "thirdParty": "Third-party licences",
     "dataTitle": "Data flow and security boundaries",
-    "dataFlow": "Voxis sends audio to Speechmatics’ cloud API with the installation owner’s credentials, under a generic filename. Speechmatics returns the transcript, and Voxis then asks it to delete the job. Transcripts are sent to the local Gemma endpoint for AI features. The application stores media, transcripts, and summaries in encrypted form.",
-    "boundary": "Plaintext can exist temporarily while media is validated, processed, or sent to Speechmatics. The local key service exports keys to the running application, which caches key material in memory. A host administrator who can access the running process and keys is in the trust boundary.",
+    "dataFlow": "By default, Voxis sends audio to Speechmatics’ cloud API with the installation owner’s credentials, under a generic filename. Speechmatics returns the transcript, and Voxis then asks it to delete the job. If the operator runs the Speechmatics on-premises container instead, audio stays on the operator’s own servers; if the operator opts in to Microsoft MAI-Transcribe, audio is sent to Microsoft’s service. Transcripts are sent to the local Gemma endpoint for AI features. The application stores media, transcripts, and summaries in encrypted form.",
+    "boundary": "Plaintext can exist temporarily while media is validated, processed, or sent for transcription. The local key service exports keys to the running application, which caches key material in memory. A host administrator who can access the running process and keys is in the trust boundary.",
     "retention": "Deleting a recording permanently removes its audio, transcripts, summaries, and file details from the server. Copies in existing backups remain until the operator deletes or rotates those backups."
   },
   "admin": {
@@ -123,7 +124,7 @@
     "model": "Model",
     "runtime": "Runtime",
     "revision": "Revision",
-    "quantization": "Quantization",
+    "quantization": "Quantisation",
     "usageAvailable": "Usage available",
     "yes": "yes",
     "no": "no",

@@ -12,9 +12,9 @@ interface CaptureState {
 }
 
 // Single source of truth for the unified capture dialog. Every entry point —
-// header quick actions, the dashboard ActionTriad, and the `?capture=` deep
-// link — drives this one store, so there is exactly one live modal tree with
-// one set of form state instead of one per trigger.
+// the sidebar and phone-bar New transcript buttons, the dashboard ActionTriad,
+// and the `?capture=` deep link — drives this one store, so there is exactly
+// one live modal tree with one set of form state instead of one per trigger.
 //
 // `tab` survives close on purpose: reopening returns the user to the channel
 // they last used, and the deep-link/trigger paths always pass an explicit tab.

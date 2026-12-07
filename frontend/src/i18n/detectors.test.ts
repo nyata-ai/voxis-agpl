@@ -33,7 +33,7 @@ describe('toSupportedLocale', () => {
   it('reduces a regional variant to its base language', () => {
     expect(toSupportedLocale('de-DE')).toBe('de')
     expect(toSupportedLocale('de-CH')).toBe('de')
-    expect(toSupportedLocale('ja-JP')).toBe('ja')
+    expect(toSupportedLocale('id-ID')).toBe('id')
     expect(toSupportedLocale('en-US')).toBe('en')
   })
 
@@ -63,6 +63,12 @@ describe('toSupportedLocale', () => {
     expect(toSupportedLocale('xx')).toBeUndefined()
     expect(toSupportedLocale('')).toBeUndefined()
   })
+
+  it('treats the retired UI languages as unsupported', () => {
+    for (const tag of ['ja', 'ja-JP', 'ko-KR', 'es-419', 'fr-FR', 'ru']) {
+      expect(toSupportedLocale(tag), tag).toBeUndefined()
+    }
+  })
 })
 
 describe('preferredNavigatorDetector', () => {
@@ -79,23 +85,31 @@ describe('preferredNavigatorDetector', () => {
 
   it('returns a normalised non-English preference', () => {
     withNavigatorLanguages(['de-DE'], () => expect(lookup()).toBe('de'))
-    withNavigatorLanguages(['ja-JP', 'en-US'], () => expect(lookup()).toBe('ja'))
+    withNavigatorLanguages(['id-ID', 'en-US'], () => expect(lookup()).toBe('id'))
     withNavigatorLanguages(['zh'], () => expect(lookup()).toBe('zh-CN'))
   })
 
   // A mixed list is a real choice, so the first supported entry wins — English
   // included. Unsupported entries are still skipped.
   it('returns the first supported entry of a mixed list, English included', () => {
-    withNavigatorLanguages(['en-GB', 'pt-BR', 'ko'], () => expect(lookup()).toBe('en'))
-    withNavigatorLanguages(['ja-JP', 'en-US'], () => expect(lookup()).toBe('ja'))
-    withNavigatorLanguages(['pt-BR', 'ko'], () => expect(lookup()).toBe('ko'))
+    withNavigatorLanguages(['en-GB', 'pt-BR', 'de'], () => expect(lookup()).toBe('en'))
+    withNavigatorLanguages(['zh-TW', 'en-US'], () => expect(lookup()).toBe('zh-CN'))
+    withNavigatorLanguages(['pt-BR', 'de'], () => expect(lookup()).toBe('de'))
+  })
+
+  // A retired UI language is no signal: a Japanese browser reports nothing, and
+  // one that also lists English gets English rather than Japanese.
+  it('never returns a retired UI language', () => {
+    withNavigatorLanguages(['ja-JP'], () => expect(lookup()).toBeUndefined())
+    withNavigatorLanguages(['ja-JP', 'en-US'], () => expect(lookup()).toBe('en'))
+    withNavigatorLanguages(['ko-KR', 'fr-FR', 'de-DE'], () => expect(lookup()).toBe('de'))
   })
 
   // Regression: skipping every English entry handed the entire app to a
-  // secondary language. A US reader who added Spanish for web content still
+  // secondary language. A US reader who added German for web content still
   // wants the software in English.
-  it('keeps English when Spanish is only a secondary language', () => {
-    withNavigatorLanguages(['en-US', 'es-419'], () => expect(lookup()).toBe('en'))
+  it('keeps English when German is only a secondary language', () => {
+    withNavigatorLanguages(['en-US', 'de-DE'], () => expect(lookup()).toBe('en'))
   })
 
   it('returns undefined when no entry is supported', () => {
@@ -125,10 +139,10 @@ describe('preferredNavigatorDetector precedence against the timezone', () => {
   it.each<[string[], string, string | undefined]>([
     [['en-US', 'id'], 'Asia/Jakarta', undefined],
     [['en-US', 'id'], 'America/New_York', 'en'],
-    [['en-US', 'es-419'], 'America/New_York', 'en'],
-    [['en-US', 'es-419'], 'Asia/Jakarta', undefined],
+    [['en-US', 'de-DE'], 'America/New_York', 'en'],
+    [['en-US', 'de-DE'], 'Asia/Jakarta', undefined],
     [['de-DE', 'id'], 'Asia/Jakarta', 'de'],
-    [['ja-JP', 'en-US'], 'Europe/Berlin', 'ja'],
+    [['zh-CN', 'en-US'], 'Europe/Berlin', 'zh-CN'],
     [['en-US', 'en'], 'Asia/Jakarta', undefined],
     [['en-US', 'en'], 'America/New_York', 'en'],
   ])('%j in %s yields %s', (langs, zone, expected) => {

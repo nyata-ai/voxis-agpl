@@ -56,6 +56,10 @@ type MediaRepository interface {
 	// UpdateScanStatus updates the malware scan status for a media record.
 	UpdateScanStatus(ctx context.Context, id, status string) error
 
+	// ExpireStalePendingScans moves ready media that has sat in scan_pending
+	// since before cutoff to scan_error and returns their IDs. Bounded by limit.
+	ExpireStalePendingScans(ctx context.Context, cutoff time.Time, limit int) ([]string, error)
+
 	// MarkAudioDeleted clears active audio encryption metadata after retention deletion.
 	MarkAudioDeleted(ctx context.Context, mediaID, storageKey string, deletedAt time.Time) (*domain.Media, error)
 

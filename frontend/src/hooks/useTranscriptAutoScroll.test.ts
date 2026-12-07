@@ -518,7 +518,7 @@ describe('useTranscriptAutoScroll', () => {
       expect(landingTop(el)).toBe(2000 - (16 + (free - 40) / 2))
     })
 
-    it('lands the turn below the sticky find row', () => {
+    it('lands a long turn below the sticky find row', () => {
       const row = document.createElement('div')
       row.setAttribute('data-reader-find', '')
       Object.defineProperty(row, 'offsetHeight', { value: 60 })
@@ -530,6 +530,48 @@ describe('useTranscriptAutoScroll', () => {
       } finally {
         row.remove()
       }
+    })
+
+    it('centres a short turn above the docked player', () => {
+      const dock = document.createElement('div')
+      dock.setAttribute('data-reader-dock', '')
+      Object.defineProperty(dock, 'offsetHeight', { value: 100 })
+      document.body.appendChild(dock)
+      try {
+        const el = createMockElement()
+        el.getBoundingClientRect = () => ({ top: 2000, height: 40 }) as DOMRect
+        const free = window.innerHeight - 100 - 16
+        expect(landingTop(el)).toBe(2000 - (16 + (free - 40) / 2))
+      } finally {
+        dock.remove()
+      }
+    })
+
+    it('scrolls nothing while the transcript is out of sight, and catches up on return', () => {
+      const container = createMockContainer()
+      const containerRef = { current: container }
+      const windowScroll = vi.spyOn(window, 'scrollTo').mockImplementation(() => {})
+      windowScroll.mockClear()
+      const el = createMockElement()
+      el.getBoundingClientRect = () => ({ top: 900, height: 40 }) as DOMRect
+      const { result, rerender } = renderHook(
+        ({ activeId, paused }) =>
+          useTranscriptAutoScroll({
+            containerRef,
+            activeSegmentId: activeId,
+            isFollowing: true,
+            onFollowingChange: vi.fn(),
+            scrollMode: 'window',
+            paused,
+          }),
+        { initialProps: { activeId: null as number | null, paused: true } },
+      )
+      act(() => result.current.registerSegmentRef(1, el))
+      rerender({ activeId: 1, paused: true })
+      expect(windowScroll).not.toHaveBeenCalled()
+
+      rerender({ activeId: 1, paused: false })
+      expect(windowScroll).toHaveBeenCalledTimes(1)
     })
 
     it('keeps follow on when the page is scrolled while nothing plays', () => {
@@ -576,32 +618,25 @@ describe('useTranscriptAutoScroll', () => {
     })
 
     describe('pressing play', () => {
-      let dock: HTMLElement | null = null
-
-      afterEach(() => {
-        dock?.remove()
-        dock = null
-      })
-
       /** Renders a paused, following window-mode reader whose active turn sits
-       *  at `top` in the viewport. jsdom's window is 768 tall. */
+       *  at `top` in the viewport. jsdom's window is 768 tall. `scrolledIn`
+       *  says whether the reader has scrolled the page into the transcript
+       *  (its top above the screen) or is still at the head of the page. A
+       *  missing active turn leaves the transcript as a whole at `top`. */
       function pausedReader({
         top = 2000,
         activeSegmentId = 1 as number | null,
         isFollowing = true,
         scrollMode = 'window' as 'window' | 'container',
-        docked = true,
+        scrolledIn = true,
       } = {}) {
-        if (docked && !dock) {
-          dock = document.createElement('div')
-          dock.dataset.testid = 'reader-mini-dock'
-          document.body.append(dock)
-        }
         const container = createMockContainer()
         const turn = createMockElement()
         const rect = { top, bottom: top + 40, height: 40 } as DOMRect
         turn.getBoundingClientRect = () => rect
-        container.getBoundingClientRect = () => rect
+        const containerTop = activeSegmentId === null ? top : scrolledIn ? -1000 : 600
+        container.getBoundingClientRect = () =>
+          ({ top: containerTop, bottom: containerTop + 5000, height: 5000 }) as DOMRect
         const containerRef = { current: container }
         const onFollowingChange = vi.fn()
         const hook = renderHook(
@@ -634,11 +669,12 @@ describe('useTranscriptAutoScroll', () => {
       })
 
       it('judges the transcript as a whole between turns', () => {
-        const away = pausedReader({ top: 2000, activeSegmentId: null })
+        // Its top has scrolled above the screen, and so has all of it.
+        const away = pausedReader({ top: -6000, activeSegmentId: null })
         away.rerender({ isPlaying: true })
         expect(away.onFollowingChange).toHaveBeenCalledWith(false)
 
-        const here = pausedReader({ top: 200, activeSegmentId: null })
+        const here = pausedReader({ top: -200, activeSegmentId: null })
         here.rerender({ isPlaying: true })
         expect(here.onFollowingChange).not.toHaveBeenCalled()
       })
@@ -649,8 +685,8 @@ describe('useTranscriptAutoScroll', () => {
         expect(onFollowingChange).not.toHaveBeenCalled()
       })
 
-      it('keeps follow when play is pressed on the audio card, with the transcript below the fold', () => {
-        const { rerender, onFollowingChange } = pausedReader({ top: 2000, docked: false })
+      it('keeps follow when play is pressed at the head of the page, with the transcript below the fold', () => {
+        const { rerender, onFollowingChange } = pausedReader({ top: 2000, scrolledIn: false })
         rerender({ isPlaying: true })
         expect(onFollowingChange).not.toHaveBeenCalled()
       })

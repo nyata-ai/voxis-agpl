@@ -49,11 +49,11 @@ describe('ApiKeysSection', () => {
     setupDefaultMocks()
     render(<ApiKeysSection />)
 
-    expect(screen.getByText('API Keys')).toBeInTheDocument()
+    expect(screen.getByText('API keys')).toBeInTheDocument()
     expect(screen.getByText(/programmatic access/i)).toBeInTheDocument()
   })
 
-  it('renders Create API Key button', () => {
+  it('renders Create API key button', () => {
     setupDefaultMocks()
     render(<ApiKeysSection />)
 
@@ -114,8 +114,10 @@ describe('ApiKeysSection', () => {
       },
     ])
     render(<ApiKeysSection />)
-    const row = screen.getByText('Production Key').closest('.rounded-lg')
-    expect(row).toHaveClass('flex-wrap', 'gap-3')
+    // Counsel: keys are ruled rows, not boxed cards.
+    const row = screen.getByText('Production Key').closest('.flex-wrap.gap-3')
+    expect(row).toHaveClass('py-4')
+    expect(row).not.toHaveClass('rounded-lg')
     expect(row?.firstElementChild).toHaveClass('min-w-0')
   })
 
@@ -138,27 +140,27 @@ describe('ApiKeysSection', () => {
     expect(screen.getByText(/Last used:.*Never/)).toBeInTheDocument()
   })
 
-  it('opens create dialog when clicking Create API Key', async () => {
+  it('opens create dialog when clicking Create API key', async () => {
     const user = userEvent.setup()
     setupDefaultMocks()
     render(<ApiKeysSection />)
 
     await user.click(screen.getByRole('button', { name: /create api key/i }))
 
-    expect(screen.getByText(/create new api key/i)).toBeInTheDocument()
+    expect(screen.getByRole('dialog', { name: 'New API key' })).toBeInTheDocument()
     expect(screen.getByLabelText(/key name/i)).toBeInTheDocument()
   })
 
   it('renders create dialog scope text from the locale catalog', async () => {
     const user = userEvent.setup()
-    i18n.addResource('en', 'settings', 'apiKeys.scopeOptions.mediaRead.label', 'Localized Media Read')
+    i18n.addResource('en', 'settings', 'apiKeys.scopeOptions.mediaRead.label', 'Localized Media read')
     i18n.addResource('en', 'settings', 'apiKeys.scopeOptions.mediaRead.description', 'Localized media description')
     setupDefaultMocks()
     render(<ApiKeysSection />)
 
     await user.click(screen.getByRole('button', { name: /create api key/i }))
 
-    expect(screen.getByText('Localized Media Read')).toBeInTheDocument()
+    expect(screen.getByText('Localized Media read')).toBeInTheDocument()
     expect(screen.getByText(/Localized media description/)).toBeInTheDocument()
   })
 
@@ -239,8 +241,8 @@ describe('ApiKeysSection', () => {
     const copyButton = screen.getByRole('button', { name: /copy api key/i })
     await user.click(copyButton)
 
-    // Verify the button text changed to "Copied!" which confirms the handler ran
-    expect(await screen.findByText('Copied!')).toBeInTheDocument()
+    // Verify the button text changed to "Copied" which confirms the handler ran
+    expect(await screen.findByText('Copied')).toBeInTheDocument()
   })
 
   it('shows platform tabs in created dialog', async () => {
@@ -329,7 +331,7 @@ describe('ApiKeysSection', () => {
     await user.click(screen.getByRole('button', { name: /revoke/i }))
 
     // Confirmation dialog should appear
-    expect(screen.getByText(/are you sure/i)).toBeInTheDocument()
+    expect(screen.getByText('Revoke this API key?')).toBeInTheDocument()
 
     // Confirm the revocation
     await user.click(screen.getByRole('button', { name: /^revoke$/i }))

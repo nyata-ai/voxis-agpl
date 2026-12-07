@@ -13,11 +13,11 @@ export function TranscriptionSection() {
   if (isLoading || !preferences) {
     return (
       <div className="space-y-6">
-        <div>
-          <h3 className="text-section font-normal">{t('transcription.title')}</h3>
+        <div className="border-b pb-4">
+          <h2 className="text-section font-normal">{t('transcription.title')}</h2>
           <p className="text-sm text-muted-foreground">{t('transcription.description')}</p>
         </div>
-        <div className="space-y-4 rounded-lg border p-4">
+        <div className="space-y-4 rounded-lg border bg-card p-4">
           <Skeleton className="h-10 w-full" />
           <Skeleton className="h-6 w-48" />
         </div>
@@ -27,12 +27,12 @@ export function TranscriptionSection() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h3 className="text-section font-normal">{t('transcription.title')}</h3>
+      <div className="border-b pb-4">
+        <h2 className="text-section font-normal">{t('transcription.title')}</h2>
         <p className="text-sm text-muted-foreground">{t('transcription.description')}</p>
       </div>
 
-      <div className="space-y-6 rounded-lg border p-4">
+      <div className="space-y-6 rounded-lg border bg-card p-4">
         <div>
           <LanguageSelector
             languages={preferences.default_languages}

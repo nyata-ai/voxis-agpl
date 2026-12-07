@@ -4,7 +4,7 @@
     "cancel": "Cancel"
   },
   "compat": {
-    "title": "Browser Not Supported",
+    "title": "Browser not supported",
     "message": "Your browser does not support audio recording. Please use a recent version of Chrome, Firefox, Edge, or Safari 18.4+."
   },
   "mic": {
@@ -25,7 +25,7 @@
     "displayDenied": "Screen or tab sharing was cancelled or denied. Choose the meeting source and enable audio sharing.",
     "startFailed": "Failed to start recording.",
     "noDisplayAudio": "No shared audio was detected. Chrome or Edge tab audio works reliably; full-screen, native-app, and system audio depend on your browser and operating system.",
-    "audioContextSuspended": "Audio capture could not start. Click Start Recording again and keep the browser tab active.",
+    "audioContextSuspended": "Audio capture could not start. Click Start recording again and keep the browser tab active.",
     "captureEndedBeforeStart": "The shared meeting source stopped before recording began. Select it again and retry."
   },
   "timer": {
@@ -35,8 +35,8 @@
     "ariaLabel": "Audio waveform"
   },
   "recover": {
-    "titleSingle": "Recording Interrupted",
-    "titleMulti": "Interrupted Recordings",
+    "titleSingle": "Recording interrupted",
+    "titleMulti": "Interrupted recordings",
     "descriptionSingle": "A previous recording was interrupted. Would you like to recover the saved audio?",
     "descriptionMulti": "You have {{n}} interrupted recordings. Recover or discard each session.",
     "date": "Date:",
@@ -49,7 +49,7 @@
   },
   "exit": {
     "title": "Recording in progress",
-    "description": "Leaving this page stops the recording. Choose what to do with the audio captured so far — leaving without choosing would strand the recording on the server.",
+    "description": "Leaving this page stops the recording. Choose what to do with the audio captured so far — otherwise the recording will be left unfinished on the server.",
     "keep": "Keep recording",
     "stopAndSave": "Stop & save",
     "discard": "Discard recording"
@@ -58,7 +58,7 @@
     "savePartialTitle": "Save only the uploaded audio?",
     "savePartialDescription": "Audio that never reached the server will be permanently lost. The recording will be saved with only the part that was uploaded.",
     "discardTitle": "Discard this recording?",
-    "discardDescription": "The recording and every chunk already uploaded will be permanently deleted. This cannot be undone.",
+    "discardDescription": "The recording and all audio already uploaded will be permanently deleted. This cannot be undone.",
     "confirmSavePartial": "Save partial recording",
     "confirmDiscard": "Discard permanently"
   },
@@ -72,7 +72,7 @@
     "title": "Active recording found",
     "description": "A recording session is still marked active. It may still be recording in another tab or window, or it may be left over from a tab that was closed or crashed.",
     "started": "Started:",
-    "chunksUploaded": "{{n}} segment(s) uploaded so far",
+    "chunksUploaded": "Segments uploaded so far: {{n}}",
     "warning": "Taking over interrupts that session. If it is still recording elsewhere, that recording stops and only the audio already uploaded can be recovered.",
     "takeOver": "Take over",
     "takingOver": "Taking over...",
@@ -81,7 +81,7 @@
   "idle": {
     "title": "Ready to record",
     "detecting": "Detecting microphone...",
-    "start": "Start Recording"
+    "start": "Start recording"
   },
   "status": {
     "recording": "Recording",
@@ -96,30 +96,31 @@
   "documentTitle": {
     "paused": "Paused",
     "recording": "Recording",
+    "noMeetingAudio": "No meeting audio",
     "withApp": "{{prefix}} — Voxis"
   },
   "completing": {
-    "title": "Finalizing your recording...",
+    "title": "Finalising your recording...",
     "uploadingRemaining": "Uploading remaining audio... ({{done}} of {{total}})",
     "processing": "Processing audio...",
     "uploadFailedTitle": "Upload failed",
-    "uploadFailedBody": "The remaining audio could not be uploaded (error {{status}}), so {{n}} segment(s) are stuck. Retry, or continue with the audio already uploaded.",
+    "uploadFailedBody": "The remaining audio could not be uploaded (error {{status}}; unsent segments: {{n}}). Retry, or continue with the audio already uploaded.",
     "retryUpload": "Retry upload",
-    "saveUploaded": "Save what's uploaded",
+    "saveUploaded": "Save uploaded audio",
     "discardRecording": "Discard recording",
     "localWriteWarning": "Some audio could not be stored on this device, so the end of this recording may be missing."
   },
   "error": {
-    "title": "Recording Error",
+    "title": "Recording error",
     "fallback": "An unexpected error occurred.",
-    "tryAgain": "Try Again"
+    "tryAgain": "Try again"
   },
   "upload": {
     "saving": "Saving... ({{n}} unsent)"
   },
   "toast": {
     "autoStop": "Recording automatically stopped after 8 hours.",
-    "uploadInterrupted": "Upload interrupted — recording paused. Check your connection.",
+    "uploadInterrupted": "This device is running out of space for unsent audio, so recording has paused. Reconnect to the internet to send it, then resume.",
     "micDenied": "Microphone access denied.",
     "startSessionFailed": "Failed to start recording session.",
     "startFailed": "Failed to start recording.",
@@ -135,11 +136,14 @@
     "chunkWriteFailed": "This device could not store the latest audio. Recording stopped to protect what has already been captured.",
     "trailingAudioMissing": "Some audio could not be stored on this device, so the end of this recording may be missing.",
     "meetingWithoutMicrophone": "Meeting audio will continue without your microphone.",
+    "microphoneDisconnected": "The microphone was disconnected. Voxis is saving the recording.",
+    "microphoneRestored": "Your microphone is back. Your voice is being recorded again.",
+    "meetingAudioSilent": "No sound has come from the meeting for a minute. If people are speaking, Voxis cannot hear them: check that audio sharing is on and that the meeting plays through your default speaker or headset.",
     "meetingAudioMuted": "Shared meeting audio was muted. Check the browser sharing indicator.",
     "microphoneMuted": "Microphone audio was muted. Check your device.",
-    "recoveredAfterOffline": "Your connection interrupted the recording. The saved audio is processing now.",
+    "recoveredAfterOffline": "A lost connection interrupted the recording. The saved audio is processing now.",
     "activeSessionExists": "Another recording session is already active. Recover or discard it before starting a new one.",
-    "recoverPartialUpload": "{{n}} locally saved segment(s) could not be attached. Recovering with the audio the server already has.",
+    "recoverPartialUpload": "Some locally saved audio could not be included (unsent segments: {{n}}). Recovering with the audio already uploaded.",
     "releasedActiveSession": "A recording session was left open. You can recover or discard it now.",
     "takeOverFailed": "Could not take over the recording session. Please try again."
   },
@@ -148,7 +152,7 @@
     "microphone": "Microphone",
     "mixed": "Meeting audio",
     "mixedHelp": "Chrome and Edge can share tab audio. Full-screen, native-app, and system audio depend on your browser and operating system.",
-    "mixedUnsupported": "This browser cannot open a sharing picker. Use Chrome or Edge to share tab audio."
+    "mixedUnsupported": "Meeting audio needs Chrome or Edge on a computer. This browser cannot share meeting audio."
   },
   "tape": {
     "caption": "Sent every 30 seconds and stored encrypted",

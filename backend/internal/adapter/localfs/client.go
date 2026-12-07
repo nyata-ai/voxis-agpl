@@ -221,12 +221,20 @@ func (c *Client) SignedURL(_ context.Context, _ string, _ time.Duration) (string
 }
 
 // ListByPrefix returns all object keys (base-relative, forward-slash) that start
-// with prefix. Transient temp/probe files are skipped. The walk is bounded and
-// skips unreadable entries rather than aborting the whole listing.
-func (c *Client) ListByPrefix(_ context.Context, prefix string) ([]string, error) {
+// with prefix. Transient temp/probe files are skipped. The walk covers only the
+// directory holding the prefix (up to its last "/"), stops when ctx ends, is
+// bounded, and skips unreadable entries rather than aborting the whole listing.
+func (c *Client) ListByPrefix(ctx context.Context, prefix string) ([]string, error) {
+	root, err := c.prefixWalkRoot(prefix)
+	if err != nil || root == "" {
+		return nil, err
+	}
 	var keys []string
 	count := 0
-	walkErr := filepath.WalkDir(c.baseDir, func(p string, d os.DirEntry, err error) error {
+	walkErr := filepath.WalkDir(root, func(p string, d os.DirEntry, err error) error {
+		if ctxErr := ctx.Err(); ctxErr != nil {
+			return ctxErr
+		}
 		if err != nil {
 			c.logger.Warn("localfs list: skipping unreadable path", "path", p, "error", err)
 			if d != nil && d.IsDir() {
@@ -256,6 +264,24 @@ func (c *Client) ListByPrefix(_ context.Context, prefix string) ([]string, error
 	}
 	sort.Strings(keys)
 	return keys, nil
+}
+
+// prefixWalkRoot returns the directory ListByPrefix walks: the part of prefix
+// up to its last "/" (the whole tree when there is none), or "" when that
+// directory does not exist, meaning nothing is stored under prefix.
+func (c *Client) prefixWalkRoot(prefix string) (string, error) {
+	i := strings.LastIndex(prefix, "/")
+	if i <= 0 {
+		return c.baseDir, nil
+	}
+	dir, err := c.resolve(prefix[:i])
+	if err != nil {
+		return "", err
+	}
+	if _, statErr := os.Stat(dir); errors.Is(statErr, os.ErrNotExist) {
+		return "", nil
+	}
+	return dir, nil
 }
 
 // BucketSize sums the sizes and counts of every stored object by walking the tree.
