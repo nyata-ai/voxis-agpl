@@ -79,7 +79,8 @@ export function LanguageSelector({
   }
 
   function onKeyDown(event: KeyboardEvent<HTMLInputElement>) {
-    if (visible.length === 0) return
+    // Enter and the arrows belong to the IME while it is composing (Chinese input).
+    if (event.nativeEvent.isComposing || visible.length === 0) return
     const last = visible.length - 1
     if (event.key === 'ArrowDown') setActiveIndex(Math.min(activeIndex + 1, last))
     else if (event.key === 'ArrowUp') setActiveIndex(Math.max(activeIndex - 1, 0))
