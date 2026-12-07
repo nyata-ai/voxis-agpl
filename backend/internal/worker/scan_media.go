@@ -75,50 +75,81 @@ func NewScanMediaWorker(
 // scanTimeout is the maximum duration for a single scan operation.
 const scanTimeout = 15 * time.Minute
 
+// finalStatusWriteTimeout bounds the scan_error write after a final failed
+// attempt. That write runs on a context detached from the job's, because a job
+// that hit its River timeout has an already-canceled context.
+const finalStatusWriteTimeout = 10 * time.Second
+
+// StaleSignatureAge is the signature database age past which scans log an
+// error. freshclam checks several times a day, so three days means updates
+// have been failing for a while.
+const StaleSignatureAge = 72 * time.Hour
+
 // Timeout returns the maximum duration a scan job may run.
 func (w *ScanMediaWorker) Timeout(*river.Job[ScanMediaJobArgs]) time.Duration {
 	return scanTimeout + time.Minute // extra buffer for download/decrypt
 }
 
-// Work executes the malware scan pipeline:
-//  1. Load media from DB
-//  2. Validate org isolation
-//  3. Skip deleted/failed media
-//  4. If no scanner configured, mark scan_skipped
-//  5. Check scanner availability (retry if unavailable)
-//  6. Download encrypted file, decrypt, and stream to scanner
-//  7. Update scan status based on result
+// Work runs one scan attempt. Every failure except a permanent one (media
+// gone, deleted or in another org; clamd stopping at a configured limit) is
+// retried with the media still in scan_pending, so a passing clamd restart does not flash "failed security
+// scan" at the user. When the final attempt fails too, the media moves to
+// scan_error: it stays blocked, visibly, instead of waiting for a job that
+// will never run again.
 func (w *ScanMediaWorker) Work(ctx context.Context, job *river.Job[ScanMediaJobArgs]) error {
-	args := job.Args
-	logger := w.logger.With("media_id", args.MediaID, "org_id", args.OrgID)
+	logger := w.logger.With("media_id", job.Args.MediaID, "org_id", job.Args.OrgID)
 
-	// 1–3. Load media record and validate it is scannable.
+	err := w.scanOnce(ctx, job.Args, logger)
+	if err == nil || isJobCancel(err) {
+		return err
+	}
+	// clamd stopped at a configured limit. The same bytes trip the same limit
+	// on every attempt, so retrying would only hold a scanning worker (up to
+	// MaxScanTime, 8 minutes) and make the user wait hours for the same answer.
+	// MaxScanTime is the one limit load could in theory affect, but the 8-minute
+	// cap is about 4.5x the slowest measured scan (753 MiB WebM, 104 s), so it
+	// is final too.
+	if errors.Is(err, port.ErrScanIncomplete) {
+		w.markScanError(ctx, job.Args.MediaID, logger)
+		return river.JobCancel(fmt.Errorf("scan incomplete, not retried: %w", err))
+	}
+	if job.MaxAttempts > 0 && job.Attempt >= job.MaxAttempts {
+		w.markScanError(ctx, job.Args.MediaID, logger)
+		return river.JobCancel(fmt.Errorf("scan failed on final attempt %d: %w", job.Attempt, err))
+	}
+	return err
+}
+
+// scanOnce executes the malware scan pipeline:
+//  1. Load media from DB, validate org isolation, skip deleted/failed media
+//  2. If no scanner configured, mark scan_skipped
+//  3. Check scanner availability (retry if unavailable)
+//  4. Download encrypted file, decrypt, and stream to scanner
+//  5. Update scan status based on result
+func (w *ScanMediaWorker) scanOnce(ctx context.Context, args ScanMediaJobArgs, logger *slog.Logger) error {
 	media, err := w.loadScanTarget(ctx, args, logger)
 	if err != nil {
 		return err
 	}
 
-	// 4. If scanner is nil (not configured), mark as skipped.
 	if w.scanner == nil {
 		if updateErr := w.mediaRepo.UpdateScanStatus(ctx, args.MediaID, domain.ScanStatusSkipped); updateErr != nil {
-			logger.Warn("failed to set scan_skipped", "error", updateErr)
+			return fmt.Errorf("set scan_skipped: %w", updateErr)
 		}
 		logger.Info("no scanner configured, marking scan_skipped")
 		return nil
 	}
 
-	// 5. Check scanner availability — transient retry if unavailable.
-	if availErr := w.checkScannerAvailable(ctx, job, logger); availErr != nil {
-		return availErr
+	if !w.scanner.Available(ctx) {
+		logger.Warn("scanner not available, will retry")
+		return errors.New("scanner not available")
 	}
+	w.warnIfSignaturesStale(ctx, logger)
 
-	// 6–7. Download, decrypt, and stream to the scanner.
 	result, err := w.decryptAndScan(ctx, args, media, logger)
 	if err != nil {
 		return err
 	}
-
-	// 8. Update status based on result.
 	return w.recordScanResult(ctx, args, media, result, logger)
 }
 
@@ -151,23 +182,31 @@ func (w *ScanMediaWorker) loadScanTarget(ctx context.Context, args ScanMediaJobA
 	return media, nil
 }
 
-// checkScannerAvailable returns a transient error to trigger a retry when the
-// scanner is unreachable, escalating to scan_error + JobCancel on the final
-// attempt so media cannot stay quarantined in scan_pending forever.
-func (w *ScanMediaWorker) checkScannerAvailable(ctx context.Context, job *river.Job[ScanMediaJobArgs], logger *slog.Logger) error {
-	if w.scanner.Available(ctx) {
-		return nil
+// markScanError moves the media to scan_error after the final attempt failed.
+// If even this write fails, ExpireStaleScansWorker moves the row later.
+func (w *ScanMediaWorker) markScanError(ctx context.Context, mediaID string, logger *slog.Logger) {
+	writeCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), finalStatusWriteTimeout)
+	defer cancel()
+	if err := w.mediaRepo.UpdateScanStatus(writeCtx, mediaID, domain.ScanStatusError); err != nil {
+		logger.Error("failed to set scan_error after final attempt", "error", err)
+		return
 	}
-	// On the final attempt, transition out of scan_pending to avoid
-	// permanent quarantine with no worker left to process it.
-	if job.MaxAttempts > 0 && job.Attempt >= job.MaxAttempts {
-		if updateErr := w.mediaRepo.UpdateScanStatus(ctx, job.Args.MediaID, domain.ScanStatusError); updateErr != nil {
-			logger.Warn("failed to set scan_error after scanner unavailable on final attempt", "error", updateErr)
-		}
-		return river.JobCancel(fmt.Errorf("scanner not available after max attempts"))
+	logger.Error("malware scan failed on every attempt, media marked scan_error")
+}
+
+// warnIfSignaturesStale logs an error when clamd's signature database is older
+// than StaleSignatureAge. The scan still runs: an old database is weaker, not
+// useless, and blocking every upload on a freshclam outage would be worse.
+func (w *ScanMediaWorker) warnIfSignaturesStale(ctx context.Context, logger *slog.Logger) {
+	built, err := w.scanner.SignatureDate(ctx)
+	if err != nil {
+		logger.Warn("could not read malware signature date", "error", err)
+		return
 	}
-	logger.Warn("scanner not available, will retry")
-	return fmt.Errorf("scanner not available")
+	if age := time.Since(built); age > StaleSignatureAge {
+		logger.Error("malware signatures are stale",
+			"signature_date", built.Format(time.DateOnly), "age_hours", int(age.Hours()))
+	}
 }
 
 // decryptAndScan downloads the encrypted object, decrypts it through an
@@ -221,20 +260,28 @@ func (w *ScanMediaWorker) decryptAndScan(
 	_ = pr.Close() //nolint:errcheck // ensure goroutine completes
 	decryptErr := <-decryptErrCh
 
-	if decryptErr != nil {
-		logger.Error("decryption failed during scan", "error", decryptErr)
-		if updateErr := w.mediaRepo.UpdateScanStatus(ctx, args.MediaID, domain.ScanStatusError); updateErr != nil {
-			logger.Warn("failed to set scan_error after decrypt failure", "error", updateErr)
-		}
-		return nil, river.JobCancel(fmt.Errorf("decrypt media for scan: %w", decryptErr))
+	// A canceled job (shutdown via StopAndCancel, a remote cancel) surfaces
+	// here as a decrypt or scan error, but it says nothing about the media.
+	// Retry it like any other failure (Work still applies the final-attempt
+	// rule).
+	if ctxErr := ctx.Err(); ctxErr != nil {
+		return nil, fmt.Errorf("scan interrupted: %w", ctxErr)
 	}
 
+	// Check the scanner first: when it fails mid-stream, closing the pipe makes
+	// the decrypt goroutine fail with io.ErrClosedPipe. That is a symptom of
+	// the scan failure, not a decryption problem.
 	if scanErr != nil {
-		logger.Error("scan failed", "error", scanErr)
-		if updateErr := w.mediaRepo.UpdateScanStatus(ctx, args.MediaID, domain.ScanStatusError); updateErr != nil {
-			logger.Warn("failed to set scan_error", "error", updateErr)
-		}
+		logger.Error("scan failed, will retry", "error", scanErr)
 		return nil, fmt.Errorf("scan media: %w", scanErr)
+	}
+	// Retried rather than canceled: a KEK provider or storage hiccup is
+	// transient, and a truly corrupt object still ends in scan_error on the
+	// final attempt. A verdict on a stream that did not decrypt in full is
+	// never used.
+	if decryptErr != nil {
+		logger.Error("decryption failed during scan, will retry", "error", decryptErr)
+		return nil, fmt.Errorf("decrypt media for scan: %w", decryptErr)
 	}
 	return result, nil
 }
@@ -256,16 +303,18 @@ func (w *ScanMediaWorker) recordScanResult(
 	}
 
 	logger.Warn("media scan detected threat", "threat_name", result.ThreatName)
-	// Mark media status as failed to prevent transcription.
-	// Update() maps to UpdateMediaEncryption which does NOT write scan_status,
-	// so we call UpdateScanStatus separately after.
-	media.Status = domain.MediaStatusFailed
-	if updateErr := w.mediaRepo.Update(ctx, media); updateErr != nil {
-		return fmt.Errorf("update media status to failed after infection: %w", updateErr)
-	}
-	// Mark scan_status as infected via dedicated query.
+	// scan_status first: if the second write fails, the retry still finds a
+	// ready row and rescans it. The other order would leave a failed row the
+	// retry skips, stuck in scan_pending.
 	if updateErr := w.mediaRepo.UpdateScanStatus(ctx, args.MediaID, domain.ScanStatusInfected); updateErr != nil {
 		return fmt.Errorf("update scan status to infected: %w", updateErr)
+	}
+	// Mark media status as failed to prevent transcription. Update() maps to
+	// UpdateMediaEncryption, which does NOT write scan_status.
+	media.Status = domain.MediaStatusFailed
+	media.ScanStatus = domain.ScanStatusInfected // keep the struct in step with the row
+	if updateErr := w.mediaRepo.Update(ctx, media); updateErr != nil {
+		return fmt.Errorf("update media status to failed after infection: %w", updateErr)
 	}
 	return nil
 }
@@ -273,4 +322,10 @@ func (w *ScanMediaWorker) recordScanResult(
 // isNotFound checks whether the error is a domain.ErrNotFound.
 func isNotFound(err error) bool {
 	return errors.Is(err, domain.ErrNotFound)
+}
+
+// isJobCancel reports whether err asks River to stop retrying.
+func isJobCancel(err error) bool {
+	var cancelErr *river.JobCancelError
+	return errors.As(err, &cancelErr)
 }

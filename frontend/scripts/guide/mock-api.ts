@@ -74,6 +74,7 @@ export async function mockApi(page: Page): Promise<string[]> {
       if (path === '/transcriptions') return json(route, { items: [TRANSCRIPTION], total: 1 })
       if (path === `/transcriptions/${TRANSCRIPTION_ID}`) return json(route, TRANSCRIPTION)
       if (path === `/transcriptions/${TRANSCRIPTION_ID}/summaries`) return json(route, SUMMARIES)
+      if (path === '/summaries') return json(route, { items: SUMMARIES, total: SUMMARIES.length })
       if (path === `/media/${MEDIA_ID}`) return json(route, MEDIA)
       if (path === `/media/${MEDIA_ID}/stream-url`) return json(route, STREAM_URL_RESPONSE)
       if (path === `/media/${MEDIA_ID}/stream`) return audio(route)

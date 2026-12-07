@@ -1,51 +1,23 @@
 import { describe, it, expect, vi, afterEach } from 'vitest'
-import { act, render, screen } from '@testing-library/react'
+import { act, render } from '@testing-library/react'
 import type { AudioPlayerHandle } from '@/components/media/AudioPlayer'
 import { useReaderPlayback, type ReaderPlayback } from './useReaderPlayback'
 
-/** The hook needs a real element on `cardRef` before its observer can attach,
- *  so these tests mount it the way the reader does and read the last value it
+/** Mounts the hook the way the reader does and reads the last value it
  *  returned. */
 let latest!: ReaderPlayback
 
-function Harness({ enabled = true }: { enabled?: boolean }) {
-  latest = useReaderPlayback(enabled)
-  return (
-    <>
-      <div ref={latest.cardRef} data-testid="card" />
-      <div ref={latest.transcriptRef} data-testid="transcript" />
-    </>
-  )
+function Harness() {
+  latest = useReaderPlayback()
+  return null
 }
 
 function makeHandle(): AudioPlayerHandle {
-  return { seek: vi.fn(), toggle: vi.fn(), setSpeed: vi.fn() }
-}
-
-/** A stand-in observer whose callback the test fires by hand. Returns how many
- *  times one was constructed, so "never observes" is testable. */
-function stubIntersectionObserver() {
-  const state = { constructed: 0, notify: null as ((intersecting: boolean) => void) | null }
-  class FakeIntersectionObserver {
-    constructor(callback: IntersectionObserverCallback) {
-      state.constructed += 1
-      state.notify = (isIntersecting) => {
-        callback([{ isIntersecting } as IntersectionObserverEntry], this as never)
-      }
-    }
-    observe() {}
-    unobserve() {}
-    disconnect() {
-      state.notify = null
-    }
-  }
-  vi.stubGlobal('IntersectionObserver', FakeIntersectionObserver)
-  return state
+  return { seek: vi.fn() }
 }
 
 describe('useReaderPlayback', () => {
   afterEach(() => {
-    vi.unstubAllGlobals()
     vi.useRealTimers()
   })
 
@@ -73,7 +45,7 @@ describe('useReaderPlayback', () => {
     // A seek is not a tick. The player echoes the new position back through the
     // same callback, so a throttle left closed would swallow a transcript click
     // that landed within 250 ms of the previous report — leaving the active
-    // turn, and the dock's controlled slider, on the old time.
+    // turn on the old time.
     it('lets a seek through the throttle that would otherwise drop it', () => {
       vi.useFakeTimers()
       const handle = makeHandle()
@@ -112,67 +84,10 @@ describe('useReaderPlayback', () => {
       act(() => {
         latest.handlers.onPlayStateChange(true)
         latest.handlers.onDurationChange(1796)
-        latest.handlers.onSpeedChange(1.25)
       })
 
       expect(latest.isPlaying).toBe(true)
       expect(latest.duration).toBe(1796)
-      expect(latest.speed).toBe(1.25)
-    })
-
-    it('drives the element through the handle it was given', () => {
-      const handle = makeHandle()
-      render(<Harness />)
-      act(() => { latest.playerRef.current = handle })
-
-      act(() => { latest.handlers.toggle() })
-      act(() => { latest.handlers.setSpeed(1.5) })
-
-      expect(handle.toggle).toHaveBeenCalledTimes(1)
-      expect(handle.setSpeed).toHaveBeenCalledWith(1.5)
-    })
-  })
-
-  describe('the mini dock', () => {
-    // jsdom has none, and neither do the browsers that would need a polyfill.
-    // A dock that showed by default would cover the page on every render.
-    it('stays down without an IntersectionObserver', () => {
-      render(<Harness />)
-      expect(latest.dockVisible).toBe(false)
-    })
-
-    it('rises once the audio card leaves the viewport, and falls again', () => {
-      const observer = stubIntersectionObserver()
-      render(<Harness />)
-      expect(latest.dockVisible).toBe(false)
-
-      act(() => { observer.notify?.(false) })
-      expect(latest.dockVisible).toBe(true)
-
-      act(() => { observer.notify?.(true) })
-      expect(latest.dockVisible).toBe(false)
-    })
-
-    it('observes nothing at all when there is no player on the page', () => {
-      const observer = stubIntersectionObserver()
-      render(<Harness enabled={false} />)
-      expect(observer.constructed).toBe(0)
-      expect(latest.dockVisible).toBe(false)
-    })
-
-    // The transcript and not the audio card: below `lg` the card sits above the
-    // words, so scrolling to it lands short of what the label promises.
-    it('sends the reader back to the transcript, not the audio card', () => {
-      render(<Harness />)
-      const card = screen.getByTestId('card')
-      const transcript = screen.getByTestId('transcript')
-      card.scrollIntoView = vi.fn()
-      transcript.scrollIntoView = vi.fn()
-
-      act(() => { latest.handlers.backToTranscript() })
-
-      expect(transcript.scrollIntoView).toHaveBeenCalledWith({ block: 'start', behavior: 'smooth' })
-      expect(card.scrollIntoView).not.toHaveBeenCalled()
     })
   })
 })

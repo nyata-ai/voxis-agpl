@@ -10,7 +10,7 @@ import (
 func cleanupStaleTempFiles(logger *slog.Logger) {
 	threshold := time.Now().Add(-time.Hour)
 	for _, root := range []string{os.TempDir(), "/dev/shm"} {
-		for _, pattern := range []string{"voxis-probe-*.tmp", "voxis-stitch-*", "voxis-upload-*.tmp", "voxis-transcribe-source-*", "voxis-transcribe-chunks-*", "voxis-stripped-*", "voxis-preprocess-*", "voxis-sm-spool-*"} {
+		for _, pattern := range []string{"voxis-probe-*.tmp", "voxis-stitch-*", "voxis-upload-*.tmp", "voxis-transcribe-source-*", "voxis-transcribe-chunks-*", "voxis-stripped-*", "voxis-preprocess-*", "voxis-sm-spool-*", "voxis-mai-spool-*"} {
 			removeStaleTempMatches(logger, filepath.Join(root, pattern), threshold)
 		}
 	}

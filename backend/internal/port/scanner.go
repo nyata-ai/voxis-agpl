@@ -2,8 +2,16 @@ package port
 
 import (
 	"context"
+	"errors"
 	"io"
+	"time"
 )
+
+// ErrScanIncomplete means the scanner stopped at one of its configured limits
+// (file size, scan size, scan time, recursion) before reaching a verdict. It is
+// deterministic for a given file: retrying the same bytes trips the same limit,
+// so callers treat it as final, never as clean.
+var ErrScanIncomplete = errors.New("malware scan incomplete")
 
 // ScanResult holds the outcome of a malware scan.
 type ScanResult struct {
@@ -21,6 +29,10 @@ type MalwareScanner interface {
 	// Takes context because this performs a network call (TCP dial + PING),
 	// unlike AudioProber.Available() which only checks a local binary path.
 	Available(ctx context.Context) bool
+
+	// SignatureDate reports when the scanner's loaded signature database was
+	// built, so callers can flag stale signatures.
+	SignatureDate(ctx context.Context) (time.Time, error)
 }
 
 // ScanJobInserter enqueues malware scan background jobs.

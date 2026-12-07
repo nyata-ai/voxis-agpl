@@ -34,9 +34,6 @@ vi.mock('@/components/settings/TranscriptionSection', () => ({
 vi.mock('@/components/settings/SummarySection', () => ({
   SummarySection: () => <div data-testid="summary-section">Summary Content</div>,
 }))
-vi.mock('@/components/settings/PlaybackSection', () => ({
-  PlaybackSection: () => <div data-testid="playback-section">Playback Content</div>,
-}))
 vi.mock('@/components/settings/ApiKeysSection', () => ({
   ApiKeysSection: () => <div data-testid="apikeys-section">API Keys Content</div>,
 }))
@@ -47,11 +44,12 @@ describe('SettingsPage', () => {
     expect(screen.getByText('Appearance')).toBeInTheDocument()
     expect(screen.getByText('Language')).toBeInTheDocument()
     expect(screen.getByText('Transcription')).toBeInTheDocument()
-    expect(screen.getByText('Summary & Export')).toBeInTheDocument()
-    expect(screen.getByText('Playback')).toBeInTheDocument()
-    expect(screen.queryByText('Recording Retention')).not.toBeInTheDocument()
+    expect(screen.getByText('Summaries & export')).toBeInTheDocument()
+    // Playback folded into Appearance: no tab of its own.
+    expect(screen.queryByText('Playback')).not.toBeInTheDocument()
+    expect(screen.queryByText('Recording retention')).not.toBeInTheDocument()
     expect(screen.queryByText('Notifications')).not.toBeInTheDocument()
-    expect(screen.getByText('API Keys')).toBeInTheDocument()
+    expect(screen.getByText('API keys')).toBeInTheDocument()
   })
 
   it('does not expose email notification controls', () => {
@@ -81,13 +79,10 @@ describe('SettingsPage', () => {
     await user.click(screen.getByText('Transcription'))
     expect(screen.getByTestId('transcription-section')).toBeInTheDocument()
 
-    await user.click(screen.getByText('Summary & Export'))
+    await user.click(screen.getByText('Summaries & export'))
     expect(screen.getByTestId('summary-section')).toBeInTheDocument()
 
-    await user.click(screen.getByText('Playback'))
-    expect(screen.getByTestId('playback-section')).toBeInTheDocument()
-
-    await user.click(screen.getByText('API Keys'))
+    await user.click(screen.getByText('API keys'))
     expect(screen.getByTestId('apikeys-section')).toBeInTheDocument()
   })
 
@@ -100,10 +95,16 @@ describe('SettingsPage', () => {
     it('opens the section named by ?section=', () => {
       renderSettings('/settings?section=api-keys')
       expect(screen.getByTestId('apikeys-section')).toBeInTheDocument()
-      expect(screen.getByRole('button', { name: 'API Keys' })).toHaveAttribute(
+      expect(screen.getByRole('button', { name: 'API keys' })).toHaveAttribute(
         'aria-current',
         'page'
       )
+    })
+
+    it('maps the old ?section=playback link to Appearance', () => {
+      renderSettings('/settings?section=playback')
+      expect(screen.getByTestId('appearance-section')).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'Appearance' })).toHaveAttribute('aria-current', 'page')
     })
 
     it('falls back to Profile for an unknown section', () => {
@@ -140,16 +141,42 @@ describe('SettingsPage', () => {
     )
 
     await user.click(screen.getByRole('button', { name: 'Language' }))
-    await user.click(screen.getByRole('button', { name: 'Playback' }))
+    await user.click(screen.getByRole('button', { name: 'Summaries & export' }))
     await user.click(screen.getByRole('button', { name: 'Back' }))
 
     expect(screen.getByText('The Desk')).toBeInTheDocument()
   })
 
-  it('marks the active item with the coral edge, like the sidebar', () => {
-    renderSettings('/settings?section=playback')
-    const active = screen.getByRole('button', { name: 'Playback' })
-    expect(active).toHaveClass('border-coral-mark')
+  it('marks the active item with the stone accent fill only, never green or an underline, like the sidebar', () => {
+    renderSettings('/settings?section=appearance')
+    const active = screen.getByRole('button', { name: 'Appearance' })
+    expect(active).toHaveClass('bg-accent', 'font-semibold', 'text-foreground')
+    expect(active.className).not.toMatch(/border-b|border-mark|border-foreground/)
     expect(screen.getByRole('button', { name: 'Profile' })).not.toHaveAttribute('aria-current')
+  })
+
+  it('scrolls the open tab clear of the phone strip fade, without scrollIntoView', () => {
+    // jsdom lays nothing out: give the strip a 390px edge and API keys a right
+    // edge past it, and record what the page writes to the strip's scrollLeft.
+    const rect = vi
+      .spyOn(HTMLElement.prototype, 'getBoundingClientRect')
+      .mockImplementation(function (this: HTMLElement) {
+        const right = this.tagName === 'UL' ? 390 : this.textContent === 'API keys' ? 500 : 0
+        return { right } as DOMRect
+      })
+    const writes: number[] = []
+    Object.defineProperty(HTMLUListElement.prototype, 'scrollLeft', {
+      configurable: true,
+      get: () => 0,
+      set: (value: number) => writes.push(value),
+    })
+    try {
+      renderSettings('/settings?section=api-keys')
+      // 500 - (390 - 24px end padding) = 134
+      expect(writes).toEqual([134])
+    } finally {
+      rect.mockRestore()
+      delete (HTMLUListElement.prototype as Partial<HTMLUListElement>).scrollLeft
+    }
   })
 })

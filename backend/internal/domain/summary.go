@@ -161,6 +161,7 @@ type Summary struct {
 	PromptTokens                   int
 	CompletionTokens               int
 	ThinkingTokens                 int
+	CachedTokens                   int // part of PromptTokens served from Vertex's implicit cache
 	HighStakes                     bool
 	ReviewStatus                   string
 	ReviewFindingsEncrypted        []byte
@@ -269,6 +270,7 @@ func (s *Summary) Clone() *Summary {
 		PromptTokens:                  s.PromptTokens,
 		CompletionTokens:              s.CompletionTokens,
 		ThinkingTokens:                s.ThinkingTokens,
+		CachedTokens:                  s.CachedTokens,
 		HighStakes:                    s.HighStakes,
 		ReviewStatus:                  s.ReviewStatus,
 		SummaryProfile:                s.SummaryProfile,

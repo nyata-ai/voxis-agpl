@@ -254,6 +254,7 @@ func (s *SummaryService) ProcessResult(ctx context.Context, summaryID string, re
 	summary.SourceVersion = result.SourceVersion
 	summary.SourceHash = result.SourceHash
 	summary.DegradationCodes = degradationCodes
+	summary.CachedTokens = result.CachedTokens
 
 	// 6. Mark as completed.
 	summary.SetCompleted(result.WordCount, result.PromptTokens, result.CompletionTokens, result.ThinkingTokens)
@@ -269,6 +270,7 @@ func (s *SummaryService) ProcessResult(ctx context.Context, summaryID string, re
 		"prompt_tokens", result.PromptTokens,
 		"completion_tokens", result.CompletionTokens,
 		"thinking_tokens", result.ThinkingTokens,
+		"cached_tokens", result.CachedTokens,
 	)
 
 	return nil

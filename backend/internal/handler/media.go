@@ -725,12 +725,7 @@ func (h *MediaHandler) StreamURL(c *gin.Context) {
 		return
 	}
 	// Quarantine: reject token generation for media pending or failing scan.
-	switch media.ScanStatus {
-	case domain.ScanStatusPending:
-		c.JSON(http.StatusConflict, gin.H{"error": "scan_pending", "message": "file is being scanned for security"})
-		return
-	case domain.ScanStatusInfected, domain.ScanStatusError:
-		c.JSON(http.StatusForbidden, gin.H{"error": "scan_failed", "message": "file failed security scan"})
+	if rejectUnscanned(c, media.ScanStatus) {
 		return
 	}
 	if media.Status != domain.MediaStatusReady {
@@ -856,12 +851,7 @@ func (h *MediaHandler) precheckStreamRange(c *gin.Context, orgID string) (start,
 		return nil, nil, false
 	}
 	// Quarantine infected/pending media.
-	switch prefetch.ScanStatus {
-	case domain.ScanStatusPending:
-		c.JSON(http.StatusConflict, gin.H{"error": "scan_pending", "message": "file is being scanned for security"})
-		return nil, nil, false
-	case domain.ScanStatusInfected, domain.ScanStatusError:
-		c.JSON(http.StatusForbidden, gin.H{"error": "scan_failed", "message": "file failed security scan"})
+	if rejectUnscanned(c, prefetch.ScanStatus) {
 		return nil, nil, false
 	}
 	// Parse range header using prefetched media size.
@@ -875,6 +865,21 @@ func (h *MediaHandler) precheckStreamRange(c *gin.Context, orgID string) (start,
 		}
 	}
 	return start, end, true
+}
+
+// rejectUnscanned writes the quarantine response and reports true unless the
+// media's malware scan cleared it. It is an allow-list on purpose, like the
+// transcription gate: an empty or unknown scan status is blocked, not served.
+func rejectUnscanned(c *gin.Context, scanStatus string) bool {
+	switch scanStatus {
+	case domain.ScanStatusClean, domain.ScanStatusSkipped:
+		return false
+	case domain.ScanStatusPending:
+		c.JSON(http.StatusConflict, gin.H{"error": "scan_pending", "message": "file is being scanned for security"})
+	default:
+		c.JSON(http.StatusForbidden, gin.H{"error": "scan_failed", "message": "file failed security scan"})
+	}
+	return true
 }
 
 // Download handles GET /api/v1/media/:id/download.
@@ -892,12 +897,7 @@ func (h *MediaHandler) Download(c *gin.Context) {
 	}
 
 	// Quarantine: block downloads while scan is pending or failed.
-	switch media.ScanStatus {
-	case domain.ScanStatusPending:
-		c.JSON(http.StatusConflict, gin.H{"error": "scan_pending", "message": "file is being scanned for security"})
-		return
-	case domain.ScanStatusInfected, domain.ScanStatusError:
-		c.JSON(http.StatusForbidden, gin.H{"error": "scan_failed", "message": "file failed security scan"})
+	if rejectUnscanned(c, media.ScanStatus) {
 		return
 	}
 

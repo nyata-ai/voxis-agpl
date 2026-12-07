@@ -1,11 +1,15 @@
 package worker
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
+	"log/slog"
 	"testing"
 	"time"
 
+	"github.com/riverqueue/river"
+	"github.com/riverqueue/river/rivertype"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -118,4 +122,98 @@ func ossMergedItemIDs(t testing.TB, summaryType string, raw []byte) []string {
 		itemIDs = append(itemIDs, item.ID)
 	}
 	return itemIDs
+}
+
+// ossCtxCheckingSummaryRepo fails reads and writes on a done context, as the
+// PostgreSQL repository does. Only GetByID and Update are implemented; the
+// embedded interface is nil, so any other call panics and fails the test.
+type ossCtxCheckingSummaryRepo struct {
+	port.SummaryRepository
+	summary *domain.Summary
+}
+
+func (r *ossCtxCheckingSummaryRepo) GetByID(ctx context.Context, _ string) (*domain.Summary, error) {
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	return r.summary.Clone(), nil
+}
+
+func (r *ossCtxCheckingSummaryRepo) Update(ctx context.Context, summary *domain.Summary) error {
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	r.summary = summary.Clone()
+	return nil
+}
+
+func ossLastAttemptJob(attempt, maxAttempts int) *river.Job[SummarizeJobArgs] {
+	return &river.Job[SummarizeJobArgs]{
+		JobRow: &rivertype.JobRow{ID: 1, Attempt: attempt, MaxAttempts: maxAttempts},
+		Args:   SummarizeJobArgs{SummaryID: "summary-1", TranscriptionID: "transcription-1", OrgID: "org-1"},
+	}
+}
+
+func ossFailureTestWorker(repo *ossCtxCheckingSummaryRepo) *SummarizeWorker {
+	summarySvc := service.NewSummaryService(repo, nil, nil, nil, nil)
+	return NewSummarizeWorker(repo, nil, nil, nil, summarySvc, nil)
+}
+
+// When River's job timeout cancels the last attempt, the failure must still
+// be written; otherwise the summary stays pending with no job left to end it.
+func TestOSSSummarizeWorkerLastAttemptTimeoutMarksFailed(t *testing.T) {
+	repo := &ossCtxCheckingSummaryRepo{summary: &domain.Summary{ID: "summary-1", Status: domain.SummaryStatusPending}}
+	worker := ossFailureTestWorker(repo)
+
+	jobCtx, cancelJob := context.WithCancel(context.Background())
+	cancelJob()
+	err := worker.maybeFailOnLastAttempt(jobCtx, ossLastAttemptJob(defaultMaxAttempts, 0), "summary-1",
+		fmt.Errorf("gemma: call local runtime: %w", context.DeadlineExceeded), slog.Default())
+
+	var cancelErr *river.JobCancelError
+	require.ErrorAs(t, err, &cancelErr)
+	assert.Equal(t, domain.SummaryStatusFailed, repo.summary.Status)
+	assert.Contains(t, repo.summary.ErrorMessage, "deadline exceeded")
+}
+
+// A job queued before the attempt limit went from 3 to 5 still carries
+// MaxAttempts 3; its third failure must mark the summary failed.
+func TestOSSSummarizeWorkerHonoursJobMaxAttempts(t *testing.T) {
+	repo := &ossCtxCheckingSummaryRepo{summary: &domain.Summary{ID: "summary-1", Status: domain.SummaryStatusPending}}
+	worker := ossFailureTestWorker(repo)
+
+	err := worker.maybeFailOnLastAttempt(context.Background(), ossLastAttemptJob(3, 3), "summary-1",
+		fmt.Errorf("connection refused"), slog.Default())
+
+	var cancelErr *river.JobCancelError
+	require.ErrorAs(t, err, &cancelErr)
+	assert.Equal(t, domain.SummaryStatusFailed, repo.summary.Status)
+}
+
+func TestOSSSummarizeWorkerEarlierAttemptStaysPending(t *testing.T) {
+	repo := &ossCtxCheckingSummaryRepo{summary: &domain.Summary{ID: "summary-1", Status: domain.SummaryStatusPending}}
+	worker := ossFailureTestWorker(repo)
+
+	err := worker.maybeFailOnLastAttempt(context.Background(), ossLastAttemptJob(2, defaultMaxAttempts), "summary-1",
+		fmt.Errorf("connection refused"), slog.Default())
+
+	var cancelErr *river.JobCancelError
+	assert.NotErrorAs(t, err, &cancelErr)
+	assert.Equal(t, domain.SummaryStatusPending, repo.summary.Status)
+}
+
+func TestOSSSummaryRetryDelayGrowsAndStaysBounded(t *testing.T) {
+	assert.Equal(t, time.Minute, summaryRetryDelay(1, 0))
+	assert.Equal(t, 2*time.Minute, summaryRetryDelay(2, 0))
+	assert.Equal(t, 8*time.Minute, summaryRetryDelay(4, 0))
+	assert.Equal(t, 12*time.Minute, summaryRetryDelay(4, 1), "jitter adds at most half")
+	assert.Equal(t, summaryRetryDelay(defaultMaxAttempts, 1), summaryRetryDelay(99, 1), "attempt is capped")
+	assert.Equal(t, time.Minute, summaryRetryDelay(0, 0))
+}
+
+func TestOSSSummarizeJobArgsInsertOpts(t *testing.T) {
+	opts := SummarizeJobArgs{}.InsertOpts()
+	assert.Equal(t, "summarization", opts.Queue)
+	assert.Equal(t, defaultMaxAttempts, opts.MaxAttempts)
+	assert.Equal(t, 5, opts.MaxAttempts)
 }

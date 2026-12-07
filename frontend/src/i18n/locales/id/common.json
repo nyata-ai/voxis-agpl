@@ -11,13 +11,13 @@
     "message": "Halaman tidak ditemukan"
   },
   "placeholder": {
-    "defaultDescription": "Fitur ini akan segera hadir. Periksa kembali nanti!",
+    "defaultDescription": "Fitur ini akan segera hadir. Silakan periksa lagi nanti.",
     "body": "Kami bekerja keras untuk menghadirkan fitur ini kepada Anda."
   },
   "export": {
     "downloaded": "Ekspor diunduh",
     "failed": "Gagal mengekspor. Silakan coba lagi.",
-    "bapError": "Buat dulu ringkasan Tanya Jawab, atau buat ulang jika nama pembicara berubah.",
+    "bapError": "Buat dulu ringkasan Tanya jawab, atau buat ulang jika nama pembicara berubah.",
     "panelTitle": "Ekspor",
     "pillLabel": "{{row}} sebagai {{format}}",
     "briefingUnavailable": "Buat ringkasan ini dulu untuk mengekspornya.",
@@ -75,18 +75,18 @@
     "af": "Afrikaans"
   },
   "errorBoundary": {
-    "title": "Ada yang tidak beres",
+    "title": "Terjadi kesalahan",
     "description": "Terjadi kesalahan yang tidak terduga. Silakan coba lagi.",
     "details": "Detail kesalahan (khusus dev)"
   },
   "activity": {
     "title": "Aktivitas",
-    "count": "{{count}} sedang diproses",
     "more": "+{{count}} lainnya",
     "ready": "Siap",
     "view": "Lihat",
     "dismiss": "Abaikan",
     "recordingTitle": "Rekaman langsung",
+    "currentStep": "(langkah saat ini)",
     "inMotion": {
       "title": "Sedang diproses"
     },
@@ -106,7 +106,7 @@
     }
   },
   "status": {
-    "pending": "Tertunda",
+    "pending": "Menunggu",
     "encrypting": "Mengenkripsi",
     "ready": "Siap",
     "failed": "Gagal",
@@ -114,7 +114,7 @@
     "submitted": "Terkirim",
     "processing": "Memproses",
     "completed": "Selesai",
-    "scanPending": "Pemindaian tertunda",
+    "scanPending": "Menunggu pemindaian",
     "scanInfected": "Terinfeksi",
     "scanError": "Kesalahan pemindaian",
     "scanClean": "Bersih"
@@ -125,7 +125,6 @@
     },
     "speaker_one": "{{count}} pembicara",
     "speaker_other": "{{count}} pembicara",
-    "words": "{{n}} kata",
     "lens_one": "{{count}} ringkasan",
     "lens_other": "{{count}} ringkasan",
     "languages": "Bahasa: {{codes}}",

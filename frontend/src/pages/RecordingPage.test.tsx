@@ -119,10 +119,13 @@ const mockMediaRecorder = {
 
 type MockMediaRecorderOptions = {
   onDataAvailable?: (blob: Blob, seq: number) => unknown
-  onCaptureEnded?: () => void
+  onCaptureEnded?: (source?: 'microphone' | 'meeting') => void
   onCaptureInterrupted?: (error: string) => void
   onCaptureMuted?: (source: 'microphone' | 'meeting') => void
   onMicrophoneUnavailable?: () => void
+  onMicrophoneRestored?: () => void
+  onMeetingAudioSilent?: () => void
+  onMeetingAudioBack?: () => void
   onAutoStop?: () => void
 }
 let capturedMediaRecorderOptions: MockMediaRecorderOptions | null = null
@@ -137,6 +140,7 @@ vi.mock('@/hooks/useMediaRecorder', () => ({
     mimeType: 'audio/webm',
     codecString: 'audio/webm;codecs=opus',
   }),
+  supportsMeetingAudioCapture: () => true,
 }))
 
 const mockChunkUpload = {
@@ -292,7 +296,7 @@ describe('RecordingPage', () => {
     expect(screen.getByText('Ready to record')).toBeInTheDocument()
   })
 
-  it('renders "Start Recording" button in idle state', () => {
+  it('renders "Start recording" button in idle state', () => {
     renderPage()
     expect(screen.getByRole('button', { name: /start recording/i })).toBeInTheDocument()
   })
@@ -324,7 +328,7 @@ describe('RecordingPage', () => {
   // The Toaster keeps above this bar on phones, keyed on the attribute.
   it('marks the Start and Stop bars so toasts can keep clear of them', () => {
     const idle = renderPage()
-    expect(screen.getByRole('button', { name: 'Start Recording' }).closest('[data-pinned-controls]')).not.toBeNull()
+    expect(screen.getByRole('button', { name: 'Start recording' }).closest('[data-pinned-controls]')).not.toBeNull()
     idle.unmount()
 
     mockStore.status = 'recording'
@@ -379,10 +383,10 @@ describe('RecordingPage', () => {
   })
 
   // State 3: Processing
-  it('renders "Finalizing your recording..." in completing state', () => {
+  it('renders "Finalising your recording..." in completing state', () => {
     mockStore.status = 'completing'
     renderPage()
-    expect(screen.getByText('Finalizing your recording...')).toBeInTheDocument()
+    expect(screen.getByText('Finalising your recording...')).toBeInTheDocument()
   })
 
   it('shows drain progress when outbox is draining', () => {
@@ -429,11 +433,11 @@ describe('RecordingPage', () => {
     mockStore.status = 'error'
     mockStore.errorMessage = 'Failed to start recording session.'
     renderPage()
-    expect(screen.getByText('Recording Error')).toBeInTheDocument()
+    expect(screen.getByText('Recording error')).toBeInTheDocument()
     expect(screen.getByText('Failed to start recording session.')).toBeInTheDocument()
   })
 
-  it('renders "Try Again" button in error state', () => {
+  it('renders "Try again" button in error state', () => {
     mockStore.status = 'error'
     mockStore.errorMessage = 'Some error'
     renderPage()
@@ -562,7 +566,7 @@ describe('RecordingPage', () => {
       return { promise, resolve, reject }
     }
 
-    const startButton = () => screen.getByRole('button', { name: 'Start Recording' })
+    const startButton = () => screen.getByRole('button', { name: 'Start recording' })
     const testButton = () => screen.getByRole('button', { name: 'Test microphone' })
 
     /** Presses Start and waits for prepare, which is where the page first opens
@@ -611,7 +615,7 @@ describe('RecordingPage', () => {
       fireEvent.click(startButton())
 
       // The dialog hides the page from the accessibility tree while it asks.
-      const hiddenStart = () => screen.getByRole('button', { name: 'Start Recording', hidden: true })
+      const hiddenStart = () => screen.getByRole('button', { name: 'Start recording', hidden: true })
       await waitFor(() => expect(hiddenStart()).toBeEnabled())
       expect(mockMediaRecorder.prepare).not.toHaveBeenCalled()
     })
@@ -777,7 +781,7 @@ describe('RecordingPage', () => {
       expect(mockNavigate).toHaveBeenCalledWith('/library')
     })
     expect(toast.info).toHaveBeenCalledWith(
-      'Your connection interrupted the recording. The saved audio is processing now.',
+      'A lost connection interrupted the recording. The saved audio is processing now.',
     )
   })
 
@@ -867,6 +871,63 @@ describe('RecordingPage', () => {
     })
     expect(mockCompleteSession.mutateAsync).toHaveBeenCalledWith('sess-stale-closure')
     expect(mockMediaRecorder.stop).toHaveBeenCalledTimes(1)
+  })
+
+  it('says the microphone was disconnected, not the shared source, in microphone mode', async () => {
+    mockStore.status = 'recording'
+    mockStore.sessionId = 'sess-mic-unplugged'
+    mockCompleteSession.mutateAsync.mockResolvedValueOnce({ status: 'completing' })
+
+    renderPage()
+    await act(async () => {
+      capturedMediaRecorderOptions?.onCaptureEnded?.('microphone')
+    })
+
+    expect(toast.info).toHaveBeenCalledWith(
+      'The microphone was disconnected. Voxis is saving the recording.',
+    )
+    await waitFor(() => {
+      expect(mockCompleteSession.mutateAsync).toHaveBeenCalledWith('sess-mic-unplugged')
+    })
+  })
+
+  it('tells the user when a lost microphone is mixed back into a meeting', async () => {
+    mockStore.status = 'recording'
+    mockStore.sessionId = 'sess-mic-back'
+
+    renderPage()
+    act(() => {
+      capturedMediaRecorderOptions?.onMicrophoneRestored?.()
+    })
+
+    expect(toast.info).toHaveBeenCalledWith(
+      'Your microphone is back. Your voice is being recorded again.',
+    )
+    expect(mockMediaRecorder.stop).not.toHaveBeenCalled()
+  })
+
+  it('warns on screen and in the tab title while the meeting carries no sound', async () => {
+    const warning =
+      'No sound has come from the meeting for a minute. If people are speaking, Voxis cannot hear them: check that audio sharing is on and that the meeting plays through your default speaker or headset.'
+    mockStore.status = 'recording'
+    mockStore.sessionId = 'sess-silent-meeting'
+
+    renderPage()
+    act(() => {
+      capturedMediaRecorderOptions?.onMeetingAudioSilent?.()
+    })
+
+    expect(toast.error).toHaveBeenCalledWith(warning)
+    expect(screen.getByRole('alert')).toHaveTextContent(warning)
+    expect(document.title).toBe('No meeting audio — Voxis')
+    // Silence is a warning, never a reason to stop recording.
+    expect(mockMediaRecorder.stop).not.toHaveBeenCalled()
+
+    act(() => {
+      capturedMediaRecorderOptions?.onMeetingAudioBack?.()
+    })
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    expect(document.title).toBe('Recording — Voxis')
   })
 
   it('ignores capture-ended stop requests when the session is already completing', async () => {
@@ -1046,7 +1107,7 @@ describe('RecordingPage recovery with buffered chunks', () => {
     })
 
     expect(toast.error).toHaveBeenCalledWith(
-      '1 locally saved segment(s) could not be attached. Recovering with the audio the server already has.',
+      'Some locally saved audio could not be included (unsent segments: 1). Recovering with the audio already uploaded.',
     )
     // Only the chunk that uploaded cleanly is dropped locally.
     expect(vi.mocked(deleteChunk).mock.calls.map((call) => call[0])).toEqual([22])
@@ -1215,7 +1276,7 @@ describe('RecordingPage stuck upload recovery', () => {
 
     expect(screen.getByText('Upload failed')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Retry upload' })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: "Save what's uploaded" })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Save uploaded audio' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Discard recording' })).toBeInTheDocument()
   })
 
@@ -1223,13 +1284,13 @@ describe('RecordingPage stuck upload recovery', () => {
     mockStore.flushFailure = { status: 409, seq: 5, code: 'storage_quota_exceeded' }
     renderPage()
 
-    expect(screen.getByText('Storage limit reached. Uploads and recordings are blocked. Free audio storage in your Library.')).toBeInTheDocument()
+    expect(screen.getByText('Storage limit reached. Uploads and recordings are blocked. Free up space in your Library.')).toBeInTheDocument()
     const retry = screen.getByRole('button', { name: 'Retry upload' })
     const library = screen.getByRole('link', { name: 'Manage storage in Library' })
     expect(library).toHaveAttribute('href', '/library')
     expect(library).toHaveAttribute('target', '_blank')
     expect(library).toHaveAttribute('rel', 'noopener noreferrer')
-    expect(screen.getByRole('button', { name: "Save what's uploaded" })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Save uploaded audio' })).toBeInTheDocument()
 
     fireEvent.click(retry)
     await waitFor(() => expect(mockChunkUpload.retryFlush).toHaveBeenCalledTimes(1))
@@ -1264,7 +1325,7 @@ describe('RecordingPage stuck upload recovery', () => {
 
   it('completes with the uploaded audio after the data-loss warning is confirmed', async () => {
     renderPage()
-    fireEvent.click(screen.getByRole('button', { name: "Save what's uploaded" }))
+    fireEvent.click(screen.getByRole('button', { name: 'Save uploaded audio' }))
 
     expect(
       await screen.findByText('Save only the uploaded audio?'),
@@ -1315,7 +1376,7 @@ describe('RecordingPage active session takeover', () => {
     renderPage()
 
     expect(await screen.findByText('Active recording found')).toBeInTheDocument()
-    expect(screen.getByText('4 segment(s) uploaded so far')).toBeInTheDocument()
+    expect(screen.getByText('Segments uploaded so far: 4')).toBeInTheDocument()
     expect(mockReleaseSession.mutateAsync).not.toHaveBeenCalled()
     // Starting a new recording is off the table until the user decides. The
     // modal dialog aria-hides the page behind it, so query it explicitly.

@@ -26,10 +26,22 @@ describe('DispatchRow', () => {
     vi.useRealTimers()
   })
 
-  it('renders the two stats eyebrows', () => {
-    render(<DispatchRow stats={baseStats} />)
-    expect(screen.getByText('Volume')).toBeInTheDocument()
-    expect(screen.getByText('Output')).toBeInTheDocument()
+  /** Each figure is one sentence with the number set large inside it. */
+  function sentence(text: string) {
+    return screen.getByText((_, element) => element?.tagName === 'P' && element.textContent === text)
+  }
+
+  it('says each figure as a sentence, with no Volume/Output eyebrows', () => {
+    render(<DispatchRow stats={{ ...baseStats, seconds_this_month: 16200, completed_this_month: 7 }} />)
+    expect(sentence('4.5 hours transcribed')).toBeInTheDocument()
+    expect(sentence('7 transcripts finished')).toBeInTheDocument()
+    expect(screen.queryByText('Volume')).not.toBeInTheDocument()
+    expect(screen.queryByText('Output')).not.toBeInTheDocument()
+  })
+
+  it('sets the number large and tabular inside its sentence', () => {
+    render(<DispatchRow stats={{ ...baseStats, completed_this_month: 7 }} />)
+    expect(screen.getByText('7')).toHaveClass('text-page', 'tabular-nums', 'text-foreground')
   })
 
   it('no longer carries an In-motion cell — the Desk band reports in-flight work', () => {
@@ -43,31 +55,36 @@ describe('DispatchRow', () => {
         }}
       />,
     )
-    expect(screen.queryByText('In motion')).not.toBeInTheDocument()
+    expect(screen.queryByText('In progress')).not.toBeInTheDocument()
     expect(screen.queryByText('2 transcribing · 1 encrypting')).not.toBeInTheDocument()
     expect(screen.queryByText(/all clear/)).not.toBeInTheDocument()
   })
 
-  it('shows em-dash for zero volume and "fresh month" lede', () => {
+  it('says zero plainly on a fresh month', () => {
     render(<DispatchRow stats={baseStats} />)
-    // Em-dash appears in both Volume and Output cells when both are zero.
-    expect(screen.getAllByText('—').length).toBeGreaterThan(0)
+    expect(sentence('0 minutes transcribed')).toBeInTheDocument()
+    expect(sentence('0 transcripts finished')).toBeInTheDocument()
     expect(screen.getByText('fresh month')).toBeInTheDocument()
+    expect(screen.getByText('none finished yet')).toBeInTheDocument()
   })
 
   it('formats hours with one decimal when >= 1h', () => {
     render(<DispatchRow stats={{ ...baseStats, seconds_this_month: 98640 }} />)
-    expect(screen.getByText('27.4')).toBeInTheDocument()
-    expect(screen.getByText('hours')).toBeInTheDocument()
+    expect(sentence('27.4 hours transcribed')).toBeInTheDocument()
+  })
+
+  it('uses the singular for exactly one', () => {
+    render(<DispatchRow stats={{ ...baseStats, seconds_this_month: 3600, completed_this_month: 1 }} />)
+    expect(sentence('1 hour transcribed')).toBeInTheDocument()
+    expect(sentence('1 transcript finished')).toBeInTheDocument()
   })
 
   it('switches to minutes when under an hour', () => {
     render(<DispatchRow stats={{ ...baseStats, seconds_this_month: 1800 }} />)
-    expect(screen.getByText('30')).toBeInTheDocument()
-    expect(screen.getByText('minutes')).toBeInTheDocument()
+    expect(sentence('30 minutes transcribed')).toBeInTheDocument()
   })
 
-  it('renders comparison lede when both months have completions', () => {
+  it('compares with last month in words: more', () => {
     render(
       <DispatchRow
         stats={{
@@ -77,8 +94,13 @@ describe('DispatchRow', () => {
         }}
       />,
     )
-    expect(screen.getByText('18')).toBeInTheDocument()
-    expect(screen.getByText('+3 vs April')).toBeInTheDocument()
+    expect(sentence('18 transcripts finished')).toBeInTheDocument()
+    expect(screen.getByText('3 more than April')).toBeInTheDocument()
+  })
+
+  it('compares with last month in words: fewer', () => {
+    render(<DispatchRow stats={{ ...baseStats, completed_this_month: 7, completed_last_month: 9 }} />)
+    expect(screen.getByText('2 fewer than April')).toBeInTheDocument()
   })
 
   it('shows "first this month" when last month was zero', () => {
@@ -99,6 +121,6 @@ describe('DispatchRow', () => {
         }}
       />,
     )
-    expect(screen.getByText('+3 vs December')).toBeInTheDocument()
+    expect(screen.getByText('3 more than December')).toBeInTheDocument()
   })
 })

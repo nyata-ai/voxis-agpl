@@ -137,6 +137,13 @@ export function AuthProvider({ children }: AuthProviderProps) {
             if (import.meta.env.DEV) {
               console.error('Failed to refresh expired token')
             }
+            // keycloak-js clears the refresh token only when Keycloak rejects
+            // it (HTTP 400). A kept refresh token means the request never got
+            // an answer: the network is down or the laptop is waking from
+            // sleep. Ending the session then would unmount a live recording
+            // over a dropped Wi-Fi link, so leave it to the proactive refresh
+            // below, which retries every 30 seconds and re-arms this handler.
+            if (keycloak.refreshToken) return
             clearRefreshInterval()
             setIsAuthenticated(false)
             setUser(null)
@@ -173,7 +180,15 @@ export function AuthProvider({ children }: AuthProviderProps) {
               if (import.meta.env.DEV) {
                 console.error('Proactive token refresh failed')
               }
-              // Don't clear interval here - let onTokenExpired handle session expiry
+              // A network failure is left to the next tick (see onTokenExpired).
+              // Keycloak refusing the refresh token clears it: that session is
+              // over, and the interval is the only place left that sees it.
+              if (!keycloak.refreshToken) {
+                clearRefreshInterval()
+                setIsAuthenticated(false)
+                setUser(null)
+                setErrorKey('sessionExpired')
+              }
             }
           }, TOKEN_REFRESH_INTERVAL_MS)
         }

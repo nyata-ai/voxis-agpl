@@ -21,6 +21,32 @@ describe('InlineEditableText', () => {
     expect(screen.getByRole('textbox')).toHaveValue('Meeting')
   })
 
+  it('focuses the input and selects its text on entering edit mode', async () => {
+    const user = userEvent.setup()
+    render(<InlineEditableText value="Meeting" onSave={vi.fn()} />)
+    await user.click(screen.getByText('Meeting'))
+    const input = screen.getByRole<HTMLInputElement>('textbox')
+    expect(input).toHaveFocus()
+    expect(input.selectionStart).toBe(0)
+    expect(input.selectionEnd).toBe('Meeting'.length)
+  })
+
+  // Regression: focus/select ran in a requestAnimationFrame that could land
+  // after the first keystroke, select it, and let the next one replace it.
+  it('keeps every keystroke typed straight after opening the editor', async () => {
+    const onSave = vi.fn()
+    const user = userEvent.setup()
+    render(<InlineEditableText value="Old" onSave={onSave} />)
+    await user.click(screen.getByText('Old'))
+    await user.keyboard('New{Enter}')
+    expect(onSave).toHaveBeenCalledWith('New')
+  })
+
+  it('opens focused when defaultEditing is set', () => {
+    render(<InlineEditableText value="" onSave={vi.fn()} defaultEditing />)
+    expect(screen.getByRole('textbox')).toHaveFocus()
+  })
+
   it('calls onSave on blur with new value', async () => {
     const onSave = vi.fn()
     const user = userEvent.setup()

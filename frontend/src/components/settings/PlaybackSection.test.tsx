@@ -34,19 +34,18 @@ describe('PlaybackSection', () => {
 
   it('renders section heading', () => {
     render(<PlaybackSection />)
-    expect(screen.getByText('Playback')).toBeInTheDocument()
-    expect(screen.getByText('Audio playback preferences')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 3, name: 'Reading and playback' })).toBeInTheDocument()
   })
 
   it('renders speed label', () => {
     render(<PlaybackSection />)
-    expect(screen.getByText('Playback Speed')).toBeInTheDocument()
+    expect(screen.getByText('Playback speed')).toBeInTheDocument()
   })
 
   it('displays current speed value', () => {
     render(<PlaybackSection />)
     // The speed display is in a font-medium span alongside the label
-    const speedDisplays = screen.getAllByText('1.0x')
+    const speedDisplays = screen.getAllByText('1x')
     expect(speedDisplays.length).toBeGreaterThanOrEqual(1)
   })
 

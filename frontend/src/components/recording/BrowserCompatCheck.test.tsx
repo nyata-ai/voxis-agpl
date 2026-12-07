@@ -36,7 +36,7 @@ describe('BrowserCompatCheck', () => {
     )
 
     expect(screen.getByTestId('child')).toBeInTheDocument()
-    expect(screen.queryByText('Browser Not Supported')).not.toBeInTheDocument()
+    expect(screen.queryByText('Browser not supported')).not.toBeInTheDocument()
   })
 
   it('shows unsupported message when MediaRecorder is undefined', async () => {
@@ -48,7 +48,7 @@ describe('BrowserCompatCheck', () => {
       </BrowserCompatCheck>,
     )
 
-    expect(screen.getByText('Browser Not Supported')).toBeInTheDocument()
+    expect(screen.getByText('Browser not supported')).toBeInTheDocument()
     expect(screen.queryByTestId('child')).not.toBeInTheDocument()
   })
 
@@ -73,7 +73,7 @@ describe('BrowserCompatCheck', () => {
       </BrowserCompatCheck>,
     )
 
-    expect(screen.getByText('Browser Not Supported')).toBeInTheDocument()
+    expect(screen.getByText('Browser not supported')).toBeInTheDocument()
     expect(screen.queryByTestId('child')).not.toBeInTheDocument()
   })
 

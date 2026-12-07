@@ -9,10 +9,9 @@
     "appearance": "Appearance",
     "language": "Language",
     "transcription": "Transcription",
-    "summary": "Summary & Export",
-    "playback": "Playback",
-    "apiKeys": "API Keys",
-    "retention": "Recording Retention"
+    "summary": "Summaries & export",
+    "apiKeys": "API keys",
+    "retention": "Recording retention"
   },
   "profile": {
     "title": "Profile",
@@ -20,22 +19,19 @@
     "name": "Name",
     "email": "Email",
     "username": "Username",
-    "ssoNote": "Your profile is managed by SSO. To update your information, contact your administrator.",
-    "updatePassword": "Update/Change Password",
+    "ssoNote": "These details come from your sign-in account. To change them, contact your administrator.",
+    "updatePassword": "Change password",
     "manageMfa": "Manage MFA",
     "usage": {
       "title": "Usage",
-      "description": "Your organization's resource consumption",
+      "description": "Your organisation's usage",
       "error": "Unable to load usage statistics.",
-      "audioProcessed": "Audio Processed",
-      "aiTokens": "AI Tokens Used",
-      "remainingToday": "{{count}} remaining today",
-      "liveRecordingRetention": "Live Recording Retention Days",
+      "audioProcessed": "Audio processed",
+      "remainingToday": "{{count}} left today",
+      "liveRecordingRetention": "Live recording audio kept for",
       "retentionDays_one": "{{count}} day",
       "retentionDays_other": "{{count}} days",
-      "notEnabled": "Not enabled",
-      "storage": "Storage Usage / Limit",
-      "unlimited": "Unlimited",
+      "storage": "Storage used",
       "remaining": "Remaining: {{value}}",
       "duration": {
         "zero": "0 min",
@@ -49,90 +45,93 @@
   },
   "appearance": {
     "title": "Appearance",
-    "description": "Customize the look and feel",
+    "description": "Customise the look and feel",
     "light": "Light",
     "lightDescription": "Light background with dark text",
     "dark": "Dark",
     "darkDescription": "Dark background with light text",
     "system": "System",
-    "systemDescription": "Follows your OS preference"
+    "systemDescription": "Follows your device settings",
+    "readingPlayback": {
+      "title": "Reading and playback",
+      "description": "How fast audio plays when you open a session."
+    }
   },
   "transcription": {
     "title": "Transcription",
     "description": "Default transcription settings",
     "defaultLanguage": "Default language for new transcriptions",
     "diarization": {
-      "label": "Speaker Diarization",
-      "description": "Identify and separate different speakers"
+      "label": "Tell speakers apart",
+      "description": "Show who is speaking in each part of the transcript."
     }
   },
   "summary": {
-    "title": "Summary & Export",
-    "description": "Default summary and export settings",
-    "defaultType": "Default Summary Type",
+    "title": "Summaries & export",
+    "description": "Defaults for summaries and export",
+    "defaultType": "Default summary",
     "types": {
-      "general": "General",
-      "keyPoints": "Key Points",
-      "actionItems": "Action Items",
-      "qAndA": "Questions & Answers"
+      "general": "Summary",
+      "keyPoints": "Key points",
+      "actionItems": "To-dos",
+      "qAndA": "Q&A"
     },
-    "typeDescription": "Type of summary generated for new transcriptions",
-    "defaultFormat": "Default Export Format",
-    "formatDescription": "Default format when exporting transcriptions and summaries",
+    "typeDescription": "Opens first in a session that has no summary yet.",
+    "defaultFormat": "Default export format",
+    "formatDescription": "Default format when you export a transcript or summary",
     "autoBriefings": {
-      "label": "Auto-generate briefings",
-      "description": "Generate all four briefing types as soon as you open a finished session. Off by default: briefings are generated when you ask for them, one type at a time."
+      "label": "Auto-generate summaries",
+      "description": "Generate all four summary types as soon as you open a finished session. Off by default: summaries are generated when you ask for them, one type at a time."
     },
     "highStakes": {
       "label": "High-stakes summaries",
-      "description": "Two-pass summarization for legal, notarial, and other accuracy-critical work. The model first extracts every name, date, figure, and commitment from the transcript, then writes the summary anchored to those facts. Slower and uses more tokens than the standard path, but reduces missed or rewritten details."
+      "description": "Two passes for legal, notarial and other work where every detail counts. Voxis first lists every name, date, figure and commitment in the transcript, then writes the summary around those facts. It takes longer than a standard summary, but fewer details are missed or changed."
     },
     "profile": {
-      "label": "Professional Profile",
+      "label": "Summary style",
       "description": "Sets the emphasis for new summaries. It does not give advice or verify claims.",
       "options": {
         "general_professional": {
-          "label": "General Professional",
-          "description": "Emphasizes decisions, commitments, blockers, and open questions."
+          "label": "General",
+          "description": "Emphasises decisions, commitments, blockers, and open questions."
         },
         "legal": {
           "label": "Legal",
-          "description": "Emphasizes claims, obligations, disputed facts, and evidence."
+          "description": "Emphasises claims, obligations, disputed facts, and evidence."
         },
         "investment_analysis": {
-          "label": "Investment Analysis",
-          "description": "Emphasizes figures, forecasts, assumptions, risks, and diligence gaps."
+          "label": "Investment analysis",
+          "description": "Emphasises figures, forecasts, assumptions, risks, and diligence gaps."
         },
         "journalism": {
           "label": "Journalism",
-          "description": "Emphasizes attribution, claims, verification gaps, and follow-up questions."
+          "description": "Emphasises attribution, claims, verification gaps, and follow-up questions."
         },
         "negotiation": {
           "label": "Negotiation",
-          "description": "Emphasizes offers, conditions, concessions, and agreed versus open points."
+          "description": "Emphasises offers, conditions, concessions, and agreed versus open points."
         },
         "decision_committee": {
-          "label": "Decision Committee",
-          "description": "Emphasizes proposals, approvals, conditions, dissents, and follow-ups."
+          "label": "Decision committee",
+          "description": "Emphasises proposals, approvals, conditions, dissents, and follow-ups."
         },
         "investigation": {
           "label": "Investigation",
-          "description": "Emphasizes chronology, admissions, denials, evidence references, and inconsistencies."
+          "description": "Emphasises chronology, admissions, denials, evidence references, and inconsistencies."
         }
       }
     }
   },
   "playback": {
-    "title": "Playback",
-    "description": "Audio playback preferences",
-    "speed": "Playback Speed"
+    "speed": "Playback speed"
   },
   "apiKeys": {
-    "title": "API Keys",
+    "title": "API keys",
     "description": "Manage API keys for programmatic access to the Voxis API and MCP server.",
-    "create": "Create API Key",
+    "create": "Create API key",
     "empty": "No API keys yet. Create one to connect external tools and services.",
-    "scopesCount": "{{count}} scopes",
+    "scopesCount_one": "{{count}} scope",
+    "scopesCount_other": "{{count}} scopes",
     "lastUsed": "Last used: {{value}}",
     "never": "Never",
     "expires": "Expires: {{value}}",
@@ -144,13 +143,13 @@
       "days": "{{count}}d ago"
     },
     "revokeDialog": {
-      "title": "Are you sure?",
+      "title": "Revoke this API key?",
       "description": "This action cannot be undone. The API key will be permanently revoked and any integrations using it will stop working."
     },
     "createDialog": {
-      "title": "Create New API Key",
+      "title": "New API key",
       "description": "Create a key for programmatic access to the Voxis API and MCP server.",
-      "keyName": "Key Name",
+      "keyName": "Key name",
       "keyNamePlaceholder": "e.g. Production, Claude Desktop",
       "scopes": "Scopes",
       "expiration": "Expiration",
@@ -166,27 +165,27 @@
     },
     "scopeOptions": {
       "mediaRead": {
-        "label": "Media Read",
+        "label": "Media read",
         "description": "Read media files"
       },
       "mediaWrite": {
-        "label": "Media Write",
+        "label": "Media write",
         "description": "Upload and delete media"
       },
       "transcriptionRead": {
-        "label": "Transcription Read",
+        "label": "Transcription read",
         "description": "Read transcriptions"
       },
       "transcriptionWrite": {
-        "label": "Transcription Write",
+        "label": "Transcription write",
         "description": "Create transcriptions"
       },
       "summaryRead": {
-        "label": "Summary Read",
+        "label": "Summary read",
         "description": "Read summaries"
       },
       "summaryWrite": {
-        "label": "Summary Write",
+        "label": "Summary write",
         "description": "Create summaries; also requires transcription read"
       },
       "exportRead": {
@@ -195,10 +194,10 @@
       }
     },
     "created": {
-      "title": "API Key Created",
+      "title": "API key created",
       "description": "Your API key has been created successfully.",
       "warning": "This key will only be shown once. Copy it now and store it securely.",
-      "snippets": "Connection Snippets",
+      "snippets": "Connection snippets",
       "tabs": {
         "claude": "Claude",
         "codex": "OpenAI Codex",
@@ -214,18 +213,18 @@
         "cursor": "Add to your Cursor or VS Code MCP config:",
         "rest": "Use your API key with curl or any HTTP client:",
         "openapi": "OpenAPI specification URL:",
-        "openapiNote": "Note: ChatGPT custom GPTs require OAuth authentication (Phase 2). Use the REST API with your API key for direct access."
+        "openapiNote": "Note: ChatGPT custom GPTs require OAuth authentication, which is not yet supported. Use the REST API with your API key for direct access."
       },
       "done": "Done",
       "copy": "Copy",
-      "copied": "Copied!",
+      "copied": "Copied",
       "failed": "Failed",
       "copySnippet": "Copy snippet",
       "copyApiKey": "Copy API key"
     }
   },
   "retention": {
-    "title": "Live Recording Audio Retention",
+    "title": "Live recording audio retention",
     "description": "Automatically delete original audio files created by live recording. Transcripts and summaries remain available.",
     "loadError": "Unable to load recording retention settings.",
     "enabled": {
@@ -245,13 +244,19 @@
       "oldest": "Oldest eligible recording completed {{date}}."
     },
     "confirm": {
-      "label": "Confirm immediate delete count",
+      "label": "Confirm deletion count",
       "description": "Enter {{count}} to confirm immediate permanent audio deletion."
     },
-    "confirmationRequired": "Enter the immediate delete count before saving.",
+    "confirmationRequired": "Enter the deletion count before saving.",
     "save": "Save retention policy",
     "saving": "Saving...",
     "saved": "Recording retention policy saved.",
     "saveError": "Unable to save recording retention policy."
+  },
+  "languagePicker": {
+    "search": "Search languages",
+    "noResults": "No language matches your search.",
+    "selected": "Selected languages",
+    "remove": "Remove {{language}}"
   }
 }

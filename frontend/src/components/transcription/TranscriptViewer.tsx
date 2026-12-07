@@ -1,15 +1,27 @@
-import { memo, useCallback, useEffect, useMemo, useRef, type ReactNode } from 'react'
+import {
+  memo,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type FocusEvent,
+  type KeyboardEvent,
+  type ReactNode,
+  type RefObject,
+} from 'react'
 import { useTranslation } from 'react-i18next'
 import { ArrowDown } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { formatDuration } from '@/lib/utils'
 import { cn } from '@/lib/utils'
-import { useTranscriptAutoScroll } from '@/hooks/useTranscriptAutoScroll'
+import { useTranscriptAutoScroll, type ScrollMode } from '@/hooks/useTranscriptAutoScroll'
 import type { TFunction } from 'i18next'
 import type { Utterance } from '@/types/transcription'
-import { SpeakerDisc } from './SpeakerDisc'
+import { SpeakerDot } from './SpeakerDot'
 import { buildTurnMeta, findTurnAt, htmlLang, type TurnMeta } from './turn-meta'
 import { useReaderScrollMode } from './useReaderScrollMode'
+import { useTrayClearance } from './useTrayClearance'
 
 /**
  * Upper bound on the `<mark>` runs rendered for one utterance. A one-character
@@ -18,6 +30,16 @@ import { useReaderScrollMode } from './useReaderScrollMode'
  * match, which is what the reader navigates by.
  */
 const MAX_MARKS_PER_ROW = 50
+
+/** Turns PageUp and PageDown move the keyboard focus by. */
+const PAGE_TURNS = 10
+
+/** Air kept between a focused turn and the edge of what covers it. */
+const FOCUS_MARGIN_PX = 8
+
+/** The Follow pill's room at the box's foot from `lg`: 36 px and 12 px of
+ *  air either side (`lg:pb-14`). */
+const PILL_ROOM_PX = 56
 
 interface TranscriptViewerProps {
   utterances: Utterance[]
@@ -53,6 +75,10 @@ interface TranscriptViewerProps {
   landing?: CitationLanding | null
   /** Whether the audio is playing; see the auto-scroll hook's window mode. */
   isPlaying?: boolean
+  /** True while the transcript is mounted but out of sight (another reader
+   *  tab is open). Following holds still: scrolling the page to a turn nobody
+   *  can see would move whatever tab the reader is actually on. */
+  paused?: boolean
 }
 
 export interface CitationLanding {
@@ -83,7 +109,7 @@ function markMatches(text: string, needle: string): ReactNode {
     parts.push(
       <mark
         key={at}
-        className="rounded-[3px] bg-coral/20 px-0.5 text-foreground dark:bg-coral/40"
+        className="rounded-[3px] bg-warning/20 px-0.5 text-foreground dark:bg-warning/30"
       >
         {text.slice(at, at + needle.length)}
       </mark>
@@ -101,15 +127,16 @@ interface UtteranceRowProps {
   utterance: Utterance
   isActive: boolean
   speakerLabel: string
-  /** The custom name, when one is set: the disc shows its first character. */
-  speakerName: string
-  /** First turn of a run by this speaker: name and disc show, with air above. */
+  /** First turn of a run by this speaker: dot and name show. */
   showSpeaker: boolean
   /** "ID → EN", when this turn's language tag differs from the turn before. */
   languageSwitchText?: string
   languageSwitchLabel?: string
   /** Set while a citation is landing on this turn; keys the ring. */
   landingNonce?: number
+  /** The one turn Tab lands on: the list is a single stop, and the arrows
+   *  move between turns from there. */
+  tabbable: boolean
   onSeek?: (time: number) => void
   registerRef: (id: number, el: HTMLElement | null) => void
   t: TFunction<'transcription'>
@@ -124,11 +151,11 @@ const UtteranceRow = memo(function UtteranceRow({
   utterance,
   isActive,
   speakerLabel,
-  speakerName,
   showSpeaker,
   languageSwitchText,
   languageSwitchLabel,
   landingNonce,
+  tabbable,
   onSeek,
   registerRef,
   t,
@@ -149,37 +176,35 @@ const UtteranceRow = memo(function UtteranceRow({
 
   // `role="listitem"` rides a wrapper, never the button: on the button it would
   // replace the button role, and a screen reader would lose the one thing that
-  // says the turn can be pressed to seek. The wrapper is layout-free — the
-  // button still draws the whole row — and carries the find-state hooks.
+  // says the turn can be pressed to seek. The wrapper draws the rule between
+  // turns and carries the find-state hooks.
   return (
     <div
       role="listitem"
       data-match={isSearching ? String(isMatch) : undefined}
       data-active-match={isActiveMatch ? 'true' : undefined}
-      // A new speaker gets 12 px of extra air above the turn: the transcript
-      // reads like a script, and the gap is where the eye finds the change.
-      className={showSpeaker && index > 0 ? 'pt-3' : undefined}
+      className="border-t border-border py-1 first:border-t-0"
     >
       <button
         ref={setRef}
         type="button"
+        tabIndex={tabbable ? 0 : -1}
+        data-turn={index}
         onClick={() => onSeek?.(utterance.start)}
+        data-playing={isActive ? 'true' : undefined}
         className={cn(
-          // The reading rail: a fixed 112 px meta column beside the words on a
-          // tablet and up, stacked on a phone where 112 px would halve the line.
-          // Borderless: rows are separated by air, not hairlines, and the
-          // playing turn is a soft tint with one straight coral edge, a 3 px
-          // bar inset from the corners (a shadow or border would bend round
-          // them), so nothing shifts when it lights up.
-          'relative grid w-full grid-cols-1 gap-1 rounded-lg px-3 py-3.5 text-left',
-          'sm:grid-cols-[112px_minmax(0,1fr)] sm:gap-4',
+          // Ruled rows: a fixed 132 px meta column beside the words on a tablet
+          // and up, stacked on a phone where 132 px would halve the line. The
+          // playing turn is a soft green wash with rounded corners, inset from
+          // the rules by the wrapper's padding, so nothing shifts when it
+          // lights up.
+          'relative grid w-full grid-cols-1 gap-1 rounded-lg px-3 py-3 text-left',
+          'sm:grid-cols-[132px_minmax(0,1fr)] sm:gap-4',
           'transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
-          isActive
-            ? "bg-paper-soft before:absolute before:inset-y-2 before:left-0 before:w-[3px] before:rounded-full before:bg-coral-mark before:content-[''] dark:bg-muted"
-            : 'hover:bg-paper-soft/70 dark:hover:bg-muted/50',
+          isActive ? 'bg-playing' : 'hover:bg-muted/60',
           // Dim, never remove: the row stays addressable by its index.
           isSearching && !isMatch && 'opacity-40',
-          isActiveMatch && 'ring-2 ring-coral-mark/70'
+          isActiveMatch && 'ring-2 ring-mark/70'
         )}
       >
         {landingNonce !== undefined && (
@@ -187,8 +212,8 @@ const UtteranceRow = memo(function UtteranceRow({
         )}
         <span className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 sm:flex-col sm:items-start sm:gap-y-1">
           {showSpeaker ? (
-            <span className="flex min-w-0 items-center gap-1.5">
-              <SpeakerDisc speakerIndex={utterance.speaker} name={speakerName} />
+            <span className="flex min-w-0 items-center gap-2">
+              <SpeakerDot speakerIndex={utterance.speaker} />
               <span className="min-w-0 break-words text-body font-semibold text-foreground">
                 {speakerLabel}
               </span>
@@ -198,12 +223,16 @@ const UtteranceRow = memo(function UtteranceRow({
             // reader: each turn is its own button and must say who speaks.
             <span className="sr-only">{speakerLabel}</span>
           )}
-          <span className="text-caption tabular-nums text-ink-muted dark:text-muted-foreground">
+          <span className="text-caption tabular-nums text-ink-faint">
             {formatDuration(utterance.start)}
           </span>
           {languageSwitchText && (
-            <span className="text-caption font-semibold text-info" title={languageSwitchLabel}>
-              <span aria-hidden="true">{languageSwitchText}</span>
+            <span className="text-caption text-ink-faint" title={languageSwitchLabel}>
+              {/* Dotted, like an abbreviation: the codes have a spelled-out
+                  meaning on hover (the title) and for a screen reader. */}
+              <span aria-hidden="true" className="underline decoration-dotted underline-offset-2">
+                {languageSwitchText}
+              </span>
               <span className="sr-only">{languageSwitchLabel}</span>
             </span>
           )}
@@ -227,6 +256,132 @@ const UtteranceRow = memo(function UtteranceRow({
   )
 })
 
+/** Where a navigation key moves the focus from turn `current` of `count`, or
+ *  null when the key is not one the list handles. */
+function turnForKey(key: string, current: number, count: number): number | null {
+  const last = count - 1
+  const clamp = (index: number) => Math.min(last, Math.max(0, index))
+  switch (key) {
+    case 'ArrowDown':
+      return clamp(current + 1)
+    case 'ArrowUp':
+      return clamp(current - 1)
+    case 'PageDown':
+      return clamp(current + PAGE_TURNS)
+    case 'PageUp':
+      return clamp(current - PAGE_TURNS)
+    case 'Home':
+      return 0
+    case 'End':
+      return last
+    default:
+      return null
+  }
+}
+
+/** The band of the screen a turn shows in: the box's own from `lg`; below it
+ *  the window, less the find row stuck under the top bar and the docked
+ *  player along the foot. Either way the Follow pill, when it shows, floats
+ *  over the band's foot. */
+function visibleBand(
+  mode: ScrollMode,
+  box: HTMLElement,
+  pill: HTMLElement | null,
+): { top: number; bottom: number } {
+  const pillTop = pill?.getBoundingClientRect().top ?? Infinity
+  if (mode === 'container') {
+    const rect = box.getBoundingClientRect()
+    return { top: rect.top, bottom: Math.min(rect.bottom, pillTop) }
+  }
+  const find = document.querySelector('[data-reader-find]')?.getBoundingClientRect()
+  const dock = document.querySelector('[data-reader-dock]')?.getBoundingClientRect()
+  return {
+    top: Math.max(0, find?.bottom ?? 0),
+    bottom: Math.min(window.innerHeight, dock?.top ?? window.innerHeight, pillTop),
+  }
+}
+
+/**
+ * Scrolls the least distance that shows a turn the keyboard just reached,
+ * clear of the sticky bars: the browser's own focus scroll knows nothing of
+ * them, and `scrollIntoView` would also scroll the app shell. A turn taller
+ * than the band shows from its top.
+ */
+function revealTurn(
+  turn: HTMLElement,
+  mode: ScrollMode,
+  box: HTMLElement,
+  pill: HTMLElement | null,
+): void {
+  const rect = turn.getBoundingClientRect()
+  const band = visibleBand(mode, box, pill)
+  const top = band.top + FOCUS_MARGIN_PX
+  const bottom = band.bottom - FOCUS_MARGIN_PX
+  let delta = 0
+  if (rect.top < top || rect.height > bottom - top) delta = rect.top - top
+  else if (rect.bottom > bottom) delta = rect.bottom - bottom
+  if (delta === 0) return
+  if (mode === 'window') window.scrollBy({ top: delta })
+  else box.scrollBy({ top: delta })
+}
+
+/** The turn index a focus or key event came from, or null. */
+function turnIndexOf(target: EventTarget): number | null {
+  if (!(target instanceof HTMLElement)) return null
+  const index = Number(target.dataset.turn)
+  return Number.isInteger(index) ? index : null
+}
+
+/**
+ * The transcript as one Tab stop. Tab lands on the turn last focused, or the
+ * playing one when focus comes from elsewhere; the arrows, PageUp/PageDown and
+ * Home/End move between turns; Enter and Space are each turn's own button
+ * press, a seek. Real focus on real buttons, not `aria-activedescendant`: a
+ * screen reader reads the focused turn's name (speaker, time, words) the same
+ * way in every browser, and the list stays a plain list that browse mode reads
+ * line by line, where a listbox would push it into focus mode.
+ */
+function useRovingTurns(
+  count: number,
+  playingIndex: number,
+  mode: ScrollMode,
+  boxRef: RefObject<HTMLDivElement | null>,
+  pillRef: RefObject<HTMLElement | null>,
+) {
+  // The focused turn while focus is inside the list; null once it leaves.
+  const [focused, setFocused] = useState<number | null>(null)
+  const tabbable = focused ?? Math.max(0, Math.min(playingIndex, count - 1))
+
+  const onFocus = useCallback((event: FocusEvent<HTMLDivElement>) => {
+    const index = turnIndexOf(event.target)
+    if (index !== null) setFocused(index)
+  }, [])
+
+  const onBlur = useCallback((event: FocusEvent<HTMLDivElement>) => {
+    const next = event.relatedTarget
+    if (!(next instanceof Node) || !event.currentTarget.contains(next)) setFocused(null)
+  }, [])
+
+  const onKeyDown = useCallback(
+    (event: KeyboardEvent<HTMLDivElement>) => {
+      if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
+      const current = turnIndexOf(event.target)
+      if (current === null) return
+      const next = turnForKey(event.key, current, count)
+      if (next === null) return
+      event.preventDefault()
+      const box = boxRef.current
+      const turn = box?.querySelector<HTMLElement>(`[data-turn="${next}"]`)
+      if (!box || !turn) return
+      turn.focus({ preventScroll: true })
+      revealTurn(turn, mode, box, pillRef.current)
+    },
+    [count, mode, boxRef, pillRef],
+  )
+
+  return { tabbable, onFocus, onBlur, onKeyDown }
+}
+
 export function TranscriptViewer({
   utterances,
   currentTime,
@@ -239,10 +394,13 @@ export function TranscriptViewer({
   onFollowingChange,
   landing,
   isPlaying,
+  paused = false,
 }: TranscriptViewerProps) {
   const { t, i18n } = useTranslation('transcription')
   const scrollContainerRef = useRef<HTMLDivElement>(null)
+  const followPillRef = useRef<HTMLButtonElement>(null)
   const scrollMode = useReaderScrollMode()
+  const tray = useTrayClearance(scrollMode, scrollContainerRef, followPillRef)
 
   const needle = searchQuery?.trim().toLowerCase() ?? ''
 
@@ -264,6 +422,8 @@ export function TranscriptViewer({
       ? utterances.findIndex((u) => currentTime >= u.start && currentTime < u.end)
       : -1
 
+  const roving = useRovingTurns(utterances.length, activeIndex, scrollMode, scrollContainerRef, followPillRef)
+
   const { followPlayback, jumpToSegment, revealSegment, registerSegmentRef } =
     useTranscriptAutoScroll({
       containerRef: scrollContainerRef,
@@ -275,6 +435,7 @@ export function TranscriptViewer({
       onFollowingChange,
       scrollMode,
       isPlaying,
+      paused,
     })
 
   // Speaker runs and language switches, once per transcript (and per UI
@@ -329,18 +490,40 @@ export function TranscriptViewer({
   const matchSet = new Set(matches)
 
   return (
-    <div className="relative">
+    <div className="relative lg:h-full lg:min-h-0">
       <div
         ref={scrollContainerRef}
         data-testid="transcript-scroll-container"
         data-scroll-mode={scrollMode}
-        // From `lg` the transcript scrolls in its own box beside the rail; the
-        // gutter is reserved so the words never sit under the scrollbar that
-        // appears on hover, and the section-link and dock heights are
-        // subtracted. Below `lg` there is no box: the page is the one scroll.
-        className="lg:max-h-[calc(100vh_-_10rem_-_var(--reader-nav-h,0rem)_-_var(--reader-dock-h,0rem))] lg:overflow-y-auto lg:overscroll-contain lg:pr-2 lg:[scrollbar-gutter:stable]"
+        // From `lg` the reader fills the window and the transcript scrolls in
+        // its own box, as tall as the column leaves it; the gutter is reserved
+        // so the words never sit under the scrollbar that appears on hover.
+        // Below `lg` there is no box: the page is the one scroll.
+        // While the Follow pill floats over the box's foot, the last turn can
+        // scroll clear of it.
+        className={cn(
+          'lg:h-full lg:overflow-y-auto lg:overscroll-contain lg:pr-2 lg:[scrollbar-gutter:stable]',
+          !following && 'lg:pb-14',
+        )}
+        // Room for the activity tray where it stands over the box, measured
+        // from the tray itself (see `useTrayClearance`); never less than the
+        // pill's room.
+        style={
+          tray.boxPadding > 0
+            ? { paddingBottom: Math.max(tray.boxPadding, following ? 0 : PILL_ROOM_PX) }
+            : undefined
+        }
       >
-        <div role="list" aria-label={t('viewer.ariaLabel')} className="space-y-0.5">
+        {/* The handlers serve the turns' buttons inside, which are what takes
+            focus; the list itself is never a stop. */}
+        {/* eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- delegated arrow-key navigation between the turn buttons inside */}
+        <div
+          role="list"
+          aria-label={t('viewer.ariaLabel')}
+          onKeyDown={roving.onKeyDown}
+          onFocus={roving.onFocus}
+          onBlur={roving.onBlur}
+        >
           {utterances.map((utterance, index) => {
             const isActive = activeIndex === index
             const speakerName = speakerMap?.[String(utterance.speaker)]?.trim() ?? ''
@@ -355,11 +538,11 @@ export function TranscriptViewer({
                 utterance={utterance}
                 isActive={isActive}
                 speakerLabel={speakerLabel}
-                speakerName={speakerName}
                 showSpeaker={meta?.showSpeaker ?? true}
                 languageSwitchText={meta?.switchText}
                 languageSwitchLabel={meta?.switchLabel}
                 landingNonce={landingIndex === index ? landingNonce : undefined}
+                tabbable={roving.tabbable === index}
                 onSeek={onSeek}
                 registerRef={registerSegmentRef}
                 t={t}
@@ -374,16 +557,24 @@ export function TranscriptViewer({
 
       {!following && (
         <Button
+          ref={followPillRef}
           variant="secondary"
           size="sm"
           // Below `lg` the page scrolls, so the pill is pinned to the viewport,
-          // centred above the mini dock. On phones the tray's pill shares that
-          // band and its text can run to two lines, so while the tray is on
-          // screen this one rises clear of that (80 px against 54 px + 16 px).
-          // From `md` to `lg` the tray is a 320 px card at the right, and the
-          // centre of a 768 px window reaches it, so the pill sits at the left
-          // of the content instead.
-          className="fixed bottom-[calc(var(--reader-dock-h,0rem)_+_1rem)] left-1/2 z-20 min-h-11 -translate-x-1/2 gap-1.5 shadow-md md:max-lg:left-[calc(var(--app-sidebar-w)_+_1.5rem)] md:max-lg:translate-x-0 max-md:[body:has([data-activity-tray])_&]:bottom-[calc(var(--reader-dock-h,0rem)_+_5rem)] lg:absolute lg:bottom-3 lg:left-auto lg:right-3 lg:min-h-9 lg:translate-x-0"
+          // centred above the docked player. From `md` to `lg` the tray's card
+          // stands at the right and the centre of a 768 px window reaches it,
+          // so the pill sits at the left of the content instead. From `lg` it
+          // sits in the box's bottom-right corner.
+          className={cn(
+            'fixed bottom-[calc(var(--reader-dock-h,0rem)_+_1rem)] left-1/2 z-20 min-h-11 -translate-x-1/2 gap-1.5 shadow-md',
+            'md:max-lg:left-[calc(var(--app-sidebar-w)_+_1.5rem)] md:max-lg:translate-x-0',
+            'lg:absolute lg:bottom-3 lg:left-auto lg:right-3 lg:min-h-9 lg:translate-x-0',
+            // Where the tray stands on that corner, the pill takes the other.
+            tray.pillAtLeft && 'lg:left-3 lg:right-auto',
+          )}
+          // Where the tray shares the pill's column (a phone), the pill rises
+          // clear of it, however tall the tray is.
+          style={tray.pillLift === null ? undefined : { bottom: `max(calc(var(--reader-dock-h, 0rem) + 1rem), ${tray.pillLift}px)` }}
           onClick={followPlayback}
           aria-label={t('viewer.followLabel')}
         >

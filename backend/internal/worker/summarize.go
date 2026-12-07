@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"math/rand/v2"
 	"strconv"
 	"strings"
 	"time"
@@ -21,8 +22,16 @@ import (
 )
 
 const (
-	maxTranscriptLen   = 500_000
-	defaultMaxAttempts = 3
+	maxTranscriptLen = 500_000
+	// defaultMaxAttempts with summaryRetryBase gives retries roughly 1, 2, 4
+	// and 8 minutes apart (plus jitter): long enough to outlast a quota
+	// burst on a shared model endpoint, which the client's own short HTTP
+	// retries inside one attempt cannot.
+	defaultMaxAttempts = 5
+	summaryRetryBase   = time.Minute
+	// failureWriteTimeout bounds the write that marks a summary failed. It
+	// runs on a context detached from the job's, so it needs its own limit.
+	failureWriteTimeout = 10 * time.Second
 )
 
 // SummarizeJobArgs holds the arguments for a summarization job.
@@ -38,14 +47,14 @@ func (SummarizeJobArgs) Kind() string { return "summarize" }
 // InsertOpts provides default insertion options for all summarization jobs.
 //
 // Retryable is in the unique state list because a summarize job is a billable
-// Gemini call. Between attempts a failed job sits in `retryable`, and the
+// model call. Between attempts a failed job sits in `retryable`, and the
 // service re-enqueues for any summary still in `pending` — without this state a
 // re-enqueue would insert a second job alongside the one waiting to retry, and
 // both would eventually run and bill.
 func (SummarizeJobArgs) InsertOpts() river.InsertOpts {
 	return river.InsertOpts{
 		Queue:       "summarization",
-		MaxAttempts: 3,
+		MaxAttempts: defaultMaxAttempts,
 		UniqueOpts: river.UniqueOpts{
 			ByArgs: true,
 			ByState: []rivertype.JobState{
@@ -158,6 +167,24 @@ func NewSummarizeWorker(
 	return worker
 }
 
+// NextRetry spaces retries out exponentially from summaryRetryBase with up to
+// 50% jitter, so the four parallel summary jobs of one recording do not
+// retry into the same quota burst together.
+func (w *SummarizeWorker) NextRetry(job *river.Job[SummarizeJobArgs]) time.Time {
+	return time.Now().Add(summaryRetryDelay(job.Attempt, rand.Float64())) //nolint:gosec // retry jitter, not a secret
+}
+
+func summaryRetryDelay(attempt int, jitter float64) time.Duration {
+	if attempt < 1 {
+		attempt = 1
+	}
+	if attempt > defaultMaxAttempts {
+		attempt = defaultMaxAttempts
+	}
+	base := summaryRetryBase << (attempt - 1)
+	return base + time.Duration(jitter*0.5*float64(base))
+}
+
 // Timeout returns the maximum duration a summarization job may run.
 func (w *SummarizeWorker) Timeout(job *river.Job[SummarizeJobArgs]) time.Duration {
 	if w.summaryJobTimeout > 0 {
@@ -225,7 +252,9 @@ func (w *SummarizeWorker) Work(ctx context.Context, job *river.Job[SummarizeJobA
 	logger.Info("summary completed",
 		"word_count", result.WordCount,
 		"prompt_tokens", result.PromptTokens,
+		"cached_tokens", result.CachedTokens,
 		"completion_tokens", result.CompletionTokens,
+		"thinking_tokens", result.ThinkingTokens,
 	)
 
 	// Privilege lifecycle hook (Finding #2/#3): when 4/4 required summaries
@@ -283,7 +312,14 @@ func (w *SummarizeWorker) maybeFailOnLastAttempt(
 	}
 
 	// On last attempt, mark the summary as failed so the user sees a clear status.
-	if job.Attempt >= defaultMaxAttempts {
+	// The job's own MaxAttempts wins: a job queued before a change to
+	// defaultMaxAttempts keeps the limit it was inserted with, and River
+	// discards it after that many attempts whatever this constant says.
+	maxAttempts := job.MaxAttempts
+	if maxAttempts <= 0 {
+		maxAttempts = defaultMaxAttempts
+	}
+	if job.Attempt >= maxAttempts {
 		logger.Warn("last attempt failed, marking summary as failed", "error", err)
 		w.handleFailure(ctx, summaryID, fmt.Sprintf("failed after %d attempts: %v", job.Attempt, err), logger)
 		return river.JobCancel(fmt.Errorf("exhausted %d attempts: %w", job.Attempt, err))
@@ -652,6 +688,7 @@ func addConsumedStructuredTokens(result *port.SummaryResult, prior []*port.Summa
 			continue
 		}
 		result.PromptTokens += value.PromptTokens
+		result.CachedTokens += value.CachedTokens
 		result.CompletionTokens += value.CompletionTokens
 		result.ThinkingTokens += value.ThinkingTokens
 	}
@@ -720,12 +757,13 @@ func (w *SummarizeWorker) generateLegacyHighStakesSummary(
 		return nil, river.JobCancel(fmt.Errorf("high-stakes provider unavailable"))
 	}
 
-	extraction, err := w.extractSummaryAnchorsWithRetry(ctx, anchored, port.SummaryExtractionRequest{
+	// The adapter retries an incomplete extraction once itself.
+	extraction, err := anchored.ExtractSummaryAnchors(ctx, port.SummaryExtractionRequest{
 		Text:           requestText,
 		SummaryType:    summary.SummaryType,
 		Language:       language,
 		SummaryProfile: w.requestProfile(summary),
-	}, logger)
+	})
 	if err != nil {
 		return nil, w.handleProviderError(ctx, args.SummaryID, "extract summary anchors", err, logger)
 	}
@@ -742,6 +780,7 @@ func (w *SummarizeWorker) generateLegacyHighStakesSummary(
 	}
 
 	result.PromptTokens += extraction.PromptTokens
+	result.CachedTokens += extraction.CachedTokens
 	result.CompletionTokens += extraction.CompletionTokens
 	result.ThinkingTokens += extraction.ThinkingTokens
 	result.ExtractionJSON = extraction.ExtractionJSON
@@ -749,11 +788,10 @@ func (w *SummarizeWorker) generateLegacyHighStakesSummary(
 }
 
 // extractSummaryAnchorsWithRetry runs the extraction pass, retrying once when
-// the model stops at its output-token limit. On gemini-3.7-flash the
-// extraction call sometimes degenerates into a repetition loop that runs to
-// MAX_TOKENS; a fresh attempt usually completes normally, so one bounded
-// in-attempt retry avoids permanently failing the high-stakes summary while
-// capping the wasted token spend at two attempts.
+// the model stops at its output-token limit. A long extraction can fall into a
+// repetition loop that runs to the limit; a fresh attempt usually completes, so
+// one bounded retry avoids failing the summary while capping the wasted work at
+// two attempts.
 func (w *SummarizeWorker) extractSummaryAnchorsWithRetry(
 	ctx context.Context,
 	anchored port.AnchoredSummaryProvider,
@@ -1054,6 +1092,7 @@ func renderMergedStructuredResult(
 	}
 	for _, result := range results {
 		output.PromptTokens += result.PromptTokens
+		output.CachedTokens += result.CachedTokens
 		output.CompletionTokens += result.CompletionTokens
 		output.ThinkingTokens += result.ThinkingTokens
 		output.DegradationCodes = append(output.DegradationCodes, result.DegradationCodes...)
@@ -1195,8 +1234,13 @@ func summarySourceFailureMessage(err error) string {
 }
 
 // handleFailure marks a summary as failed via the SummaryService (best-effort).
+// The write uses a context detached from the job's: when River's job timeout
+// or a shutdown has canceled ctx, the failure must still be recorded, or the
+// summary stays pending with no job left to finish it.
 func (w *SummarizeWorker) handleFailure(ctx context.Context, summaryID, msg string, logger *slog.Logger) {
-	if err := w.summarySvc.HandleFailure(ctx, summaryID, msg); err != nil {
+	writeCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), failureWriteTimeout)
+	defer cancel()
+	if err := w.summarySvc.HandleFailure(writeCtx, summaryID, msg); err != nil {
 		logger.Warn("failed to mark summary as failed", "error", err)
 	}
 }

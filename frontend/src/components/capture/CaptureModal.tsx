@@ -14,14 +14,21 @@ import { Button } from '@/components/ui/button'
 import { UploadDropzone } from '@/components/media/UploadDropzone'
 import { dismissCapture, useCaptureStore } from '@/stores/capture'
 import { routes, type CaptureTab } from '@/config/routes'
-import { INTAKE_DISC_CLASS, type IntakeChannel } from '@/lib/intake-tone'
-import { cn } from '@/lib/utils'
 
+// The single entry point for starting a transcription. Every trigger (the
+// sidebar's New transcript, Home's ActionTriad, the `?capture=` deep link)
+// opens this dialog on one of two channels. Recording is a handoff rather than
+// a tab body: it needs the full-page RecordingLayout lockout, so the tab only
+// explains that and links out. Copy lives in oss.json `capture.*`.
 export function CaptureModal() {
   const { t } = useTranslation('oss')
-  const open = useCaptureStore((state) => state.open)
-  const tab = useCaptureStore((state) => state.tab)
-  const setTab = useCaptureStore((state) => state.setTab)
+  const open = useCaptureStore((s) => s.open)
+  const tab = useCaptureStore((s) => s.tab)
+  const setTab = useCaptureStore((s) => s.setTab)
+  // Settle-aware dismiss (see dismissCapture) — reads the upload queue through
+  // `getState` rather than a subscription: it only ever runs on dismiss, and
+  // subscribing would re-render the whole dialog on every progress tick of
+  // every upload.
   const handleOpenChange = useCallback((next: boolean) => {
     if (!next) dismissCapture()
   }, [])
@@ -35,14 +42,19 @@ export function CaptureModal() {
         </DialogHeader>
 
         <Tabs value={tab} onValueChange={(v) => setTab(v as CaptureTab)}>
-          <TabsList className="grid h-auto w-full grid-cols-2 items-stretch">
-            <CaptureTabTrigger value="upload" tone="upload" icon={UploadIcon} label={t('capture.upload')} />
-            <CaptureTabTrigger value="record" tone="record" icon={Mic} label={t('capture.record')} />
+          <TabsList className="h-auto w-full items-stretch justify-start gap-5 rounded-none border-b border-border bg-transparent p-0 text-inherit sm:gap-6">
+            {/* The app's one channel order (CAPTURE_TABS): Record, then Upload
+                a file. The dialog still opens on Upload unless the opener
+                names another tab. */}
+            <CaptureTabTrigger value="record" icon={Mic} label={t('capture.record')} />
+            <CaptureTabTrigger value="upload" icon={UploadIcon} label={t('capture.upload')} />
           </TabsList>
-          <TabsContent value="upload">
+
+          <TabsContent value="upload" className="mt-4">
             <UploadDropzone />
           </TabsContent>
-          <TabsContent value="record" className="space-y-4 py-2">
+
+          <TabsContent value="record" className="mt-4 space-y-4 py-2">
             <p className="text-sm text-muted-foreground">{t('capture.recordBody')}</p>
             <Button asChild className="w-full sm:w-auto">
               <Link to={routes.record.path} onClick={dismissCapture}>
@@ -59,28 +71,22 @@ export function CaptureModal() {
 
 interface CaptureTabTriggerProps {
   value: CaptureTab
-  tone: IntakeChannel
   icon: LucideIcon
   label: string
 }
 
-/** A capture tab with its channel's intake colour as a disc behind the icon —
- * the same peach and mint the Desk tiles and Library rows use. Below `sm`
- * the disc sits over the label, which wraps: beside it, 47 px clips most labels
- * in most languages. */
-function CaptureTabTrigger({ value, tone, icon: Icon, label }: CaptureTabTriggerProps) {
+/** An underline tab like the reader's: the open one in ink on a 2 px ink
+ * rule, the rest quiet, each with a small neutral stroke icon (Counsel: no
+ * intake colours). 44 px tall; below `sm` a long label wraps rather than
+ * clipping. */
+function CaptureTabTrigger({ value, icon: Icon, label }: CaptureTabTriggerProps) {
   return (
     <TabsTrigger
       value={value}
-      className="min-w-0 flex-col justify-start gap-1 whitespace-normal px-1.5 py-1.5 sm:flex-row sm:justify-center sm:gap-2 sm:whitespace-nowrap sm:px-3"
+      className="-mb-px min-h-11 min-w-0 justify-start gap-2 whitespace-normal rounded-none border-0 border-b-2 border-transparent bg-transparent px-0 py-2 text-left text-body text-ink-faint hover:text-foreground data-[state=active]:border-foreground data-[state=active]:bg-transparent data-[state=active]:text-foreground sm:whitespace-nowrap"
     >
-      <span
-        className={cn('flex h-5 w-5 shrink-0 items-center justify-center rounded-full', INTAKE_DISC_CLASS[tone])}
-        aria-hidden="true"
-      >
-        <Icon className="h-3 w-3" />
-      </span>
-      <span className="min-w-0 max-w-full text-center leading-tight [overflow-wrap:anywhere] sm:truncate">{label}</span>
+      <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+      <span className="min-w-0 leading-tight [overflow-wrap:anywhere]">{label}</span>
     </TabsTrigger>
   )
 }

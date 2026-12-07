@@ -47,7 +47,7 @@ describe('ActiveSessionTakeoverDialog', () => {
 
     expect(screen.getByText('Active recording found')).toBeInTheDocument()
     expect(screen.getByText('localized-date:2026-02-27T00:00:00Z')).toBeInTheDocument()
-    expect(screen.getByText('3 segment(s) uploaded so far')).toBeInTheDocument()
+    expect(screen.getByText('Segments uploaded so far: 3')).toBeInTheDocument()
     expect(
       screen.getByText(/Taking over interrupts that session/),
     ).toBeInTheDocument()

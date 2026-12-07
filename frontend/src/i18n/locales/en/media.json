@@ -32,14 +32,14 @@
       "waiting": "Waiting",
       "uploading": "Uploading",
       "encrypting": "Encrypting",
-      "encryptFailed": "Encrypting failed",
+      "encryptFailed": "Encryption failed",
       "scanning": "Scanning for malware",
       "ready": "Ready"
     }
   },
   "storageQuota": {
     "warning": "Storage is almost full: {{used}} of {{limit}} used, {{remaining}} remaining.",
-    "full": "Storage limit reached. Uploads and recordings are blocked. Free audio storage in your Library.",
+    "full": "Storage limit reached. Uploads and recordings are blocked. Free up space in your Library.",
     "manageLibrary": "Manage storage in Library",
     "admin": {
       "enabled": "Enforce storage quota",
@@ -73,8 +73,6 @@
     "skipBack": "Back {{seconds}} seconds",
     "skipForward": "Forward {{seconds}} seconds",
     "dock": "Audio player",
-    "backToTranscript": "Back to transcript",
-    "speedPill": "{{speed}}x speed",
     "speakingTime": "Speaking time: {{shares}}"
   },
   "inlineEdit": {
@@ -82,12 +80,12 @@
   },
   "analysis": {
     "trust": {
-      "high": "High Trust",
-      "medium": "Medium Trust",
-      "low": "Low Trust",
+      "high": "High trust",
+      "medium": "Medium trust",
+      "low": "Low trust",
       "unknown": "Unknown"
     },
-    "title": "Audio Integrity",
+    "title": "Audio integrity",
     "checksPassed": "{{passed}} of {{total}} checks passed",
     "recorded": "Recorded",
     "integrityDetails": "Integrity details",
@@ -101,30 +99,64 @@
     }
   },
   "delete": {
-    "title": "Delete media file?",
+    "title": "Delete audio file?",
     "descriptionBefore": "This will permanently delete ",
     "descriptionAfter": ". Its audio, transcripts, summaries, title and file name are removed from this server. Copies in existing backups remain until those backups are deleted. This cannot be undone.",
     "deleting": "Deleting...",
-    "failed": "Failed to delete media file",
-    "success": "Media file deleted"
+    "failed": "Failed to delete audio file",
+    "success": "Audio file deleted"
   },
   "download": {
     "downloading": "Downloading...",
-    "label": "Download Audio",
+    "label": "Download audio",
     "success": "Audio downloaded",
     "error": "Failed to download audio. Please try again."
   },
   "detail": {
-    "audioFiles": "Audio Files",
-    "loading": "Loading media details...",
-    "notFound": "Media not found or failed to load.",
+    "audioFiles": "Audio files",
+    "loading": "Loading audio details...",
+    "notFound": "Audio file not found or could not be loaded.",
     "encrypted": "Encrypted",
-    "scanPending": "File is being scanned for security. Playback will be available once the scan completes.",
-    "scanFailed": "File failed security scan and cannot be played.",
+    "scanPending": "This file is undergoing a security scan. Playback will be available once the scan is complete.",
+    "scanFailed": "This file failed the security scan and cannot be played.",
     "streamFailed": "Audio stream failed. The file may need to be re-uploaded.",
-    "viewTranscription": "View Transcription",
+    "viewTranscription": "View transcript",
     "updateTitleError": "Failed to update title",
     "updateDescriptionError": "Failed to update description",
-    "audioDeleted": "Audio deleted by live recording retention policy. Transcript and summaries remain available."
+    "audioDeleted": "Audio was deleted under your live recording retention policy. The transcript and summaries remain available."
+  },
+  "library": {
+    "sort": {
+      "label": "Sort",
+      "newest": "Newest first",
+      "oldest": "Oldest first",
+      "longest": "Longest first",
+      "name": "Name (A–Z)"
+    },
+    "select": {
+      "row": "Select {{title}}",
+      "page": "Select all on this page",
+      "count_one": "{{count}} selected",
+      "count_other": "{{count}} selected",
+      "clear": "Clear selection",
+      "delete": "Delete selected"
+    },
+    "bulkDelete": {
+      "title_one": "Delete {{count}} session?",
+      "title_other": "Delete {{count}} sessions?",
+      "description": "This permanently deletes the audio and everything made from it, including transcripts and summaries. This cannot be undone.",
+      "confirm_one": "Delete {{count}} session",
+      "confirm_other": "Delete {{count}} sessions",
+      "progress": "Deleting {{current}} of {{total}}…",
+      "success_one": "{{count}} session deleted",
+      "success_other": "{{count}} sessions deleted",
+      "partial_one": "Deleted {{done}} of {{total}}. 1 session could not be deleted and is still selected.",
+      "partial_other": "Deleted {{done}} of {{total}}. {{count}} sessions could not be deleted and are still selected.",
+      "noneDeleted": "Nothing was deleted. Check your connection and try again."
+    },
+    "row": {
+      "open": "Open",
+      "export": "Export"
+    }
   }
 }

@@ -8,21 +8,19 @@ import (
 // SupportedUILanguages is the canonical allowlist of UI locale codes Voxis ships
 // translations for. It MUST stay in sync with the frontend's TRANSLATED_LANGUAGE_CODES
 // in frontend/src/i18n/config.ts — there is no shared schema across the Go/TS boundary.
+//
+// es, fr, ja, ko and ru were retired as UI languages; migration 000052 rewrote
+// stored values in those codes to "en".
 var SupportedUILanguages = map[string]bool{
 	"de":    true,
 	"en":    true,
-	"es":    true,
-	"fr":    true,
 	"id":    true,
-	"ja":    true,
-	"ko":    true,
-	"ru":    true,
 	"zh-CN": true,
 }
 
 // SupportedUILanguagesDesc is the human-readable allowed-values list for validation
 // error messages, kept next to SupportedUILanguages so the two do not drift.
-const SupportedUILanguagesDesc = "de, en, es, fr, id, ja, ko, ru, zh-CN"
+const SupportedUILanguagesDesc = "de, en, id, zh-CN"
 
 // UserPreferences holds user-configurable settings stored as JSONB.
 type UserPreferences struct {

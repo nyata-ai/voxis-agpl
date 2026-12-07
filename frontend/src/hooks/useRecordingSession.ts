@@ -126,6 +126,24 @@ export function useAbandonRecordingSession() {
   })
 }
 
+/** Base allowance for one chunk upload, before its size is counted. */
+const CHUNK_UPLOAD_BASE_TIMEOUT_MS = 60_000
+/** Slowest uplink a chunk is allowed to need: 32 KB/s (256 kbit/s). */
+const CHUNK_UPLOAD_MIN_BYTES_PER_SECOND = 32 * 1024
+/** The general upload ceiling; only an oversized coalesced chunk gets near it. */
+const CHUNK_UPLOAD_MAX_TIMEOUT_MS = 600_000
+
+/**
+ * How long one chunk upload may take before it is abandoned and retried. A
+ * 30-second chunk is about half a megabyte, so the general 10-minute upload
+ * timeout would let one stalled connection (a Wi-Fi hand-over that never
+ * answers) hold the whole outbox for 10 minutes while audio piles up behind it.
+ */
+export function chunkUploadTimeoutMs(bytes: number): number {
+  const transferMs = Math.ceil(Math.max(0, bytes) / CHUNK_UPLOAD_MIN_BYTES_PER_SECOND) * 1000
+  return Math.min(CHUNK_UPLOAD_MAX_TIMEOUT_MS, CHUNK_UPLOAD_BASE_TIMEOUT_MS + transferMs)
+}
+
 /**
  * Upload a single chunk via multipart form.
  * Used by the chunk upload hook to flush outbox entries.
@@ -139,5 +157,11 @@ export async function uploadChunk(
   formData.append('file', blob)
   formData.append('seq', String(seq))
 
-  await apiClient.upload<void>(`/recordings/${sessionId}/chunks`, formData)
+  await apiClient.upload<void>(
+    `/recordings/${sessionId}/chunks`,
+    formData,
+    undefined,
+    undefined,
+    chunkUploadTimeoutMs(blob.size),
+  )
 }

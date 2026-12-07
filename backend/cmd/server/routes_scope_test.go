@@ -38,3 +38,25 @@ func TestDeleteTranscriptionRequiresSummaryWriteForScopedCredentials(t *testing.
 		}
 	}
 }
+
+// The admin group sits outside the capped API group; its chain must refuse an
+// oversized body before auth or the handler runs.
+func TestAdminAuthChainCapsJSONBodies(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	router := gin.New()
+	admin := router.Group("/api/v1/admin")
+	admin.Use(adminAuthChain(nil, "voxis-api", []string{"voxis-app"})...)
+	admin.PUT("/llm/prompts/:key", func(c *gin.Context) {
+		t.Error("handler must not run for an oversized body")
+		c.Status(http.StatusOK)
+	})
+
+	big := int(adminJSONMaxBodyBytes) + 1
+	req := httptest.NewRequest(http.MethodPut, "/api/v1/admin/llm/prompts/x", strings.NewReader(strings.Repeat("a", big)))
+	req.ContentLength = int64(big)
+	rec := httptest.NewRecorder()
+	router.ServeHTTP(rec, req)
+	if rec.Code != http.StatusRequestEntityTooLarge {
+		t.Fatalf("status = %d, want %d", rec.Code, http.StatusRequestEntityTooLarge)
+	}
+}

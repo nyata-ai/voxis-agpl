@@ -64,8 +64,8 @@ function navigatorTags(): readonly unknown[] | undefined {
 /**
  * The reader's configured language, when the list says anything at all.
  *
- * Runs before the timezone detector so a Japanese visitor in Berlin keeps
- * Japanese instead of being handed German. English is the one language that can
+ * Runs before the timezone detector so a Chinese visitor in Berlin keeps
+ * Chinese instead of being handed German. English is the one language that can
  * yield to the timezone — see the rule inside firstPreferredCode().
  *
  * NOT independent of the timezone detector, despite what the `order` array in
@@ -102,7 +102,7 @@ function firstPreferredCode(): string | undefined {
     .filter((code): code is string => Boolean(code))
 
   // English first in a mixed list is normally a real choice — a US reader who
-  // added Spanish for web content still wants the app in English. But inside a
+  // added German for web content still wants the app in English. But inside a
   // target market the timezone is the better signal: an Indonesian professional
   // on English-configured Windows is the case this feature exists for, whether
   // or not they also listed Indonesian. So English yields to geo there, and only

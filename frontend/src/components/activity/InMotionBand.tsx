@@ -5,9 +5,8 @@ import type { TFunction } from 'i18next'
 import { useActivity } from '@/hooks/useActivity'
 import { cn } from '@/lib/utils'
 import type { ActivityItem } from '@/types/activity'
-import { activityIntake, activityLabel, activitySteps, elapsedLabel } from './activity-labels'
-import { IntakeDisc } from './IntakeDisc'
-import { StepTrack } from './StepTrack'
+import { activityLabel, activityNamedSteps, elapsedLabel } from './activity-labels'
+import { StepText } from './StepText'
 import { useRefreshListsOnSettle } from './useRefreshListsOnSettle'
 
 /** Same fallback the row itself displays — kept as one function so the live
@@ -27,10 +26,10 @@ function isInFlight(item: ActivityItem): boolean {
 }
 
 /**
- * The Desk's inline replacement for the floating ActivityTray: a flat bordered
- * list of everything still moving, in the tray's own stage vocabulary. Renders
- * nothing at all when the desk is quiet — an empty band would be a permanent
- * fixture saying nothing.
+ * Home's inline replacement for the floating ActivityTray: ruled rows of
+ * everything still moving, each with its steps spelled out in the tray's own
+ * stage vocabulary. Renders nothing at all when nothing is moving — an empty
+ * section would be a permanent fixture saying nothing.
  */
 export function InMotionBand() {
   const { t } = useTranslation('common')
@@ -97,13 +96,10 @@ export function InMotionBand() {
       </span>
       {items.length > 0 && (
         <section aria-labelledby="in-motion-heading">
-          <h2
-            id="in-motion-heading"
-            className="kicker mb-3"
-          >
+          <h2 id="in-motion-heading" className="mb-2 text-body font-semibold text-muted-foreground">
             {t('activity.inMotion.title')}
           </h2>
-          <ul className="overflow-hidden rounded-lg border border-border bg-card">
+          <ul className="border-b border-border">
             {items.map((item) => (
               <InMotionRow key={item.ref_id} item={item} now={now} />
             ))}
@@ -120,43 +116,44 @@ interface InMotionRowProps {
 }
 
 function InMotionRow({ item, now }: InMotionRowProps) {
-  const { t } = useTranslation('common')
+  const { t, i18n } = useTranslation('common')
+  const { t: tAuth } = useTranslation('auth')
   const failed = item.status === 'failed'
   const title = titleForItem(item, t)
-  const label = activityLabel(item, t)
   // A failed item stopped moving, so its elapsed clock would be meaningless.
-  const elapsed = failed ? '' : elapsedLabel(item.started_at, now)
+  const elapsed = failed ? '' : elapsedLabel(item.started_at, now, i18n.language)
 
   const body = (
     <>
-      <IntakeDisc intake={activityIntake(item)} />
-
-      <span className="min-w-0 truncate text-sm text-foreground">{title}</span>
-
-      <span className="flex shrink-0 items-center gap-2 text-caption">
-        <StepTrack
-          steps={activitySteps(item)}
-          label={label}
-          labelClassName={failed ? 'font-semibold text-destructive' : 'text-muted-foreground'}
-        />
+      <span className="min-w-0">
+        <span className="block truncate text-body font-semibold text-foreground">{title}</span>
         {elapsed && (
-          <>
-            <span aria-hidden="true" className="text-muted-foreground">
-              ·
-            </span>
-            <span className="tabular-nums text-muted-foreground">{elapsed}</span>
-          </>
+          <span className="block truncate text-caption tabular-nums text-muted-foreground">
+            {tAuth('dashboard.inProgress.started', { when: elapsed })}
+          </span>
         )}
       </span>
+
+      {failed ? (
+        <span className="text-caption font-semibold text-destructive">{activityLabel(item, t)}</span>
+      ) : (
+        <StepText steps={activityNamedSteps(item, t)} />
+      )}
     </>
   )
 
-  const rowClass = 'grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 px-4 py-2'
+  const rowClass = 'grid min-h-14 grid-cols-[minmax(0,1fr)_auto] items-center gap-4 px-2 py-2.5'
 
   return (
-    <li className="border-b border-border/60 last:border-b-0">
+    <li className="border-t border-border">
       {item.link ? (
-        <Link to={item.link} className={cn(rowClass, 'transition-colors hover:bg-accent/30')}>
+        <Link
+          to={item.link}
+          className={cn(
+            rowClass,
+            'transition-colors hover:bg-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring',
+          )}
+        >
           {body}
         </Link>
       ) : (

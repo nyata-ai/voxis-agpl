@@ -2,7 +2,15 @@ import { Headphones, Mic } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
 import { Label } from '@/components/ui/label'
+import { supportsMeetingAudioCapture } from '@/hooks/useMediaRecorder'
+import { cn } from '@/lib/utils'
 import type { RecordingCaptureSource } from '@/types/recording'
+
+/** A source option on white; the chosen one takes an ink border and the
+ *  accent fill (Counsel: selection is never green). */
+const SOURCE_OPTION =
+  'flex min-h-12 cursor-pointer items-center gap-2 rounded-md border bg-card px-3 py-2 text-sm ' +
+  'has-[[data-state=checked]]:border-foreground has-[[data-state=checked]]:bg-accent'
 
 interface CaptureSourceSelectorProps {
   value: RecordingCaptureSource
@@ -16,9 +24,7 @@ export function CaptureSourceSelector({
   disabled = false,
 }: CaptureSourceSelectorProps) {
   const { t } = useTranslation('recording')
-  const hasDisplayCapture =
-    typeof navigator !== 'undefined' &&
-    typeof navigator.mediaDevices?.getDisplayMedia === 'function'
+  const hasDisplayCapture = supportsMeetingAudioCapture()
   const mixedDisabled = disabled || !hasDisplayCapture
 
   return (
@@ -33,7 +39,7 @@ export function CaptureSourceSelector({
       >
         <Label
           htmlFor="capture-source-microphone"
-          className="flex min-h-12 cursor-pointer items-center gap-2 rounded-md border px-3 py-2 text-sm"
+          className={SOURCE_OPTION}
         >
           <RadioGroupItem id="capture-source-microphone" value="microphone" />
           <Mic className="h-4 w-4 text-muted-foreground" />
@@ -41,7 +47,7 @@ export function CaptureSourceSelector({
         </Label>
         <Label
           htmlFor="capture-source-mixed"
-          className="flex min-h-12 cursor-pointer items-center gap-2 rounded-md border px-3 py-2 text-sm has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-60"
+          className={cn(SOURCE_OPTION, 'has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-60')}
         >
           <RadioGroupItem
             id="capture-source-mixed"

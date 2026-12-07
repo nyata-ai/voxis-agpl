@@ -10,6 +10,14 @@ import (
 	"time"
 )
 
+// Transcription providers accepted by TRANSCRIPTION_PROVIDER. Speechmatics is
+// the default; MAI-Transcribe is an opt-in for deployments that prefer
+// Microsoft services.
+const (
+	TranscriptionProviderSpeechmatics = "speechmatics"
+	TranscriptionProviderMAI          = "mai"
+)
+
 const (
 	// OSSGemmaModel is the only model that the first OSS release supports.
 	// Keeping this value here and in the adapter makes a wrong environment
@@ -141,15 +149,16 @@ func LoadOSS() (*OSSConfig, error) {
 			RequireAudioBinaries: getEnvBool("REQUIRE_AUDIO_BINARIES", environment == "production"),
 			PublicBaseURL:        strings.TrimRight(strings.TrimSpace(getEnv("PUBLIC_BASE_URL", "")), "/"),
 		},
-		TranscriptionProvider: "speechmatics",
 	}
 
 	if excludedErr := rejectOSSExcludedSettings(); excludedErr != nil {
 		return nil, excludedErr
 	}
-	if providerErr := validateOSSSpeechmatics(); providerErr != nil {
+	provider, providerErr := loadOSSTranscriptionProvider()
+	if providerErr != nil {
 		return nil, providerErr
 	}
+	cfg.TranscriptionProvider = provider
 	if cfg.CustomVocabularyEnabled {
 		return nil, fmt.Errorf("CUSTOM_VOCABULARY_ENABLED is not supported by the Speechmatics Melia model in Voxis")
 	}
@@ -210,26 +219,74 @@ func rejectOSSExcludedSettings() error {
 	return nil
 }
 
-func validateOSSSpeechmatics() error {
-	provider := strings.ToLower(strings.TrimSpace(getEnv("TRANSCRIPTION_PROVIDER", "speechmatics")))
-	if provider != "speechmatics" {
-		return fmt.Errorf("TRANSCRIPTION_PROVIDER must be speechmatics in Voxis")
+// loadOSSTranscriptionProvider reads TRANSCRIPTION_PROVIDER and checks the
+// settings that provider needs. Speechmatics is checked whenever it is the
+// provider or is configured at all, because its workers also finish jobs that
+// were submitted before a switch to MAI. The MAI settings themselves are
+// validated, fail-closed, when the MAI client is built at startup.
+func loadOSSTranscriptionProvider() (string, error) {
+	provider := strings.ToLower(strings.TrimSpace(getEnv("TRANSCRIPTION_PROVIDER", TranscriptionProviderSpeechmatics)))
+	switch provider {
+	case TranscriptionProviderSpeechmatics:
+		return provider, validateOSSSpeechmatics(true)
+	case TranscriptionProviderMAI:
+		if strings.EqualFold(strings.TrimSpace(os.Getenv("MAI_API_KEY")), envExamplePlaceholder) {
+			return "", fmt.Errorf("MAI_API_KEY still holds the %s placeholder from .env.example; set your Azure Speech resource key", envExamplePlaceholder)
+		}
+		return provider, validateOSSSpeechmatics(false)
+	default:
+		return "", fmt.Errorf("TRANSCRIPTION_PROVIDER must be speechmatics or mai in Voxis")
 	}
-	if strings.ToLower(strings.TrimSpace(getEnv("SPEECHMATICS_MODE", "saas"))) != "saas" {
-		return fmt.Errorf("SPEECHMATICS_MODE must be saas in Voxis; on-premises mode is not yet supported")
-	}
+}
+
+// validateOSSSpeechmatics checks the Speechmatics settings. required is true
+// when Speechmatics receives new work; otherwise only a configured client is
+// checked. Cloud (saas) mode needs an API key and an https endpoint.
+// Container mode talks to an on-premises Speechmatics container: it needs an
+// explicit SPEECHMATICS_API_URL, which may be plain http on a private network,
+// and no API key.
+func validateOSSSpeechmatics(required bool) error {
+	mode := strings.ToLower(strings.TrimSpace(getEnv("SPEECHMATICS_MODE", "saas")))
 	apiKey := strings.TrimSpace(os.Getenv("SPEECHMATICS_API_KEY"))
+	switch mode {
+	case "saas":
+		if apiKey == "" && !required {
+			return nil
+		}
+		return validateOSSSpeechmaticsCloud(apiKey)
+	case "container":
+		return validateOSSSpeechmaticsContainer()
+	default:
+		return fmt.Errorf("SPEECHMATICS_MODE must be saas or container in Voxis")
+	}
+}
+
+func validateOSSSpeechmaticsCloud(apiKey string) error {
 	if apiKey == "" {
 		return fmt.Errorf("SPEECHMATICS_API_KEY is required by Voxis")
 	}
 	if strings.EqualFold(apiKey, envExamplePlaceholder) {
 		return fmt.Errorf("SPEECHMATICS_API_KEY still holds the %s placeholder from .env.example; set your Speechmatics API key", envExamplePlaceholder)
 	}
-
 	apiURL := strings.TrimSpace(getEnv("SPEECHMATICS_API_URL", "https://eu1.asr.api.speechmatics.com"))
 	u, err := url.Parse(apiURL)
 	if err != nil || u.Scheme != "https" || u.Host == "" {
 		return fmt.Errorf("SPEECHMATICS_API_URL must be an absolute https URL in Voxis")
+	}
+	return nil
+}
+
+func validateOSSSpeechmaticsContainer() error {
+	apiURL := strings.TrimSpace(os.Getenv("SPEECHMATICS_API_URL"))
+	if apiURL == "" {
+		return fmt.Errorf("SPEECHMATICS_API_URL is required when SPEECHMATICS_MODE=container; set it to the container's address")
+	}
+	u, err := url.Parse(apiURL)
+	if err != nil || u.Host == "" || (u.Scheme != "https" && u.Scheme != "http") {
+		return fmt.Errorf("SPEECHMATICS_API_URL must be an absolute http(s) URL when SPEECHMATICS_MODE=container")
+	}
+	if u.User != nil || u.RawQuery != "" || u.Fragment != "" {
+		return fmt.Errorf("SPEECHMATICS_API_URL must not include credentials, query, or fragment")
 	}
 	return nil
 }

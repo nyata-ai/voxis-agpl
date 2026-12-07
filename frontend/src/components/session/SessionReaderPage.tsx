@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useNavigate, useSearchParams } from 'react-router-dom'
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { ArrowLeft, Loader2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
@@ -10,19 +10,16 @@ import { RetranscribeDialog } from '@/components/transcription/RetranscribeDialo
 import { SUMMARY_TYPE_ORDER } from '@/components/summary/SummaryTypeMeta'
 import { useFeatures } from '@/hooks/useFeatures'
 import { usePreferences } from '@/hooks/useSettings'
+import { scrollBehavior } from '@/hooks/useTranscriptAutoScroll'
+import { cn } from '@/lib/utils'
 import { normalizeSummaryProfile } from '@/types/settings'
 import type { SummaryType } from '@/types/summary'
 import type { CitationLanding } from '@/components/transcription/TranscriptViewer'
-import { AudioCard } from './AudioCard'
 import { BriefingPane } from './BriefingPane'
-import { MiniDock } from './MiniDock'
+import { PlayerDock } from './PlayerDock'
 import { ReaderHeader } from './ReaderHeader'
-import type { ReaderSection } from './ReaderSectionLinks'
-import {
-  READER_SECTION_ID,
-  ReaderFilePanels,
-  ReaderWorkspace,
-} from './ReaderWorkspace'
+import { READER_SECTION_ID, ReaderFilePanels, ReaderWorkspace } from './ReaderWorkspace'
+import { availableTab, type ReaderTab } from './reader-tabs'
 import { SpeakerStrip } from './SpeakerStrip'
 import { useReaderPlayback } from './useReaderPlayback'
 import type { SessionAudio, SessionLens, SessionView } from './session-view'
@@ -40,11 +37,51 @@ const AUDIO_STATE_MESSAGE: Record<SessionAudio['state'], string | null> = {
   failed: 'media:detail.streamFailed',
 }
 
-/** The DOM id of the briefing band, so `?lens=` deep links can scroll to it. */
-const BRIEFING_ANCHOR = 'briefing'
-
 /** How long a citation's ring stays on its transcript turn. */
 const CITATION_LANDING_MS = 1200
+
+/** Frames to wait for a section to mount before giving up on scrolling to it. */
+const SCROLL_ATTEMPTS = 5
+
+/** The app's skip-link look (see `MainLayout`): hidden until it has focus,
+ *  then a pill at the top-left corner of the window. */
+const SKIP_LINK =
+  'sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-[60] focus:inline-flex focus:h-10 focus:items-center focus:rounded-full focus:border focus:bg-card focus:px-4 focus:text-body focus:font-semibold focus:text-foreground focus:shadow-md focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background'
+
+/** Tailwind's `xl`: where the briefings get a rail beside the transcript. At
+ *  `lg` a 240 px sidebar, a rail and the transcript's 132 px meta column left
+ *  about five words a line, so below `xl` the briefings are a tab instead. */
+const RAIL_QUERY = '(min-width: 1280px)'
+
+function subscribeRail(onChange: () => void): () => void {
+  if (typeof window.matchMedia !== 'function') return () => {}
+  const query = window.matchMedia(RAIL_QUERY)
+  query.addEventListener('change', onChange)
+  return () => query.removeEventListener('change', onChange)
+}
+
+/** Without `matchMedia` (jsdom) the reader keeps its widest layout, as
+ *  `useReaderScrollMode` does. */
+function railSnapshot(): boolean {
+  if (typeof window.matchMedia !== 'function') return true
+  return window.matchMedia(RAIL_QUERY).matches
+}
+
+/** Whether the screen has room for the briefings rail. */
+function useHasRail(): boolean {
+  return useSyncExternalStore(subscribeRail, railSnapshot, () => true)
+}
+
+/** The `#hash` a link may carry, and the tab it opens. `#briefing` is the
+ *  briefing pane's own id, so an old link to it lands too. */
+const HASH_TAB: Record<string, ReaderTab> = {
+  '#transcript': 'transcript',
+  '#briefings': 'briefings',
+  '#briefing': 'briefings',
+  '#speakers': 'speakers',
+  '#export': 'details',
+  '#details': 'details',
+}
 
 export interface SessionReaderPageProps {
   session: SessionView
@@ -64,13 +101,14 @@ function isSummaryType(value: string | null | undefined): value is SummaryType {
 function initialLensFor(
   requested: string | null,
   lenses: SessionLens[],
-  preferred: string | undefined
+  preferred: string | undefined,
 ): SummaryType {
   if (isSummaryType(requested)) return requested
   const ready = lenses.find((lens) => lens.status === 'completed')
   if (ready) return ready.type
   return isSummaryType(preferred) ? preferred : 'general'
 }
+
 
 function ReaderSkeleton() {
   const { t } = useTranslation(['transcription'])
@@ -104,13 +142,7 @@ function ReaderNotFound({ onRetry }: { onRetry: () => void }) {
 }
 
 /** Why there is no workspace: still working, or finished badly. */
-function ReaderStatusNotice({
-  isInFlight,
-  errorMessage,
-}: {
-  isInFlight: boolean
-  errorMessage?: string
-}) {
+function ReaderStatusNotice({ isInFlight, errorMessage }: { isInFlight: boolean; errorMessage?: string }) {
   const { t } = useTranslation(['transcription'])
   if (isInFlight) {
     return (
@@ -133,8 +165,9 @@ function ReaderStatusNotice({
 }
 
 /** Why the audio cannot be played, and a retry when one would help. */
-function AudioStateNotice({ audio }: { audio: SessionAudio }) {
+function AudioStateNotice({ session }: { session: SessionView }) {
   const { t } = useTranslation(['media', 'transcription'])
+  const { audio } = session
   const messageKey = AUDIO_STATE_MESSAGE[audio.state]
   if (!messageKey) return null
   return (
@@ -184,19 +217,136 @@ function useCitationLanding(seek: (time: number) => void) {
   return { landing, land }
 }
 
-/** The in-page sections this session actually has, in page order. */
-function sectionsFor(session: SessionView, showWorkspace: boolean): ReaderSection[] {
-  if (!showWorkspace) return []
-  const sections: ReaderSection[] = [
-    { id: READER_SECTION_ID.transcript, labelKey: 'transcription:reader.sections.transcript' },
-  ]
-  if (session.can.briefings) {
-    sections.push({ id: BRIEFING_ANCHOR, labelKey: 'transcription:reader.sections.briefings' })
+/**
+ * The open reader tab, and the ways it moves besides a click: a `#hash` in the
+ * URL (on load or later, from a link or the back button), and the header's
+ * Export button, which opens Details and brings the export panel on screen.
+ */
+function useReaderTab() {
+  const { hash } = useLocation()
+  // A `?lens=` alone only picks the briefing: the page writes it back to the
+  // URL on its own, so treating it as "open the briefings" would send every
+  // refresh on a phone to the Briefings tab. A link that means the briefings
+  // says so with `#briefings` (see `SummaryRedirect`).
+  const [tab, setTab] = useState<ReaderTab>(() => HASH_TAB[hash] ?? 'transcript')
+  // The section to scroll to once the tab that holds it has rendered.
+  const [pendingScroll, setPendingScroll] = useState<string | null>(() =>
+    hash === '#export' ? READER_SECTION_ID.export : null,
+  )
+  const seenHash = useRef(hash)
+
+  useEffect(() => {
+    if (seenHash.current === hash) return
+    seenHash.current = hash
+    const next = HASH_TAB[hash]
+    if (!next) return
+    setTab(next)
+    if (hash === '#export') setPendingScroll(READER_SECTION_ID.export)
+  }, [hash])
+
+  // A tab's panel mounts a frame after the tab is chosen (Radix renders it
+  // through a presence step), so the target is looked for over a few frames.
+  useEffect(() => {
+    if (!pendingScroll) return
+    let frame = 0
+    let attempts = 0
+    const tryScroll = () => {
+      const target = document.getElementById(pendingScroll)
+      if (!target) {
+        attempts += 1
+        if (attempts < SCROLL_ATTEMPTS) frame = requestAnimationFrame(tryScroll)
+        else setPendingScroll(null)
+        return
+      }
+      setPendingScroll(null)
+      // `?.()` and not a call: jsdom leaves scrollIntoView undefined.
+      target.scrollIntoView?.({ block: 'start', behavior: scrollBehavior() })
+    }
+    tryScroll()
+    return () => cancelAnimationFrame(frame)
+  }, [pendingScroll, tab])
+
+  const openExport = useCallback(() => {
+    setTab('details')
+    setPendingScroll(READER_SECTION_ID.export)
+  }, [])
+
+  return { tab, setTab, openExport }
+}
+
+/** Focuses the element with `id` once it has mounted: a tab's panel renders a
+ *  frame after the tab is chosen, so it is looked for over a few frames. */
+function focusWhenMounted(id: string): void {
+  let attempts = 0
+  const tryFocus = () => {
+    const target = document.getElementById(id)
+    if (target) {
+      target.focus()
+      return
+    }
+    attempts += 1
+    if (attempts < SCROLL_ATTEMPTS) requestAnimationFrame(tryFocus)
   }
-  if (session.can.export || session.can.downloadAudio) {
-    sections.push({ id: READER_SECTION_ID.export, labelKey: 'transcription:reader.sections.export' })
-  }
-  return sections
+  tryFocus()
+}
+
+/** Puts the keyboard on the player's play button, or on the dock itself while
+ *  the button is disabled (the audio still loading). */
+function focusPlayer(): void {
+  const dock = document.querySelector<HTMLElement>('[data-reader-dock]')
+  const play = dock?.querySelector<HTMLButtonElement>('[data-player-play]')
+  if (play && !play.disabled) play.focus()
+  else dock?.focus()
+}
+
+/**
+ * The reader's own skip links, first in its tab order, after the app's "Skip
+ * to main content": straight to the player past a long transcript, and to the
+ * briefings, which below `xl` means opening their tab first. Links rather than
+ * buttons, like the app's, with focus moved in script so the URL keeps no
+ * `#fragment` for the reader's hash handling to read as a tab change.
+ */
+function ReaderSkipLinks({
+  player,
+  briefings,
+  onOpenBriefings,
+}: {
+  player: boolean
+  briefings: boolean
+  /** Opens the Briefings tab; absent when the briefings are a rail. */
+  onOpenBriefings?: () => void
+}) {
+  const { t } = useTranslation(['transcription'])
+  if (!player && !briefings) return null
+  return (
+    <>
+      {player && (
+        <a
+          href="#reader-player"
+          className={SKIP_LINK}
+          onClick={(event) => {
+            event.preventDefault()
+            focusPlayer()
+          }}
+        >
+          {t('transcription:reader.skipToPlayer')}
+        </a>
+      )}
+      {briefings && (
+        <a
+          href={`#${READER_SECTION_ID.briefings}`}
+          className={SKIP_LINK}
+          onClick={(event) => {
+            event.preventDefault()
+            onOpenBriefings?.()
+            focusWhenMounted(READER_SECTION_ID.briefings)
+          }}
+        >
+          {t('transcription:reader.skipToBriefings')}
+        </a>
+      )}
+    </>
+  )
 }
 
 /** The two confirmations the header's More menu opens. Kept out of the page's
@@ -235,46 +385,19 @@ function ReaderDialogs({
 }
 
 /**
- * The Session Reader shell: one presentational component over the `SessionView`
- * contract. It owns the page's single audio element, the briefing tab in view
- * and the dialogs — every capability, action and piece of content comes from
- * the adapter that built the view.
+ * The open briefing lens: latched from a `?lens=` link, the first ready
+ * briefing or the saved default, and written back to the URL so a refresh or
+ * a bookmark comes back to the briefing that was being read.
  */
-function ReaderBody({ session }: SessionReaderPageProps) {
-  const [searchParams, setSearchParams] = useSearchParams()
+function useBriefingLens(session: SessionView, requestedLens: string | null) {
+  const [, setSearchParams] = useSearchParams()
   const preferencesQuery = usePreferences()
-  const preferences = preferencesQuery.data
-  const { data: features } = useFeatures()
-
-  const scrolledToBriefing = useRef(false)
-  // The lens the URL named when this session opened. Read once, because the
-  // page writes the open lens back to the URL and that write must not read as a
-  // fresh deep link — it would yank the page down to the briefing band again.
-  const deepLink = useRef(searchParams.get('lens'))
-  const [showDelete, setShowDelete] = useState(false)
-  const [showRetranscribe, setShowRetranscribe] = useState(false)
   // Null until something decides: a `?lens=` link, the first ready briefing, or
   // a reader's click. From then on it is the answer — nothing re-derives it.
   const [lensChoice, setLensChoice] = useState<SummaryType | null>(null)
 
-  const requestedLens = deepLink.current
-  const isInFlight = IN_FLIGHT_STATUSES.has(session.status)
-  const isFailed = session.status === 'failed'
-  const showWorkspace = !isInFlight && !isFailed
-  // `available` with neither a URL nor a fetch in flight would render an empty
-  // card; the adapter should not produce that, but the shell must not show it.
-  const showPlayer =
-    showWorkspace &&
-    session.audio.state === 'available' &&
-    (session.audio.streamUrl !== null || session.audio.isLoading === true)
-
-  const playback = useReaderPlayback(showPlayer)
-  const citation = useCitationLanding(playback.handlers.seek)
-  const sections = sectionsFor(session, showWorkspace)
-
-  /** Puts the open lens in the URL, so a refresh or a bookmark comes back to
-   *  the briefing that was being read. `replace`, because stepping through tabs
-   *  is not history the back button should have to walk. */
+  /** `replace`, because stepping through lenses is not history the back
+   *  button should have to walk. */
   const syncLensParam = useCallback(
     (type: SummaryType) => {
       setSearchParams(
@@ -283,10 +406,10 @@ function ReaderBody({ session }: SessionReaderPageProps) {
           next.set('lens', type)
           return next
         },
-        { replace: true }
+        { replace: true },
       )
     },
-    [setSearchParams]
+    [setSearchParams],
   )
 
   const chooseLens = useCallback(
@@ -294,19 +417,19 @@ function ReaderBody({ session }: SessionReaderPageProps) {
       setLensChoice(type)
       syncLensParam(type)
     },
-    [syncLensParam]
+    [syncLensParam],
   )
 
-  const preferred = preferences?.default_summary_type
+  const preferred = preferencesQuery.data?.default_summary_type
   // A `?lens=` answers on sight. Everything else waits for BOTH queries behind
   // the answer — the saved default and the briefing list — because resolving
-  // against whichever landed first opens one tab, then another, then the right
+  // against whichever landed first opens one lens, then another, then the right
   // one, under a reader who has already started reading.
   const lensLatchReady =
     isSummaryType(requestedLens) || (!preferencesQuery.isLoading && session.lensesReady !== false)
 
   // Latched, not derived: once anything has answered, a briefing completing
-  // later cannot move the tab.
+  // later cannot move the lens.
   useEffect(() => {
     if (lensChoice !== null || !lensLatchReady) return
     const resolved = initialLensFor(requestedLens, session.lenses, preferred)
@@ -314,22 +437,59 @@ function ReaderBody({ session }: SessionReaderPageProps) {
     if (requestedLens !== resolved) syncLensParam(resolved)
   }, [lensChoice, lensLatchReady, requestedLens, session.lenses, preferred, syncLensParam])
 
-  // A `?lens=` names a briefing to read — every `/summaries/:id` link redirects
-  // through one — so the band it lives in has to be on screen. Exactly one
-  // nudge, once the band exists: scrolling after that belongs to the reader,
-  // and re-running would yank the page back mid-read.
-  useEffect(() => {
-    if (scrolledToBriefing.current || !isSummaryType(requestedLens)) return
-    const band = document.getElementById(BRIEFING_ANCHOR)
-    if (!band) return
-    scrolledToBriefing.current = true
-    // `?.()` and not a call: jsdom leaves scrollIntoView undefined.
-    band.scrollIntoView?.({ block: 'start' })
-  }, [requestedLens, showWorkspace, session.can.briefings])
-
   // Until the latch fires there is nothing to be right about, so the panes get
   // the neutral lens rather than a guess that would have to move.
-  const activeLens = lensChoice ?? 'general'
+  return { activeLens: lensChoice ?? 'general', chooseLens }
+}
+
+/**
+ * The Session Reader shell: one presentational component over the `SessionView`
+ * contract. It owns the page's single audio element, the open tab and lens and
+ * the dialogs — every capability, action and piece of content comes from the
+ * adapter that built the view.
+ */
+function ReaderBody({ session }: SessionReaderPageProps) {
+  const [searchParams] = useSearchParams()
+  const preferences = usePreferences().data
+  const { data: features } = useFeatures()
+  const hasRail = useHasRail()
+
+  // The lens the URL named when this session opened. Read once, because the
+  // page writes the open lens back to the URL and that write must not read as
+  // a fresh deep link.
+  const deepLink = useRef(searchParams.get('lens'))
+  const [showDelete, setShowDelete] = useState(false)
+  const [showRetranscribe, setShowRetranscribe] = useState(false)
+
+  const isInFlight = IN_FLIGHT_STATUSES.has(session.status)
+  const isFailed = session.status === 'failed'
+  const showWorkspace = !isInFlight && !isFailed
+  // `available` with neither a URL nor a fetch in flight would render an empty
+  // bar; the adapter should not produce that, but the shell must not show it.
+  const showPlayer =
+    showWorkspace &&
+    session.audio.state === 'available' &&
+    (session.audio.streamUrl !== null || session.audio.isLoading === true)
+  const hasBriefings = showWorkspace && session.can.briefings
+  const canExport = showWorkspace && (session.can.export || session.can.downloadAudio)
+
+  const playback = useReaderPlayback()
+  const citation = useCitationLanding(playback.handlers.seek)
+  const { activeLens, chooseLens } = useBriefingLens(session, deepLink.current)
+  const readerTab = useReaderTab()
+  const { setTab } = readerTab
+  const { land } = citation
+  const tab = availableTab(readerTab.tab, session, { isWide: hasRail, hasBriefings })
+
+  // Below `xl` the citation was clicked in the Briefings tab: open the
+  // transcript first, so the turn it lands on is there to be seen.
+  const landCitation = useCallback(
+    (time: number) => {
+      setTab('transcript')
+      land(time)
+    },
+    [setTab, land],
+  )
 
   // The BAP draft export needs the flag on, a media-backed transcription, and
   // a completed Q&A summary to build the draft from.
@@ -338,94 +498,107 @@ function ReaderBody({ session }: SessionReaderPageProps) {
     session.source === 'media' &&
     session.lenses.some((lens) => lens.type === 'q_and_a' && lens.status === 'completed')
 
+  const briefings = hasBriefings ? (
+    <BriefingPane
+      lenses={session.lenses}
+      briefing={session.briefing}
+      defaultSummaryProfile={normalizeSummaryProfile(preferences?.summary_profile)}
+      summaryProfilesEnabled={features?.summary_profiles === true}
+      onCitationSeek={session.audio.state === 'available' ? landCitation : undefined}
+      // Below `xl` the open tab already says "Briefings"; the pane keeps the
+      // heading for a screen reader only.
+      hideHeading={!hasRail}
+      // Citations name their speaker the way the transcript does, and a
+      // briefing that leans on an unconfirmed suggested name says so, with a
+      // way to the Speakers tab to confirm it.
+      speakers={{
+        utterances: session.utterances,
+        speakerMap: session.speakerMap,
+        suggestedSpeakerMap: session.suggestedSpeakerMap,
+      }}
+      onOpenSpeakers={() => setTab('speakers')}
+      // B contract, see plan C2: the lens is controlled from here so a
+      // `?lens=` link and the export panel agree on which briefing is open.
+      activeLens={activeLens}
+      onActiveLensChange={chooseLens}
+    />
+  ) : undefined
+
   return (
-    // `--reader-nav-h` is the sticky bar's height (44 px on a phone, a touch
-    // target; 36 px from `lg`): the bar, the sticky transcript column and the
-    // section anchors all read it, so they cannot disagree.
-    <div className="mx-auto max-w-[1280px] space-y-8 pb-20 [--reader-nav-h:2.75rem] lg:[--reader-nav-h:2.25rem]">
-      <ReaderHeader
-        session={session}
-        onDelete={() => setShowDelete(true)}
-        onRetranscribe={() => setShowRetranscribe(true)}
-        sections={sections}
-      />
-
-      {!showWorkspace && (
-        <ReaderStatusNotice isInFlight={isInFlight} errorMessage={session.errorMessage} />
+    // From `lg` the reader is exactly one window tall (the main column's top
+    // padding aside, its bottom padding taken back), so the transcript and the
+    // rail scroll inside it and the player is its last row. Below `lg` it is
+    // an ordinary page and the player sticks to the foot of the screen.
+    // `--reader-dock-h` lifts the floating Follow pill above that player.
+    <div
+      className={cn(
+        'flex flex-col',
+        showWorkspace && '-mb-8 lg:h-[calc(100dvh_-_2rem)]',
+        showPlayer && '[--reader-dock-h:7rem]',
       )}
-
-      <AudioStateNotice audio={session.audio} />
-
-      {/* Outside the workspace gate on purpose: the hash and the integrity
-          checks describe the uploaded file, not the transcript, and a
-          transcription that failed or is still running is exactly when someone
-          asks for them. The workspace renders the same panels in its rail. */}
-      {!showWorkspace && (
-        <div className="space-y-6">
-          <ReaderFilePanels session={session} />
-        </div>
-      )}
-
-      {showWorkspace && (
-        <ReaderWorkspace
+    >
+      <div className="mx-auto flex w-full max-w-[1280px] flex-col gap-5 lg:min-h-0 lg:flex-1">
+        <ReaderSkipLinks
+          player={showPlayer}
+          briefings={hasBriefings}
+          onOpenBriefings={hasRail ? undefined : () => setTab('briefings')}
+        />
+        <ReaderHeader
           session={session}
-          currentTime={playback.currentTime}
-          onSeek={playback.handlers.seek}
-          activeLens={activeLens}
-          bapEligible={bapEligible}
-          columnRef={playback.transcriptRef}
-          dockVisible={playback.dockVisible}
-          landing={citation.landing}
-          isPlaying={playback.isPlaying}
-          audioCard={
-            showPlayer ? (
-              <AudioCard
-                ref={playback.playerRef}
-                cardRef={playback.cardRef}
-                audio={session.audio}
-                onTimeUpdate={playback.handlers.onTimeUpdate}
-                onPlayStateChange={playback.handlers.onPlayStateChange}
-                onDurationChange={playback.handlers.onDurationChange}
-                onSpeedChange={playback.handlers.onSpeedChange}
-                speakerStrip={
-                  <SpeakerStrip
-                    utterances={session.utterances}
-                    speakerMap={session.speakerMap}
-                    duration={playback.duration}
-                    currentTime={playback.currentTime}
-                    onSeek={playback.handlers.seek}
-                  />
-                }
-              />
-            ) : null
+          onDelete={() => setShowDelete(true)}
+          onRetranscribe={() => setShowRetranscribe(true)}
+          onExport={canExport ? readerTab.openExport : undefined}
+        />
+
+        {!showWorkspace && (
+          <ReaderStatusNotice isInFlight={isInFlight} errorMessage={session.errorMessage} />
+        )}
+
+        <AudioStateNotice session={session} />
+
+        {/* Outside the workspace gate on purpose: the hash and the integrity
+            checks describe the uploaded file, not the transcript, and a
+            transcription that failed or is still running is exactly when
+            someone asks for them. The workspace shows the same panels in its
+            Speakers and Details tabs. */}
+        {!showWorkspace && (
+          <div className="max-w-3xl space-y-6">
+            <ReaderFilePanels session={session} />
+          </div>
+        )}
+
+        {showWorkspace && (
+          <ReaderWorkspace
+            session={session}
+            currentTime={playback.currentTime}
+            onSeek={playback.handlers.seek}
+            bapEligible={bapEligible}
+            tab={tab}
+            onTabChange={setTab}
+            isWide={hasRail}
+            briefings={briefings}
+            landing={citation.landing}
+            isPlaying={playback.isPlaying}
+          />
+        )}
+      </div>
+
+      {showPlayer && (
+        <PlayerDock
+          ref={playback.playerRef}
+          audio={session.audio}
+          onTimeUpdate={playback.handlers.onTimeUpdate}
+          onPlayStateChange={playback.handlers.onPlayStateChange}
+          onDurationChange={playback.handlers.onDurationChange}
+          speakerStrip={
+            <SpeakerStrip
+              utterances={session.utterances}
+              speakerMap={session.speakerMap}
+              duration={playback.duration}
+              currentTime={playback.currentTime}
+              onSeek={playback.handlers.seek}
+            />
           }
-        />
-      )}
-
-      {showWorkspace && session.can.briefings && (
-        <BriefingPane
-          lenses={session.lenses}
-          briefing={session.briefing}
-          defaultSummaryProfile={normalizeSummaryProfile(preferences?.summary_profile)}
-          summaryProfilesEnabled={features?.summary_profiles === true}
-          onCitationSeek={session.audio.state === 'available' ? citation.land : undefined}
-          // B contract, see plan C2: the tab is controlled from here so a
-          // `?lens=` link and the export panel agree on which briefing is open.
-          activeLens={activeLens}
-          onActiveLensChange={chooseLens}
-        />
-      )}
-
-      {playback.dockVisible && (
-        <MiniDock
-          isPlaying={playback.isPlaying}
-          currentTime={playback.currentTime}
-          duration={playback.duration}
-          speed={playback.speed}
-          onToggle={playback.handlers.toggle}
-          onSeek={playback.handlers.seek}
-          onSpeedChange={playback.handlers.setSpeed}
-          onBackToTranscript={playback.handlers.backToTranscript}
         />
       )}
 
@@ -444,8 +617,7 @@ function ReaderBody({ session }: SessionReaderPageProps) {
  * Resolves the two states that replace the page outright, then hands the
  * session to a body keyed by its id. The key is the point: navigating from one
  * reader to another reuses this component, and the find query, the follow
- * switch, the playback speed, the open lens and the one-time briefing scroll
- * all belong to the session they were set on.
+ * switch, the open tab and lens all belong to the session they were set on.
  */
 export function SessionReaderPage({ session }: SessionReaderPageProps) {
   if (session.isLoading) return <ReaderSkeleton />

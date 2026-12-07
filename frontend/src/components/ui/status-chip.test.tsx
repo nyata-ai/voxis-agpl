@@ -29,7 +29,8 @@ describe('StatusChip', () => {
 
   it('sets the label at 12px semibold in sentence case, not shouted caps', () => {
     render(<StatusChip status="scan_pending" />)
-    const chip = screen.getByText('Scan pending')
+    // The label sits in a truncating span inside the chip.
+    const chip = screen.getByText('Scan pending').parentElement
     expect(chip).toHaveClass('text-caption', 'font-semibold')
     expect(chip).not.toHaveClass('uppercase')
   })

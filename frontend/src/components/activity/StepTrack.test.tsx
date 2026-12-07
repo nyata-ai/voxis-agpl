@@ -29,10 +29,7 @@ describe('StepTrack', () => {
   })
 
   it('uses the error colour for a failed step, never coral', () => {
-    const { rerender } = render(<StepTrack steps={['done', 'failed']} label="Failed" />)
+    render(<StepTrack steps={['done', 'failed']} label="Failed" />)
     expect(dots()[1]).toHaveClass('bg-destructive')
-
-    rerender(<StepTrack steps={['done', 'failed']} label="Failed" surface="ink" />)
-    expect(dots()[1]).toHaveClass('bg-destructive-inverse')
   })
 })

@@ -7,11 +7,11 @@ import (
 
 // SummaryPromptVersion identifies the code-owned summary safety envelope.
 // It is not stored with admin presentation or task overrides.
-const SummaryPromptVersion = "summary-invariant-v1"
+const SummaryPromptVersion = "summary-invariant-v2"
 
 // StructuredSummaryPromptVersion identifies the invariant, source-v1, and
 // schema-constrained behavior used by structured summary generation.
-const StructuredSummaryPromptVersion = "summary-invariant-source-schema-v1"
+const StructuredSummaryPromptVersion = "summary-invariant-source-schema-v2"
 
 // LLMPromptConfig is the effective prompt/model configuration exposed to admins.
 type LLMPromptConfig struct {

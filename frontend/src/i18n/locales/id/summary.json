@@ -6,32 +6,33 @@
     "questionsAnswers": "Tanya jawab"
   },
   "typeMeta": {
-    "general": "Umum",
+    "general": "Ringkasan umum",
     "keyPoints": "Poin penting",
     "actions": "Tindak lanjut",
     "qAndA": "Tanya jawab",
     "fallback": "Ringkasan"
   },
   "profile": {
-    "label": "Profil",
-    "general_professional": "Profesional umum",
+    "styleLabel": "Gaya ringkasan",
+    "styleHint": "Berlaku untuk ringkasan berikutnya yang Anda buat.",
+    "general_professional": "Umum",
     "legal": "Hukum",
     "investment_analysis": "Analisis investasi",
     "journalism": "Jurnalisme",
     "negotiation": "Negosiasi",
-    "decision_committee": "Komite Keputusan",
+    "decision_committee": "Komite keputusan",
     "investigation": "Investigasi"
   },
   "viewer": {
     "loading": "Memuat ringkasan...",
     "noContent": "Tidak ada konten ringkasan",
     "evidence": "Bukti:",
-    "owner": "Pemilik:",
-    "due": "Jatuh tempo:",
+    "owner": "Penanggung jawab:",
+    "due": "Tenggat:",
     "questionPrefix": "Pertanyaan: ",
     "answerPrefix": "Jawaban: ",
-    "questionMarker": "Q",
-    "answerMarker": "A",
+    "questionMarker": "P",
+    "answerMarker": "J",
     "processing": "Sedang memproses...",
     "unknownError": "Terjadi kesalahan yang tidak diketahui",
     "copied": "Tersalin!",
@@ -39,10 +40,12 @@
     "showSources": "Tampilkan sumber",
     "hideSources": "Sembunyikan sumber",
     "citations": "Rujukan",
-    "citation": "Rujukan {{id}}",
-    "citationWithSpeaker": "Rujukan {{id}}, {{speaker}}",
-    "citationWithTime": "Rujukan {{id}}, {{time}}",
-    "citationWithSpeakerTime": "Rujukan {{id}}, {{speaker}}, {{time}}",
+    "chip": {
+      "speakerTime": "{{speaker}} · {{time}}",
+      "suggested": "{{label}} (saran: {{name}})",
+      "ariaSpeakerTime": "Rujukan: {{speaker}}, {{time}}",
+      "aria": "Rujukan: {{source}}"
+    },
     "actionKinds": {
       "action_item": "Tindak lanjut",
       "decision": "Keputusan",
@@ -50,7 +53,7 @@
       "open_issue": "Isu terbuka"
     },
     "notSpecified": "Tidak disebutkan dalam transkrip.",
-    "degradationNotice": "Ringkasan ini dibuat menggunakan keluaran cadangan atau format yang disesuaikan otomatis. Cocokkan kembali dengan transkrip."
+    "degradationNotice": "Ringkasan ini dibuat dengan proses cadangan atau penyesuaian format otomatis. Cocokkan kembali dengan transkrip."
   },
   "briefing": {
     "title": "Ringkasan",
@@ -63,7 +66,7 @@
     "generatingOne": "Sedang membuat…",
     "error": "Tidak dapat membuat ringkasan. Silakan coba lagi.",
     "generateTypeError": "Tidak dapat membuat ringkasan ini. Silakan coba lagi.",
-    "aiUnavailable": "Peringkasan AI tidak tersedia.",
+    "aiUnavailable": "Ringkasan AI tidak tersedia.",
     "rateLimited": "Batas pembuatan ringkasan tercapai. Tunggu sebentar lalu coba lagi.",
     "regenerateError": "Tidak dapat membuat ulang ringkasan ini. Silakan coba lagi.",
     "regenerateTypeError": "Tidak dapat membuat ulang ringkasan {{type}}. Silakan coba lagi.",
@@ -77,8 +80,20 @@
       "failed": "Gagal"
     },
     "tabsLabel": "Jenis ringkasan",
-    "note": "Dibuat {{date}} · profil {{profile}} · Nama pembicara disimpulkan oleh model",
-    "noteWithoutProfile": "Dibuat {{date}} · Nama pembicara disimpulkan oleh model"
+    "note": "Dibuat {{date}} · gaya {{profile}} · Nama pembicara diperkirakan oleh model",
+    "noteWithoutProfile": "Dibuat {{date}} · Nama pembicara diperkirakan oleh model",
+    "suggestedNames_one": "{{count}} nama pembicara dalam ringkasan ini masih berupa saran, belum dikonfirmasi.",
+    "suggestedNames_other": "{{count}} nama pembicara dalam ringkasan ini masih berupa saran, belum dikonfirmasi.",
+    "confirmInSpeakers": "Konfirmasi nama di Pembicara",
+    "namesChanged": "Nama pembicara sudah berubah sejak ringkasan ini dibuat. Buat ulang ringkasan ini agar memakai nama terbaru."
+  },
+  "speakers": {
+    "talkShare": "{{share}} dari waktu bicara",
+    "addName": "Tambahkan nama",
+    "suggested": "Saran"
+  },
+  "export": {
+    "noneReady": "Buat ringkasan dulu untuk mengekspornya."
   },
   "summarize": {
     "button": "Buat ringkasan",

@@ -374,7 +374,8 @@ export const apiClient = {
     endpoint: string,
     formData: FormData,
     onProgress?: (pct: number) => void,
-    xhrFactory?: () => XMLHttpRequest
+    xhrFactory?: () => XMLHttpRequest,
+    timeoutMs: number = UPLOAD_TIMEOUT_MS
   ) => {
     // One decision point for both transports: media uploads and recording
     // chunks leave through the upload origin when one is configured.
@@ -384,7 +385,7 @@ export const apiClient = {
       return request<T>(endpoint, {
         method: 'POST',
         body: formData,
-        timeout: UPLOAD_TIMEOUT_MS,
+        timeout: timeoutMs,
         skipContentType: true,
         baseUrl,
       })
@@ -407,7 +408,7 @@ export const apiClient = {
       const xhr = createXHR()
       const timeoutId = setTimeout(() => {
         xhr.abort()
-      }, UPLOAD_TIMEOUT_MS)
+      }, timeoutMs)
 
       const parseResponse = () => {
         if (!xhr.responseText) return null

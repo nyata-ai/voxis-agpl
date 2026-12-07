@@ -13,7 +13,7 @@ describe('PlaceholderPage', () => {
     render(<PlaceholderPage title="Settings" />)
 
     expect(
-      screen.getByText('This feature is coming soon. Check back later!')
+      screen.getByText('This feature is coming soon. Please check back later.')
     ).toBeInTheDocument()
   })
 
@@ -27,7 +27,7 @@ describe('PlaceholderPage', () => {
 
     expect(screen.getByText('View and manage your billing')).toBeInTheDocument()
     expect(
-      screen.queryByText('This feature is coming soon. Check back later!')
+      screen.queryByText('This feature is coming soon. Please check back later.')
     ).not.toBeInTheDocument()
   })
 

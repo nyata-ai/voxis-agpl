@@ -30,7 +30,7 @@ describe('SummarizeButton', () => {
       <SummarizeButton transcriptionId="tx-1" transcriptionStatus="completed" />
     )
     expect(
-      screen.getByRole('button', { name: /summarize/i })
+      screen.getByRole('button', { name: /summarise/i })
     ).toBeInTheDocument()
   })
 
@@ -46,8 +46,8 @@ describe('SummarizeButton', () => {
     render(
       <SummarizeButton transcriptionId="tx-1" transcriptionStatus="completed" />
     )
-    await user.click(screen.getByRole('button', { name: /summarize/i }))
-    expect(screen.getByText('Generate Summary')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: /summarise/i }))
+    expect(screen.getByText('Generate a summary')).toBeInTheDocument()
   })
 
   it('submits with selected type', async () => {
@@ -56,16 +56,16 @@ describe('SummarizeButton', () => {
       <SummarizeButton transcriptionId="tx-1" transcriptionStatus="completed" />
     )
     // Open dialog
-    await user.click(screen.getByRole('button', { name: /summarize/i }))
+    await user.click(screen.getByRole('button', { name: /summarise/i }))
 
     // Open the summary type select
     await user.click(screen.getByRole('combobox'))
 
-    // Select "Key Points"
+    // Select "Key points"
     await user.click(screen.getByRole('option', { name: /key points/i }))
 
     // Submit
-    await user.click(screen.getByRole('button', { name: /start summarization/i }))
+    await user.click(screen.getByRole('button', { name: /generate summary/i }))
 
     expect(mockMutate).toHaveBeenCalledWith(
       { transcription_id: 'tx-1', summary_type: 'key_points' },
@@ -82,7 +82,7 @@ describe('SummarizeButton', () => {
     render(
       <SummarizeButton transcriptionId="tx-1" transcriptionStatus="completed" />
     )
-    await user.click(screen.getByRole('button', { name: /summarize/i }))
+    await user.click(screen.getByRole('button', { name: /summarise/i }))
     expect(screen.getByText('Generating...')).toBeInTheDocument()
     expect(
       screen.getByRole('button', { name: /generating/i })
@@ -104,10 +104,10 @@ describe('SummarizeButton', () => {
         onSuccess={onSuccess}
       />
     )
-    await user.click(screen.getByRole('button', { name: /summarize/i }))
-    await user.click(screen.getByRole('button', { name: /start summarization/i }))
+    await user.click(screen.getByRole('button', { name: /summarise/i }))
+    await user.click(screen.getByRole('button', { name: /generate summary/i }))
     expect(onSuccess).toHaveBeenCalled()
-    expect(toast.success).toHaveBeenCalledWith('Summarization started')
+    expect(toast.success).toHaveBeenCalledWith('Summarisation started')
   })
 
   it('shows error toast on failure', async () => {
@@ -120,10 +120,10 @@ describe('SummarizeButton', () => {
     render(
       <SummarizeButton transcriptionId="tx-1" transcriptionStatus="completed" />
     )
-    await user.click(screen.getByRole('button', { name: /summarize/i }))
-    await user.click(screen.getByRole('button', { name: /start summarization/i }))
+    await user.click(screen.getByRole('button', { name: /summarise/i }))
+    await user.click(screen.getByRole('button', { name: /generate summary/i }))
     expect(toast.error).toHaveBeenCalledWith(
-      'Failed to start summarization. Please try again.'
+      'Failed to start summarisation. Please try again.'
     )
   })
 
@@ -140,9 +140,9 @@ describe('SummarizeButton', () => {
     render(
       <SummarizeButton transcriptionId="tx-1" transcriptionStatus="completed" />
     )
-    await user.click(screen.getByRole('button', { name: /summarize/i }))
-    await user.click(screen.getByRole('button', { name: /start summarization/i }))
-    expect(toast.error).toHaveBeenCalledWith('Failed to start summarization. Please try again.')
+    await user.click(screen.getByRole('button', { name: /summarise/i }))
+    await user.click(screen.getByRole('button', { name: /generate summary/i }))
+    expect(toast.error).toHaveBeenCalledWith('Failed to start summarisation. Please try again.')
   })
 
   it('shows all 4 type options', async () => {
@@ -150,26 +150,26 @@ describe('SummarizeButton', () => {
     render(
       <SummarizeButton transcriptionId="tx-1" transcriptionStatus="completed" />
     )
-    await user.click(screen.getByRole('button', { name: /summarize/i }))
+    await user.click(screen.getByRole('button', { name: /summarise/i }))
 
     // Open the select dropdown
     await user.click(screen.getByRole('combobox'))
 
-    expect(screen.getByRole('option', { name: /general summary/i })).toBeInTheDocument()
+    expect(screen.getByRole('option', { name: /^summary$/i })).toBeInTheDocument()
     expect(screen.getByRole('option', { name: /key points/i })).toBeInTheDocument()
-    expect(screen.getByRole('option', { name: /action items/i })).toBeInTheDocument()
-    expect(screen.getByRole('option', { name: /questions & answers/i })).toBeInTheDocument()
+    expect(screen.getByRole('option', { name: /to-dos/i })).toBeInTheDocument()
+    expect(screen.getByRole('option', { name: /q&a/i })).toBeInTheDocument()
   })
 
-  it('submits Questions & Answers when selected', async () => {
+  it('submits Q&A when selected', async () => {
     const user = userEvent.setup()
     render(
       <SummarizeButton transcriptionId="tx-1" transcriptionStatus="completed" />
     )
-    await user.click(screen.getByRole('button', { name: /summarize/i }))
+    await user.click(screen.getByRole('button', { name: /summarise/i }))
     await user.click(screen.getByRole('combobox'))
-    await user.click(screen.getByRole('option', { name: /questions & answers/i }))
-    await user.click(screen.getByRole('button', { name: /start summarization/i }))
+    await user.click(screen.getByRole('option', { name: /q&a/i }))
+    await user.click(screen.getByRole('button', { name: /generate summary/i }))
 
     expect(mockMutate).toHaveBeenCalledWith(
       { transcription_id: 'tx-1', summary_type: 'q_and_a' },
@@ -186,10 +186,10 @@ describe('SummarizeButton', () => {
         existingSummaryTypes={['general']}
       />
     )
-    await user.click(screen.getByRole('button', { name: /summarize/i }))
+    await user.click(screen.getByRole('button', { name: /summarise/i }))
 
     // Submit without changing the select — default should be key_points
-    await user.click(screen.getByRole('button', { name: /start summarization/i }))
+    await user.click(screen.getByRole('button', { name: /generate summary/i }))
 
     expect(mockMutate).toHaveBeenCalledWith(
       { transcription_id: 'tx-1', summary_type: 'key_points' },
@@ -217,15 +217,15 @@ describe('SummarizeButton', () => {
         existingSummaryTypes={['general', 'action_items', 'q_and_a']}
       />
     )
-    await user.click(screen.getByRole('button', { name: /summarize/i }))
+    await user.click(screen.getByRole('button', { name: /summarise/i }))
 
     // Open the select dropdown
     await user.click(screen.getByRole('combobox'))
 
-    const generalOption = screen.getByRole('option', { name: /general summary/i })
+    const generalOption = screen.getByRole('option', { name: /^summary$/i })
     const keyPointsOption = screen.getByRole('option', { name: /key points/i })
-    const actionItemsOption = screen.getByRole('option', { name: /action items/i })
-    const questionsOption = screen.getByRole('option', { name: /questions & answers/i })
+    const actionItemsOption = screen.getByRole('option', { name: /to-dos/i })
+    const questionsOption = screen.getByRole('option', { name: /q&a/i })
 
     expect(generalOption).toHaveAttribute('data-disabled')
     expect(keyPointsOption).not.toHaveAttribute('data-disabled')
@@ -238,9 +238,9 @@ describe('SummarizeButton', () => {
     const { rerender } = render(
       <SummarizeButton transcriptionId="tx-1" transcriptionStatus="completed" />
     )
-    await user.click(screen.getByRole('button', { name: /summarize/i }))
+    await user.click(screen.getByRole('button', { name: /summarise/i }))
     await user.click(screen.getByRole('combobox'))
-    await user.click(screen.getByRole('option', { name: /questions & answers/i }))
+    await user.click(screen.getByRole('option', { name: /q&a/i }))
 
     rerender(
       <SummarizeButton
@@ -249,7 +249,7 @@ describe('SummarizeButton', () => {
         existingSummaryTypes={['q_and_a']}
       />
     )
-    await user.click(screen.getByRole('button', { name: /start summarization/i }))
+    await user.click(screen.getByRole('button', { name: /generate summary/i }))
 
     expect(mockMutate).toHaveBeenCalledWith(
       { transcription_id: 'tx-1', summary_type: 'general' },
@@ -262,9 +262,9 @@ describe('SummarizeButton', () => {
     const { rerender } = render(
       <SummarizeButton transcriptionId="tx-1" transcriptionStatus="completed" />
     )
-    await user.click(screen.getByRole('button', { name: /summarize/i }))
+    await user.click(screen.getByRole('button', { name: /summarise/i }))
     await user.click(screen.getByRole('combobox'))
-    await user.click(screen.getByRole('option', { name: /questions & answers/i }))
+    await user.click(screen.getByRole('option', { name: /q&a/i }))
 
     rerender(
       <SummarizeButton

@@ -18,8 +18,8 @@
     "started": "Transkripsi ulang dimulai",
     "newFailed": "Transkripsi lama telah dihapus, tetapi transkripsi baru gagal dimulai. Silakan transkripsikan lagi dari Pustaka.",
     "title": "Transkripsi ulang audio",
-    "descriptionPrefix": "Ini akan menghapus transkripsi yang ada",
-    "descriptionSuffix": "dan mulai yang baru dengan pengaturan di bawah ini.",
+    "descriptionPrefix": "Tindakan ini akan menghapus transkrip yang ada untuk",
+    "descriptionSuffix": "dan memulai transkripsi baru dengan pengaturan di bawah ini.",
     "diarization": "Pisahkan pembicara",
     "starting": "Memulai...",
     "start": "Mulai transkripsi ulang"
@@ -27,7 +27,7 @@
   "speakers": {
     "title": "Pembicara",
     "saving": "Menyimpan...",
-    "findingNames": "Menemukan nama…",
+    "findingNames": "Mencari nama…",
     "showLowConfidence": "Tampilkan saran dengan tingkat keyakinan rendah",
     "saveFailed": "Tidak dapat menyimpan nama pembicara. Coba lagi.",
     "dismissFailed": "Tidak dapat menolak saran.",
@@ -44,10 +44,10 @@
     "failed": "Gagal memulai transkripsi. Silakan coba lagi.",
     "button": "Transkripsikan",
     "title": "Transkripsikan audio",
-    "description": "Konfigurasikan pengaturan transkripsi untuk file audio ini.",
+    "description": "Pilih pengaturan transkripsi untuk file audio ini.",
     "diarization": "Pisahkan pembicara",
-    "enhanceAudio": "Tingkatkan audio",
-    "enhanceHint": "Menerapkan pengurangan noise AI sebelum transkripsi. Gunakan saat ucapan sulit didengar — angin kencang, lalu lintas, mesin. Menambah waktu pemrosesan, jadi lewati rekaman yang jelas dengan transkripsi yang sudah berfungsi dengan baik.",
+    "enhanceAudio": "Jernihkan audio",
+    "enhanceHint": "Menerapkan pengurangan noise AI sebelum transkripsi. Gunakan saat suara sulit didengar — angin kencang, lalu lintas, atau mesin. Fitur ini menambah waktu pemrosesan, sehingga sebaiknya tidak digunakan untuk rekaman yang sudah jernih.",
     "starting": "Memulai...",
     "start": "Mulai transkripsi"
   },
@@ -57,15 +57,43 @@
     "noUtterances": "Tidak ada ucapan yang tersedia.",
     "ariaLabel": "Transkrip",
     "followLabel": "Ikuti pemutaran",
-    "follow": "Mengikuti",
+    "follow": "Ikuti",
     "languageSwitch": "Bahasa yang terdeteksi berganti dari {{from}} ke {{to}}"
   },
   "row": {
     "actionsLabel": "Tindakan untuk {{title}}",
     "retranscribe": "Transkripsikan ulang",
-    "delete": "Hapus"
+    "delete": "Hapus",
+    "rename": "Ganti nama"
+  },
+  "desk": {
+    "title": "Pustaka",
+    "subtitle": "Semua sesi dalam satu tempat."
+  },
+  "toolbar": {
+    "filterLabel": "Filter",
+    "all": "Semua",
+    "inMotion": "Sedang diproses",
+    "searchPlaceholder": "Cari audio dan transkrip…",
+    "searchLabel": "Cari audio dan transkrip"
   },
   "list": {
+    "loadFailedPartial": "Sebagian Pustaka tidak dapat dimuat. Menampilkan semua yang berhasil dimuat.",
+    "retry": "Coba lagi",
+    "clipped": "Menampilkan {{limit}} {{sources}} terbaru. Item lama belum disertakan dalam tampilan gabungan ini.",
+    "clippedFiles": "file",
+    "lensClipped": "Jumlah ringkasan mungkin tidak lengkap untuk sesi yang lebih lama.",
+    "ariaLabel": "Transkripsi",
+    "delete": "Hapus",
+    "loading": "Memuat transkripsi…",
+    "errorTitle": "Tidak dapat memuat transkripsi",
+    "errorBody": "Periksa koneksi Anda dan coba lagi.",
+    "tryAgain": "Coba lagi",
+    "emptyTitle": "Belum ada transkripsi.",
+    "emptyBody": "Rekam audio atau unggah file — hasilnya akan muncul di sini.",
+    "noMatchFiltered": "Tidak ada transkripsi {{filter}} yang cocok dengan pencarian Anda.",
+    "noMatch": "Tidak ada transkripsi yang cocok dengan pencarian Anda.",
+    "noMatchBody": "Coba kata kunci lain atau ubah filter.",
     "group": {
       "today": "Hari ini",
       "thisWeek": "Minggu ini",
@@ -82,9 +110,9 @@
     "updateTitleFailed": "Gagal memperbarui judul audio",
     "updateDescriptionFailed": "Gagal memperbarui deskripsi audio",
     "delete": "Hapus",
-    "enhanced": "Ditingkatkan",
+    "enhanced": "Dijernihkan",
     "processing": "Memproses transkripsi...",
-    "streamFailed": "Streaming audio gagal. Silakan segarkan dan coba lagi."
+    "streamFailed": "Streaming audio gagal. Muat ulang halaman dan coba lagi."
   },
   "reader": {
     "find": {
@@ -102,13 +130,54 @@
     "sourceLabel": "Sumber",
     "library": "Pustaka",
     "more": "Tindakan lain",
-    "uploadedLine": "Diunggah {{date}}",
     "followPlayback": "Ikuti pemutaran",
     "sections": {
       "label": "Bagian",
       "transcript": "Transkrip",
       "briefings": "Ringkasan",
-      "export": "Ekspor"
+      "export": "Ekspor",
+      "speakers": "Pembicara",
+      "details": "Detail"
+    },
+    "meta": {
+      "uploadedFile": "File unggahan",
+      "uploadedFileSize": "File unggahan, {{size}}"
+    },
+    "details": {
+      "title": "Detail file",
+      "added": "Ditambahkan",
+      "length": "Durasi",
+      "words": "Jumlah kata",
+      "languages": "Bahasa",
+      "storage": "Penyimpanan",
+      "audio": "Audio"
+    },
+    "skipToPlayer": "Langsung ke pemutar",
+    "skipToBriefings": "Langsung ke ringkasan"
+  },
+  "shortcuts": {
+    "open": "Pintasan keyboard",
+    "title": "Pintasan keyboard",
+    "description": "Tombol pemutar berfungsi di mana saja di halaman ini, kecuali saat Anda mengetik. Tombol transkrip berfungsi setelah Anda berada di transkrip.",
+    "playerGroup": "Pemutar",
+    "transcriptGroup": "Transkrip",
+    "playPause": "Putar atau jeda",
+    "back": "Mundur {{seconds}} detik",
+    "forward": "Maju {{seconds}} detik",
+    "slower": "Lebih lambat",
+    "faster": "Lebih cepat",
+    "help": "Tampilkan pintasan ini",
+    "turns": "Giliran bicara sebelumnya atau berikutnya",
+    "turnsPage": "Sepuluh giliran bicara ke atas atau ke bawah",
+    "turnsEnds": "Giliran bicara pertama atau terakhir",
+    "seekTurn": "Putar dari giliran bicara yang dipilih",
+    "keys": {
+      "space": "Spasi",
+      "enter": "Enter",
+      "home": "Home",
+      "end": "End",
+      "pageUp": "Page Up",
+      "pageDown": "Page Down"
     }
   }
 }

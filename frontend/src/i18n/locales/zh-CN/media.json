@@ -4,8 +4,8 @@
     "processing": "处理中",
     "failed": "失败",
     "openFile": "打开文件",
-    "openAnyway": "仍要打开",
-    "openFailed": "无法打开文件"
+    "openAnyway": "处理中，仍要打开",
+    "openFailed": "打开文件 · 失败"
   },
   "upload": {
     "dropzone": "将音频文件拖放到此处",
@@ -19,7 +19,7 @@
     "uploading": "正在上传 {{name}}",
     "viewFile": "查看文件",
     "viewFileNamed": "查看文件：{{name}}",
-    "remove": "删除{{name}}",
+    "remove": "移除 {{name}}",
     "errors": {
       "failed": "上传失败"
     },
@@ -42,11 +42,11 @@
     "full": "存储空间已用尽，暂时无法上传或录音。请在媒体库中删除不再需要的音频。",
     "manageLibrary": "前往媒体库管理存储空间",
     "admin": {
-      "enabled": "强制执行存储配额",
+      "enabled": "启用存储配额限制",
       "enabledDescription": "关闭后，用户可使用无限存储空间。",
-      "limit": "默认上限 (GiB)",
-      "limitDescription": "请输入任意正 GiB 值，支持小数。默认值为 2 GiB。",
-      "limitError": "请输入正数存储上限。",
+      "limit": "默认上限（GiB）",
+      "limitDescription": "请输入大于 0 的数值（单位：GiB），支持小数。默认值为 2 GiB。",
+      "limitError": "请输入大于 0 的存储上限。",
       "backend": "存储后端",
       "warningThreshold": "警告阈值",
       "inactive": "未启用：使用 {{backend}} 存储时不执行配额。",
@@ -69,12 +69,10 @@
     "unmute": "取消静音",
     "mute": "静音",
     "speed": "播放速度",
-    "speedValue": "{{speed}}倍",
+    "speedValue": "{{speed}} 倍",
     "skipBack": "后退 {{seconds}} 秒",
     "skipForward": "前进 {{seconds}} 秒",
     "dock": "音频播放器",
-    "backToTranscript": "返回转写稿",
-    "speedPill": "{{speed}} 倍速",
     "speakingTime": "发言时长：{{shares}}"
   },
   "inlineEdit": {
@@ -82,14 +80,14 @@
   },
   "analysis": {
     "trust": {
-      "high": "高置信度",
-      "medium": "中等置信度",
-      "low": "低置信度",
+      "high": "高可信度",
+      "medium": "中等可信度",
+      "low": "低可信度",
       "unknown": "未知"
     },
     "title": "音频完整性",
     "checksPassed": "已通过 {{passed}}/{{total}} 项检查",
-    "recorded": "已录制",
+    "recorded": "录制时间",
     "integrityDetails": "完整性详情",
     "technicalDetails": "技术细节",
     "fileHash": "文件哈希值",
@@ -103,7 +101,7 @@
   "delete": {
     "title": "删除媒体文件？",
     "descriptionBefore": "这将永久删除",
-    "descriptionAfter": "。其音频、转写文本、摘要、标题和文件名将从此服务器中删除。现有备份中的副本会保留，直到这些备份被删除。此操作无法撤消。",
+    "descriptionAfter": "。其音频、转写文本、摘要、标题和文件名将从此服务器中删除。现有备份中的副本会保留，直到这些备份被删除。此操作无法撤销。",
     "deleting": "正在删除…",
     "failed": "删除媒体文件失败",
     "success": "媒体文件已删除"
@@ -118,13 +116,42 @@
     "audioFiles": "音频文件",
     "loading": "正在加载媒体详情…",
     "notFound": "未找到媒体或加载失败。",
-    "encrypted": "加密",
-    "scanPending": "正在扫描文件以确保安全。扫描完成后即可播放。",
+    "encrypted": "已加密",
+    "scanPending": "正在对文件进行安全扫描，扫描完成后即可播放。",
     "scanFailed": "文件安全扫描失败，无法播放。",
-    "streamFailed": "音频流失败。该文件可能需要重新上传。",
+    "streamFailed": "音频播放失败，该文件可能需要重新上传。",
     "viewTranscription": "查看转写稿",
     "updateTitleError": "更新标题失败",
     "updateDescriptionError": "无法更新描述",
     "audioDeleted": "音频已按实时录音保留策略删除。转写稿和摘要仍可查看。"
+  },
+  "library": {
+    "sort": {
+      "label": "排序",
+      "newest": "最新在前",
+      "oldest": "最早在前",
+      "longest": "最长在前",
+      "name": "名称（A–Z）"
+    },
+    "select": {
+      "row": "选择 {{title}}",
+      "page": "选择本页全部",
+      "count_other": "已选择 {{count}} 项",
+      "clear": "清除选择",
+      "delete": "删除所选"
+    },
+    "bulkDelete": {
+      "title_other": "删除 {{count}} 个会话？",
+      "description": "这将永久删除音频及其生成的全部内容，包括转写稿和摘要。此操作无法撤销。",
+      "confirm_other": "删除 {{count}} 个会话",
+      "progress": "正在删除第 {{current}} 个，共 {{total}} 个…",
+      "success_other": "已删除 {{count}} 个会话",
+      "partial_other": "已删除 {{done}}/{{total}} 个会话，另有 {{count}} 个无法删除，仍处于选中状态。",
+      "noneDeleted": "未删除任何内容。请检查网络连接后重试。"
+    },
+    "row": {
+      "open": "打开",
+      "export": "导出"
+    }
   }
 }

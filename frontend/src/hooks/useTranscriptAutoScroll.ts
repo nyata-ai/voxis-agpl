@@ -24,9 +24,14 @@ interface UseTranscriptAutoScrollOptions {
   /** Whether the audio is playing. In window mode the page is the only scroll,
    *  so scrolling it while nothing plays is ordinary reading, not leaving
    *  playback: it must not switch follow off before anyone pressed play. Pressing
-   *  play in the mini dock with the turn off-screen is what releases it.
-   *  Defaults to true, the box's behaviour: any manual scroll releases. */
+   *  play with the turn off-screen is what releases it. Defaults to true, the
+   *  box's behaviour: any manual scroll releases. */
   isPlaying?: boolean
+  /** True while the transcript is out of sight (another reader tab is open).
+   *  Nothing scrolls: in window mode a scroll aimed at a hidden turn would
+   *  move the page the reader is actually looking at. When it comes back into
+   *  sight with follow on, the playing turn is brought back on screen. */
+  paused?: boolean
 }
 
 export type ScrollMode = 'container' | 'window'
@@ -60,20 +65,30 @@ export function scrollBehavior(): ScrollBehavior {
   return reduce ? 'auto' : 'smooth'
 }
 
-/** How much of the viewport's top the sticky bars cover at `el`: the app
- *  header plus the reader's bar, read from the same custom properties (rem)
- *  the layout uses. 0 where they are not set. */
+/** How much of the viewport's top the phone's top bar covers at `el`, read
+ *  from the same custom property (rem) the layout uses, plus 16 px of air.
+ *  The bar is 0 from `md`, and where the property is not set. */
 function stickyOffset(el: HTMLElement): number {
   const style = getComputedStyle(el)
   const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16
-  const read = (name: string) => parseFloat(style.getPropertyValue(name)) || 0
-  return (read('--app-header-h') + read('--reader-nav-h')) * rem + 16
+  return (parseFloat(style.getPropertyValue('--app-header-h')) || 0) * rem + 16
 }
 
-/** Below `lg` the find row sticks under the bars; it covers the page too.
+/** Below `lg` the find row sticks under the top bar; it covers the page too.
  *  Read from the DOM because it wraps to more rows on some widths. */
 function findRowHeight(): number {
   return document.querySelector<HTMLElement>('[data-reader-find]')?.offsetHeight ?? 0
+}
+
+/** The player docked along the bottom of the reader covers the page's foot.
+ *  Read from the DOM: its height depends on how many speaker lanes it draws. */
+function dockHeight(): number {
+  return document.querySelector<HTMLElement>('[data-reader-dock]')?.offsetHeight ?? 0
+}
+
+/** The band of the viewport no sticky bar covers, top and bottom. */
+function freeBand(el: HTMLElement): { top: number; bottom: number } {
+  return { top: stickyOffset(el) + findRowHeight(), bottom: window.innerHeight - dockHeight() }
 }
 
 /**
@@ -82,20 +97,22 @@ function findRowHeight(): number {
  * right under them, so its first words are never above the screen.
  */
 function windowLandingY(el: HTMLElement, height: number): number {
-  const covered = stickyOffset(el) + findRowHeight()
-  return covered + Math.max(0, (window.innerHeight - covered - height) / 2)
+  const free = freeBand(el)
+  return free.top + Math.max(0, (free.bottom - free.top - height) / 2)
 }
 
 /** Whether any of `el` shows in what the sticky bars leave free. */
 function isOnScreen(el: HTMLElement): boolean {
   const rect = el.getBoundingClientRect()
-  return rect.bottom > stickyOffset(el) + findRowHeight() && rect.top < window.innerHeight
+  const free = freeBand(el)
+  return rect.bottom > free.top && rect.top < free.bottom
 }
 
-/** The mini dock shows only once the audio card has left the screen, so it says
- *  the reader has moved away from the head of the page. */
-function isMiniDockShowing(): boolean {
-  return document.querySelector('[data-testid="reader-mini-dock"]') !== null
+/** Whether the reader has scrolled the page into the transcript: its top has
+ *  passed under the top bar. At the head of the page it has not, and follow is
+ *  what carries the reader down to the playing turn. */
+function hasScrolledIntoTranscript(container: HTMLElement): boolean {
+  return container.getBoundingClientRect().top < freeBand(container).top
 }
 
 /** The scroll position the manual-scroll check compares against. */
@@ -112,6 +129,7 @@ export function useTranscriptAutoScroll({
   onFollowingChange,
   scrollMode = 'container',
   isPlaying = true,
+  paused = false,
 }: UseTranscriptAutoScrollOptions): UseTranscriptAutoScrollReturn {
   const hasSegments = segmentCount > 0
   const segmentRefs = useRef<Map<number, HTMLElement>>(new Map())
@@ -127,6 +145,7 @@ export function useTranscriptAutoScroll({
   const reportRef = useRef(onFollowingChange)
   const playingRef = useRef(isPlaying)
   const prevPlaying = useRef(isPlaying)
+  const prevPaused = useRef(paused)
 
   useEffect(() => {
     followingRef.current = isFollowing
@@ -162,7 +181,7 @@ export function useTranscriptAutoScroll({
   const scrollToSegment = useCallback((id: number) => {
     const container = containerRef.current
     const el = segmentRefs.current.get(id)
-    if (!container || !el) return
+    if (!container || !el || paused) return
 
     if (scrollMode === 'window') {
       // The page, not the box, is what moves.
@@ -178,7 +197,7 @@ export function useTranscriptAutoScroll({
     const targetTop = el.offsetTop - container.offsetTop - (container.clientHeight - el.offsetHeight) / 2
     guardAutoScroll()
     container.scrollTo({ top: targetTop, behavior: scrollBehavior() })
-  }, [containerRef, scrollMode, guardAutoScroll])
+  }, [containerRef, scrollMode, guardAutoScroll, paused])
 
   const jumpToSegment = useCallback((id: number) => {
     onFollowingChange(false)
@@ -188,7 +207,7 @@ export function useTranscriptAutoScroll({
   const revealSegment = useCallback((id: number) => {
     scrollToSegment(id)
     const container = containerRef.current
-    if (scrollMode !== 'container' || !container) return
+    if (scrollMode !== 'container' || !container || paused) return
     // Bring the box itself on screen when it is not (the reader clicked from
     // the briefings below it). Not scrollIntoView: that also scrolls clipped
     // ancestors, which shifts the whole app shell.
@@ -196,7 +215,7 @@ export function useTranscriptAutoScroll({
     if (rect.top >= 0 && rect.top < window.innerHeight / 2) return
     const top = window.scrollY + rect.top - stickyOffset(container)
     window.scrollTo({ top: Math.max(0, top), behavior: scrollBehavior() })
-  }, [containerRef, scrollMode, scrollToSegment])
+  }, [containerRef, scrollMode, scrollToSegment, paused])
 
   const followPlayback = useCallback(() => {
     onFollowingChange(true)
@@ -211,39 +230,43 @@ export function useTranscriptAutoScroll({
   // and following that in window mode would scroll a phone's page past the
   // header before anyone pressed play.
   //
-  // Only a real change scrolls: the active turn moving, or follow switching
-  // back on. A re-run for any other reason (a callback's identity, the scroll
-  // mode flipping at a breakpoint) must not move the page under the reader.
+  // Only a real change scrolls: the active turn moving, follow switching back
+  // on, or the transcript coming back into sight. A re-run for any other
+  // reason (a callback's identity, the scroll mode flipping at a breakpoint)
+  // must not move the page under the reader.
   useEffect(() => {
     const wasFollowing = prevFollowing.current
+    const wasPaused = prevPaused.current
     prevFollowing.current = isFollowing
+    prevPaused.current = paused
     if (prevActiveId.current === undefined) {
       if (hasSegments) prevActiveId.current = activeSegmentId
       return
     }
     const moved = prevActiveId.current !== activeSegmentId
     prevActiveId.current = activeSegmentId
-    if (!isFollowing || activeSegmentId === null) return
-    if (moved || !wasFollowing) scrollToSegment(activeSegmentId)
-  }, [activeSegmentId, isFollowing, scrollToSegment, hasSegments])
+    if (!isFollowing || activeSegmentId === null || paused) return
+    if (moved || !wasFollowing || wasPaused) scrollToSegment(activeSegmentId)
+  }, [activeSegmentId, isFollowing, scrollToSegment, hasSegments, paused])
 
   // Window mode only. Scrolling the page while paused keeps follow on (see the
-  // manual-scroll check below), so a reader can press play in the mini dock far
-  // from the transcript. Their position wins: following on from there would move
-  // the whole page at the next turn. Between turns there is no active turn, so
-  // the transcript as a whole stands in for it. Playing from the audio card is
-  // different: on most phones the transcript starts below the fold, and follow
-  // is what carries the reader down to it. A programmatic scroll still in flight
-  // is on its way to the turn and does not count as being elsewhere.
+  // manual-scroll check below), so a reader can press play in the docked player
+  // far down the transcript. Their position wins: following on from there would
+  // move the whole page at the next turn. Between turns there is no active
+  // turn, so the transcript as a whole stands in for it. Pressing play at the
+  // head of the page is different: on most phones the transcript starts below
+  // the fold, and follow is what carries the reader down to it. A programmatic
+  // scroll still in flight is on its way to the turn and does not count as
+  // being elsewhere.
   useEffect(() => {
     const started = isPlaying && !prevPlaying.current
     prevPlaying.current = isPlaying
-    if (!started || scrollMode !== 'window' || !isFollowing) return
-    if (isAutoScrolling.current || !isMiniDockShowing()) return
+    if (!started || scrollMode !== 'window' || !isFollowing || paused) return
+    const container = containerRef.current
+    if (isAutoScrolling.current || !container || !hasScrolledIntoTranscript(container)) return
     const turn = activeSegmentId === null ? undefined : segmentRefs.current.get(activeSegmentId)
-    const target = turn ?? containerRef.current
-    if (target && !isOnScreen(target)) onFollowingChange(false)
-  }, [isPlaying, isFollowing, activeSegmentId, scrollMode, containerRef, onFollowingChange])
+    if (!isOnScreen(turn ?? container)) onFollowingChange(false)
+  }, [isPlaying, isFollowing, activeSegmentId, scrollMode, containerRef, onFollowingChange, paused])
 
   // Detect manual scroll to pause auto-follow. Keyed on "are there segments" as
   // well as the ref so a container that only exists once there are segments to

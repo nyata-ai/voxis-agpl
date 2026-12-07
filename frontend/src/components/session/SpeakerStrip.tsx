@@ -1,12 +1,18 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState, type MouseEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { speakerTone } from '@/lib/speaker-tone'
 import { cn, formatDuration } from '@/lib/utils'
 import type { Utterance } from '@/types/transcription'
-import { layoutStrip, seekTimeInSegment, turnAt, type StripLayout } from './speaker-strip'
+import {
+  layoutStrip,
+  seekTimeInStrip,
+  turnAt,
+  type StripLane,
+  type StripLayout,
+} from './speaker-strip'
 
 /** The width the strip lays out for until it has measured itself (and in
- *  jsdom, which never does): about the rail's inner width. Positions are drawn
+ *  jsdom, which never does): about the player's narrowest scrubber. Positions are drawn
  *  as percentages, so this only sets how finely turns merge. */
 const FALLBACK_WIDTH = 320
 
@@ -50,7 +56,7 @@ function speakingTimeSummary(
 function useStripWidth() {
   // A callback ref held in state: the strip renders nothing until it has data,
   // so the node can arrive after the first effect pass.
-  const [node, ref] = useState<HTMLDivElement | null>(null)
+  const [node, ref] = useState<HTMLSpanElement | null>(null)
   const [width, setWidth] = useState(0)
   useEffect(() => {
     if (!node || typeof ResizeObserver === 'undefined') return
@@ -61,14 +67,63 @@ function useStripWidth() {
     observer.observe(node)
     return () => observer.disconnect()
   }, [node])
-  return { ref, width: width > 0 ? width : FALLBACK_WIDTH }
+  return { node, ref, width: width > 0 ? width : FALLBACK_WIDTH }
+}
+
+/** One lane: its segments in the speakers' mark colours and the playing turn
+ *  in ink. Each segment names its speaker and time in a native tooltip; the
+ *  click itself is the strip's, so a pixel-wide turn is no smaller a target
+ *  than the strip. */
+function Lane({
+  lane,
+  width,
+  span,
+  playingTurn,
+  nameOf,
+}: {
+  lane: StripLane
+  width: number
+  span: number
+  playingTurn: Utterance | undefined
+  nameOf: (speaker: number) => string
+}) {
+  return (
+    <span className="relative block h-1 rounded-full bg-secondary">
+      {lane.segments.map((segment) => (
+        <span
+          key={segment.start}
+          title={`${nameOf(segment.speaker)} · ${formatDuration(segment.start)}`}
+          className={cn('absolute inset-y-0 rounded-[1px]', speakerTone(segment.speaker).fill)}
+          style={{ left: `${(segment.x / width) * 100}%`, width: `${(segment.w / width) * 100}%` }}
+        />
+      ))}
+      {/* Ink for the turn itself, not the merged segment around it, and
+          never under 2 px, so a 10-second turn in a long hearing shows.
+          Not green: green is one of the speaker marks. */}
+      {playingTurn && lane.speakers.includes(playingTurn.speaker) && (
+        <span
+          data-playing="true"
+          className="pointer-events-none absolute -inset-y-px min-w-0.5 rounded-[1px] bg-foreground"
+          style={{
+            left: `${(playingTurn.start / span) * 100}%`,
+            width: `${((playingTurn.end - playingTurn.start) / span) * 100}%`,
+          }}
+        />
+      )}
+    </span>
+  )
 }
 
 /**
- * Who spoke when, inside the ink audio card: one 4 px lane per speaker (five
- * at most), each turn a segment in the speaker's disc colour, the playing turn
- * in coral and a playhead through every lane. Clicking a segment seeks to the
- * turn at that point: on a long hearing one segment stands for many turns.
+ * Who spoke when, inside the docked player: one 4 px lane per speaker (five at
+ * most), each turn a segment in the speaker's mark colour, the playing turn in
+ * ink and a playhead through every lane.
+ *
+ * With a mouse, the whole strip is one target at least 24 px tall: a click
+ * seeks to the turn under the pointer in the lane it is level with, so on a
+ * long hearing, where one segment stands for many turns, it lands where it was
+ * aimed. On a touch screen the strip is a picture only: 4 px lanes cannot take
+ * a finger, and the scrubber under them is the touch control.
  *
  * Decorative for assistive technology: the transcript list is the accessible
  * version of the same facts, and the slider stays the keyboard control. A
@@ -83,7 +138,7 @@ export function SpeakerStrip({
   onSeek,
 }: SpeakerStripProps) {
   const { t, i18n } = useTranslation(['media', 'transcription'])
-  const { ref, width } = useStripWidth()
+  const { node, ref, width } = useStripWidth()
   const span = duration > 0 ? duration : transcriptEnd(utterances)
   const layout = useMemo(() => layoutStrip(utterances, span, width), [utterances, span, width])
 
@@ -96,49 +151,47 @@ export function SpeakerStrip({
   const playingTurn = turnAt(utterances, currentTime)
   const summary = speakingTimeSummary(layout, nameOf, i18n.language)
 
+  const seekAt = (event: MouseEvent<HTMLButtonElement>) => {
+    const box = node?.getBoundingClientRect()
+    if (!box || box.width <= 0 || box.height <= 0) return
+    const lanes = layout.lanes.length
+    const row = Math.floor(((event.clientY - box.top) / box.height) * lanes)
+    const lane = layout.lanes[Math.min(lanes - 1, Math.max(0, row))]!
+    const x = ((event.clientX - box.left) / box.width) * width
+    onSeek(seekTimeInStrip(utterances, lane, x, width, span))
+  }
+
   return (
     <div>
-      <div ref={ref} aria-hidden="true" data-testid="speaker-strip" className="relative space-y-[3px]">
-        {layout.lanes.map((lane) => (
-          <div key={lane.speakers.join('-')} className="relative h-1 rounded-full bg-white/10">
-            {lane.segments.map((segment) => (
-              <button
-                key={segment.start}
-                type="button"
-                tabIndex={-1}
-                title={`${nameOf(segment.speaker)} · ${formatDuration(segment.start)}`}
-                onClick={(event) => {
-                  const box = event.currentTarget.getBoundingClientRect()
-                  const fraction = box.width > 0 ? (event.clientX - box.left) / box.width : 0
-                  onSeek(seekTimeInSegment(utterances, lane.speakers, segment, fraction))
-                }}
-                className={cn(
-                  // The hit area reaches 2 px past the 4 px mark on each side.
-                  "absolute inset-y-0 rounded-[1px] after:absolute after:inset-x-0 after:-inset-y-0.5 after:content-['']",
-                  speakerTone(segment.speaker).fill,
-                )}
-                style={{ left: `${(segment.x / width) * 100}%`, width: `${(segment.w / width) * 100}%` }}
-              />
-            ))}
-            {/* Coral for the turn itself, not the merged segment around it, and
-                never under 2 px, so a 10-second turn in a long hearing shows. */}
-            {playingTurn && lane.speakers.includes(playingTurn.speaker) && (
-              <span
-                data-playing="true"
-                className="pointer-events-none absolute -inset-y-px min-w-0.5 rounded-[1px] bg-coral-mark"
-                style={{
-                  left: `${(playingTurn.start / span) * 100}%`,
-                  width: `${((playingTurn.end - playingTurn.start) / span) * 100}%`,
-                }}
-              />
-            )}
-          </div>
-        ))}
-        <span
-          className="pointer-events-none absolute -inset-y-0.5 w-px bg-white/80"
-          style={{ left: `${playhead}%` }}
-        />
-      </div>
+      {/* Out of the tab order and hidden from assistive technology, like the
+          lanes inside it; a mouse press keeps focus where it was, so the
+          player's shortcuts carry on working. */}
+      <button
+        type="button"
+        tabIndex={-1}
+        aria-hidden="true"
+        data-testid="speaker-strip"
+        onMouseDown={(event) => event.preventDefault()}
+        onClick={seekAt}
+        className="flex w-full cursor-pointer flex-col justify-center pointer-fine:min-h-6 pointer-coarse:pointer-events-none pointer-coarse:cursor-auto"
+      >
+        <span ref={ref} data-strip-lanes="" className="relative block w-full space-y-0.5">
+          {layout.lanes.map((lane) => (
+            <Lane
+              key={lane.speakers.join('-')}
+              lane={lane}
+              width={width}
+              span={span}
+              playingTurn={playingTurn}
+              nameOf={nameOf}
+            />
+          ))}
+          <span
+            className="pointer-events-none absolute -inset-y-0.5 w-px bg-foreground"
+            style={{ left: `${playhead}%` }}
+          />
+        </span>
+      </button>
       {summary && <p className="sr-only">{t('media:player.speakingTime', { shares: summary })}</p>}
     </div>
   )

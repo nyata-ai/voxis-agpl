@@ -16,7 +16,7 @@
     "uploadBody": "Fügen Sie eine Audiodatei von diesem Gerät hinzu.",
     "welcome": "Willkommen, {{name}}.",
     "defaultName": "dort",
-    "dataFlow": "Audio geht zur Transkription an Speechmatics. Transkripte gehen für KI-Funktionen an Ihren lokalen Gemma-Endpunkt.",
+    "dataFlow": "Audio geht zur Transkription an den Dienst, den diese Installation nutzt (standardmäßig Speechmatics). Transkripte gehen für KI-Funktionen an Ihren lokalen Gemma-Endpunkt.",
     "libraryTitle": "Ihre Bibliothek",
     "libraryBody": "{{files}} Audiodateien sind in dieser Organisation gespeichert.",
     "statsUnavailable": "Die Bibliothek bleibt verfügbar, wenn die Dashboard-Zahlen fehlen.",
@@ -47,7 +47,8 @@
     "pagination": "Bibliotheksseiten",
     "previous": "Vorherige Seite",
     "next": "Nächste Seite",
-    "page": "Seite {{page}} von {{pages}} mit Audio- und Metadatenergebnissen."
+    "page": "Seite {{page}} von {{pages}} mit Audio- und Metadatenergebnissen.",
+    "transcriptSearching": "Transkripte werden durchsucht …"
   },
   "login": {
     "title": "Bei Voxis anmelden",
@@ -60,12 +61,12 @@
   "landing": {
     "eyebrow": "Open-Source-Transkription",
     "title": "Prüfbare Audiotranskription mit lokalen KI-Zusammenfassungen.",
-    "summary": "Der Installationsinhaber kontrolliert Anwendung, verschlüsselten Speicher, Identitätsdienst und Gemma-Endpunkt. Speechmatics verarbeitet Audio per Cloud-API mit den eigenen Zugangsdaten.",
+    "summary": "Der Installationsinhaber kontrolliert Anwendung, verschlüsselten Speicher, Identitätsdienst und Gemma-Endpunkt. Die Transkription nutzt standardmäßig das eigene Speechmatics-Konto des Inhabers.",
     "signIn": "Anmelden",
     "guide": "Benutzerhandbuch",
     "setup": "Einrichtung lesen",
     "audioTitle": "Audioverarbeitung",
-    "audioBody": "Audio wird an die Cloud-API von Speechmatics gesendet. Speechmatics bietet auch eine lokale Bereitstellung unter getrennten Vereinbarungen an; sie ist für diese Version nicht Ende zu Ende geprüft.",
+    "audioBody": "Standardmäßig wird Audio mit den Zugangsdaten des Betreibers an die Cloud-API von Speechmatics gesendet. Stattdessen kann der Betreiber den lokalen Speechmatics-Container einsetzen, den Speechmatics separat lizenziert und den Voxis bisher nur gegen einen simulierten Container getestet hat, oder Microsoft MAI-Transcribe aktivieren.",
     "aiTitle": "Lokale KI",
     "aiBody": "Zusammenfassungen verwenden das lokale Modell google/gemma-4-12B-it oder die offizielle QAT-GGUF-Variante.",
     "securityTitle": "Sicherheitsgrenze",
@@ -78,7 +79,7 @@
   },
   "security": {
     "label": "Datenfluss",
-    "audio": "Audio wird an Speechmatics gesendet",
+    "audio": "Audio wird an den konfigurierten Transkriptionsdienst gesendet",
     "transcript": "Transkript wird an lokales Gemma gesendet",
     "boundary": "Host-Administratoren gehören zur Vertrauensgrenze"
   },
@@ -91,8 +92,8 @@
     "license": "Vollständige Lizenz lesen",
     "thirdParty": "Lizenzen von Drittanbietern",
     "dataTitle": "Datenfluss und Sicherheitsgrenzen",
-    "dataFlow": "Voxis sendet Audio mit den Zugangsdaten des Installationsinhabers und unter einem neutralen Dateinamen an die Cloud-API von Speechmatics. Speechmatics liefert das Transkript zurück; anschließend bittet Voxis darum, den Auftrag zu löschen. Transkripte werden für KI-Funktionen an den lokalen Gemma-Endpunkt gesendet. Die Anwendung speichert Medien, Transkripte und Zusammenfassungen verschlüsselt.",
-    "boundary": "Klartext kann vorübergehend vorhanden sein, während Medien geprüft, verarbeitet oder an Speechmatics gesendet werden. Der lokale Schlüsseldienst exportiert Schlüssel an die laufende Anwendung, die Schlüsselmaterial im Speicher zwischenspeichert. Ein Hostadministrator mit Zugriff auf den laufenden Prozess und die Schlüssel gehört zur Vertrauensgrenze.",
+    "dataFlow": "Standardmäßig sendet Voxis Audio mit den Zugangsdaten des Installationsinhabers und unter einem neutralen Dateinamen an die Cloud-API von Speechmatics. Speechmatics liefert das Transkript zurück; anschließend bittet Voxis darum, den Auftrag zu löschen. Setzt der Betreiber stattdessen den lokalen Speechmatics-Container ein, bleibt das Audio auf seinen eigenen Servern; aktiviert er Microsoft MAI-Transcribe, wird das Audio an den Dienst von Microsoft gesendet. Transkripte werden für KI-Funktionen an den lokalen Gemma-Endpunkt gesendet. Die Anwendung speichert Medien, Transkripte und Zusammenfassungen verschlüsselt.",
+    "boundary": "Klartext kann vorübergehend vorhanden sein, während Medien geprüft, verarbeitet oder zur Transkription gesendet werden. Der lokale Schlüsseldienst exportiert Schlüssel an die laufende Anwendung, die Schlüsselmaterial im Speicher zwischenspeichert. Ein Hostadministrator mit Zugriff auf den laufenden Prozess und die Schlüssel gehört zur Vertrauensgrenze.",
     "retention": "Das Löschen einer Aufnahme entfernt Audio, Transkripte, Zusammenfassungen und Dateiangaben endgültig vom Server. Kopien in bereits vorhandenen Sicherungen bleiben erhalten, bis der Betreiber diese Sicherungen löscht oder rotiert."
   },
   "admin": {

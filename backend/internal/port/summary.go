@@ -108,6 +108,7 @@ type SummaryExtractionRequest struct {
 type SummaryExtractionResult struct {
 	ExtractionJSON   string
 	PromptTokens     int
+	CachedTokens     int // part of PromptTokens served from Vertex's implicit cache
 	CompletionTokens int
 	ThinkingTokens   int
 	// UsageAvailable distinguishes provider-reported zero token usage from an
@@ -144,6 +145,7 @@ type SummaryResult struct {
 	DegradationCodes        []string
 	WordCount               int
 	PromptTokens            int
+	CachedTokens            int // part of PromptTokens served from Vertex's implicit cache
 	CompletionTokens        int
 	ThinkingTokens          int
 	// UsageAvailable distinguishes provider-reported zero token usage from an

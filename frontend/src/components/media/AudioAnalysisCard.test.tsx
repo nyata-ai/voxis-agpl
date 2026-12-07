@@ -19,7 +19,7 @@ function buildAnalysis(overrides: Partial<AudioAnalysis> = {}): AudioAnalysis {
 
 /** The panel opens folded, so every content assertion starts by opening it. */
 function expand() {
-  fireEvent.click(screen.getByRole('button', { name: /Audio Integrity/ }))
+  fireEvent.click(screen.getByRole('button', { name: /Audio integrity/ }))
 }
 
 describe('AudioAnalysisCard', () => {
@@ -28,7 +28,7 @@ describe('AudioAnalysisCard', () => {
   it('starts collapsed to a single row naming the verdict', () => {
     render(<AudioAnalysisCard analysis={buildAnalysis()} fileHash="abc123" />)
 
-    const row = screen.getByRole('button', { name: 'Audio Integrity High Trust' })
+    const row = screen.getByRole('button', { name: 'Audio integrity High trust' })
     expect(row).toHaveAttribute('aria-expanded', 'false')
     expect(screen.queryByText('Integrity details')).not.toBeInTheDocument()
     expect(screen.queryByText('Automated checks only, not forensic proof.')).not.toBeInTheDocument()
@@ -38,7 +38,7 @@ describe('AudioAnalysisCard', () => {
     render(<AudioAnalysisCard analysis={buildAnalysis()} fileHash="abc123" />)
     expand()
 
-    expect(screen.getByRole('button', { name: /Audio Integrity/ })).toHaveAttribute(
+    expect(screen.getByRole('button', { name: /Audio integrity/ })).toHaveAttribute(
       'aria-expanded',
       'true'
     )
@@ -94,7 +94,7 @@ describe('AudioAnalysisCard', () => {
 
   it('renders high trust without a hardcoded green class', () => {
     const { container } = render(<AudioAnalysisCard analysis={buildAnalysis({ trust_level: 'high' })} />)
-    expect(screen.getByText('High Trust')).toBeInTheDocument()
+    expect(screen.getByText('High trust')).toBeInTheDocument()
     expect(container.innerHTML).not.toContain('green-600')
   })
 
@@ -104,6 +104,6 @@ describe('AudioAnalysisCard', () => {
         analysis={buildAnalysis({ trust_level: 'nonsense' as AudioAnalysis['trust_level'] })}
       />
     )
-    expect(screen.getByRole('button', { name: 'Audio Integrity Unknown' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Audio integrity Unknown' })).toBeInTheDocument()
   })
 })

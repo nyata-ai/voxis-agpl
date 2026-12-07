@@ -75,18 +75,20 @@ func NewCleanupRecordingWorker(
 	}
 }
 
-// Work detects orphaned sessions and enforces retention policy.
+// Work enforces the audio retention policy, detects orphaned sessions and
+// cleans up chunk artifacts. Retention runs first so a slow chunk cleanup can
+// never use up the job deadline before the retention deletion runs.
 func (w *CleanupRecordingWorker) Work(ctx context.Context, _ *river.Job[CleanupRecordingJobArgs]) error {
-	if err := w.recordingSvc.DetectOrphans(ctx); err != nil {
-		w.logger.Error("failed to detect orphaned recordings", "error", err)
-	}
-	if err := w.recordingSvc.SweepStuckCompleting(ctx); err != nil {
-		w.logger.Error("failed to resolve stuck completing recordings", "error", err)
-	}
-	if err := w.recordingSvc.CleanupExpired(ctx); err != nil {
-		w.logger.Error("failed to cleanup expired recording artifacts", "error", err)
-	}
 	retentionResult, err := w.recordingSvc.CleanupRetainedAudio(ctx)
+	if orphanErr := w.recordingSvc.DetectOrphans(ctx); orphanErr != nil {
+		w.logger.Error("failed to detect orphaned recordings", "error", orphanErr)
+	}
+	if stuckErr := w.recordingSvc.SweepStuckCompleting(ctx); stuckErr != nil {
+		w.logger.Error("failed to resolve stuck completing recordings", "error", stuckErr)
+	}
+	if cleanupErr := w.recordingSvc.CleanupExpired(ctx); cleanupErr != nil {
+		w.logger.Error("failed to cleanup expired recording artifacts", "error", cleanupErr)
+	}
 	w.logger.Info("retention sweep completed",
 		"candidates_scanned", retentionResult.CandidatesScanned,
 		"deleted", retentionResult.Deleted,

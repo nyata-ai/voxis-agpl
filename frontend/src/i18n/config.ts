@@ -9,46 +9,34 @@ export const SUPPORTED_LOCALES: LocaleMeta[] = [
   { code: 'en', label: 'English', nativeLabel: 'English', shortCode: 'EN' },
   { code: 'id', label: 'Indonesian', nativeLabel: 'Bahasa Indonesia', shortCode: 'ID' },
   { code: 'zh-CN', label: 'Chinese (Simplified)', nativeLabel: '简体中文', shortCode: 'ZH' },
-  { code: 'ja', label: 'Japanese', nativeLabel: '日本語', shortCode: 'JA' },
-  { code: 'ko', label: 'Korean', nativeLabel: '한국어', shortCode: 'KO' },
-  { code: 'es', label: 'Spanish', nativeLabel: 'Español', shortCode: 'ES' },
   { code: 'de', label: 'German', nativeLabel: 'Deutsch', shortCode: 'DE' },
-  { code: 'fr', label: 'French', nativeLabel: 'Français', shortCode: 'FR' },
-  { code: 'ru', label: 'Russian', nativeLabel: 'Русский', shortCode: 'RU' },
 ]
 
 export const SUPPORTED_LANGUAGE_CODES = SUPPORTED_LOCALES.map((l) => l.code)
 
 /**
  * Locales offered in the language pickers (header switcher, Settings, landing).
- * Catalogs for the other codes still ship — a reader whose saved ui_language is
- * outside this list keeps their language and sees it appended to the picker —
- * but new selection is limited to these four.
+ * Every shipped catalog is pickable, so this is the same four codes as
+ * TRANSLATED_LANGUAGE_CODES. It stays a name of its own because the user guide
+ * keys its translations off it (guide-content.ts): a picker locale must ship a
+ * guide translation.
  */
 export const PICKER_LOCALE_CODES = ['en', 'id', 'zh-CN', 'de'] as const
 export const PICKER_LOCALE_CODE_SET = new Set<string>(PICKER_LOCALE_CODES)
 
 /**
- * The locales a language picker should offer, in SUPPORTED_LOCALES order:
- * the four picker locales, plus the active locale when it is outside that
- * list — the control must keep reporting the language the app is actually
- * shown in, and give its reader a way to switch away. The single source for
- * all three pickers (header switcher, Settings, landing).
+ * The locales a language picker should offer, in SUPPORTED_LOCALES order. The
+ * single source for all three pickers (header switcher, Settings, landing).
+ *
+ * No "keep the active locale" fallback is needed: the active language is always
+ * a shipped code (i18next's supportedLngs, coerce() in language.ts and
+ * pruneStoredLanguage() in index.ts all enforce it), and every shipped code is
+ * a picker code.
  */
-export function pickerLocales(active: string): LocaleMeta[] {
-  return SUPPORTED_LOCALES.filter((l) => PICKER_LOCALE_CODE_SET.has(l.code) || l.code === active)
+export function pickerLocales(): LocaleMeta[] {
+  return SUPPORTED_LOCALES.filter((l) => PICKER_LOCALE_CODE_SET.has(l.code))
 }
-export const TRANSLATED_LANGUAGE_CODES = [
-  'en',
-  'id',
-  'zh-CN',
-  'ja',
-  'ko',
-  'es',
-  'de',
-  'fr',
-  'ru',
-] as const
+export const TRANSLATED_LANGUAGE_CODES = ['en', 'id', 'zh-CN', 'de'] as const
 export const TRANSLATED_LANGUAGE_CODE_SET = new Set<string>(TRANSLATED_LANGUAGE_CODES)
 /** A locale this build actually ships a catalog for. */
 export type TranslatedLanguageCode = (typeof TRANSLATED_LANGUAGE_CODES)[number]

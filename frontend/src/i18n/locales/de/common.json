@@ -11,13 +11,13 @@
     "message": "Seite nicht gefunden"
   },
   "placeholder": {
-    "defaultDescription": "Diese Funktion ist bald verfügbar. Schauen Sie später noch einmal vorbei!",
+    "defaultDescription": "Diese Funktion ist bald verfügbar. Schauen Sie später noch einmal vorbei.",
     "body": "Wir arbeiten hart daran, Ihnen diese Funktion bereitzustellen."
   },
   "export": {
     "downloaded": "Export heruntergeladen",
     "failed": "Exportieren fehlgeschlagen. Bitte versuchen Sie es erneut.",
-    "bapError": "Erstellen Sie zuerst das Briefing „Fragen und Antworten“, oder erzeugen Sie es neu, falls sich Sprechernamen geändert haben.",
+    "bapError": "Erstellen Sie zuerst die Zusammenfassung „Fragen mit Antworten“ oder erstellen Sie sie neu, falls sich Sprechernamen geändert haben.",
     "panelTitle": "Export",
     "pillLabel": "{{row}} als {{format}}",
     "briefingUnavailable": "Erstellen Sie diese Zusammenfassung zuerst, um sie zu exportieren.",
@@ -75,18 +75,18 @@
     "af": "Afrikaans"
   },
   "errorBoundary": {
-    "title": "Etwas ist schief gelaufen",
+    "title": "Etwas ist schiefgelaufen",
     "description": "Es ist ein unerwarteter Fehler aufgetreten. Bitte versuchen Sie es erneut.",
     "details": "Fehlerdetails (nur Entwickler)"
   },
   "activity": {
     "title": "Aktivität",
-    "count": "{{count}} in Bearbeitung",
     "more": "+{{count}} weitere",
     "ready": "Bereit",
     "view": "Ansehen",
     "dismiss": "Verwerfen",
     "recordingTitle": "Live-Aufnahme",
+    "currentStep": "(aktueller Schritt)",
     "inMotion": {
       "title": "In Bearbeitung"
     },
@@ -125,7 +125,6 @@
     },
     "speaker_one": "{{count}} Sprecher",
     "speaker_other": "{{count}} Sprecher",
-    "words": "{{n}} Wörter",
     "lens_one": "{{count}} Zusammenfassung",
     "lens_other": "{{count}} Zusammenfassungen",
     "languages": "Sprachen: {{codes}}",

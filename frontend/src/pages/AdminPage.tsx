@@ -35,7 +35,7 @@ export function AdminPage() {
       {/* Pinned under the app header while the long page scrolls. */}
       <nav
         aria-label={t('auth:layout.nav.adminSections')}
-        className="sticky top-14 z-10 overflow-x-auto border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/80"
+        className="sticky top-[var(--app-header-h)] z-10 overflow-x-auto border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/80"
       >
         <ul className="flex gap-1 py-2">
           {jumps.map((jump) => (
@@ -66,7 +66,7 @@ export function AdminPage() {
           </Button>
         </div>
         {system.data ? (
-          <div className="grid gap-3 md:grid-cols-3">
+          <div className="grid gap-x-8 md:grid-cols-3">
             <Metric
               title={t('admin.build')}
               value={system.data.build.version || t('admin.unavailable')}
@@ -95,7 +95,7 @@ export function AdminPage() {
         <h2 className="text-section font-normal">{t('admin.pipeline')}</h2>
         {operations.data ? (
           <>
-            <div className="grid gap-3 md:grid-cols-3">
+            <div className="grid gap-x-8 md:grid-cols-3">
               <Entity title={t('admin.media')} stats={operations.data.media} />
               <Entity title={t('admin.scan')} stats={operations.data.scan} />
               <Entity title={t('admin.recordings')} stats={operations.data.recordings} />
@@ -190,13 +190,17 @@ export function AdminPage() {
   )
 }
 
+/** Read-only figures sit on a rule, not in a box (white panels are for forms,
+ *  like the prompt editor below). */
+const STAT_BLOCK = 'rounded-none border-0 border-t bg-transparent'
+
 function Metric({ title, value, detail }: { title: string; value: string; detail?: string }) {
   return (
-    <Card>
-      <CardHeader className="pb-2">
+    <Card className={STAT_BLOCK}>
+      <CardHeader className="px-0 pb-2 pt-4">
         <CardTitle>{title}</CardTitle>
       </CardHeader>
-      <CardContent>
+      <CardContent className="px-0 pb-4">
         <p className="font-semibold">{value}</p>
         {detail && <p className="mt-1 text-sm text-muted-foreground">{detail}</p>}
       </CardContent>
@@ -290,7 +294,7 @@ function PromptCard({
             <Label htmlFor={`${prompt.key}-system`}>{t('admin.presentationGuidance')}</Label>
             <textarea
               id={`${prompt.key}-system`}
-              className="min-h-28 w-full rounded-md border bg-background p-3 text-sm"
+              className="min-h-28 w-full rounded-md border bg-card p-3 text-sm"
               value={system}
               onChange={(event) => setSystem(event.target.value)}
               disabled={saving}
@@ -300,7 +304,7 @@ function PromptCard({
             <Label htmlFor={`${prompt.key}-user`}>{t('admin.taskPrompt')}</Label>
             <textarea
               id={`${prompt.key}-user`}
-              className="min-h-28 w-full rounded-md border bg-background p-3 text-sm"
+              className="min-h-28 w-full rounded-md border bg-card p-3 text-sm"
               value={user}
               onChange={(event) => setUser(event.target.value)}
               disabled={saving}

@@ -36,6 +36,6 @@ describe('DeleteConfirmDialog', () => {
 
   it('does not render when closed', () => {
     render(<DeleteConfirmDialog {...defaultProps} open={false} />)
-    expect(screen.queryByText('Delete media file?')).not.toBeInTheDocument()
+    expect(screen.queryByText('Delete audio file?')).not.toBeInTheDocument()
   })
 })

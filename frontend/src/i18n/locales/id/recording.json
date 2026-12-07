@@ -5,7 +5,7 @@
   },
   "compat": {
     "title": "Browser tidak didukung",
-    "message": "Browser Anda tidak mendukung perekaman audio. Gunakan Chrome, Firefox, Edge, atau Safari 18.4+ versi terbaru."
+    "message": "Browser Anda tidak mendukung perekaman audio. Gunakan versi terbaru Chrome, Firefox, Edge, atau Safari 18.4+."
   },
   "mic": {
     "none": "Tidak ada mikrofon yang terdeteksi",
@@ -24,8 +24,8 @@
     "micDenied": "Akses mikrofon ditolak.",
     "displayDenied": "Berbagi layar atau tab dibatalkan atau ditolak. Pilih sumber rapat dan aktifkan berbagi audio.",
     "startFailed": "Gagal memulai perekaman.",
-    "noDisplayAudio": "Tidak ada audio yang dibagikan. Audio tab di Chrome atau Edge bekerja dengan andal; audio layar penuh, aplikasi native, dan sistem bergantung pada browser dan sistem operasi Anda.",
-    "audioContextSuspended": "Penangkapan audio tidak dapat dimulai. Klik Mulai merekam sekali lagi dan biarkan tab browser tetap aktif.",
+    "noDisplayAudio": "Audio yang dibagikan tidak terdeteksi. Audio tab di Chrome atau Edge berfungsi dengan andal; audio layar penuh, aplikasi native, dan sistem bergantung pada browser dan sistem operasi Anda.",
+    "audioContextSuspended": "Perekaman audio tidak dapat dimulai. Klik Mulai merekam sekali lagi dan biarkan tab browser tetap aktif.",
     "captureEndedBeforeStart": "Sumber rapat yang dibagikan berhenti sebelum perekaman dimulai. Pilih kembali dan coba lagi."
   },
   "timer": {
@@ -38,7 +38,7 @@
     "titleSingle": "Perekaman terganggu",
     "titleMulti": "Rekaman terganggu",
     "descriptionSingle": "Rekaman sebelumnya terhenti. Apakah Anda ingin memulihkan audio yang tersimpan?",
-    "descriptionMulti": "Anda memiliki {{n}} rekaman yang terputus. Pulihkan atau buang setiap sesi.",
+    "descriptionMulti": "Ada {{n}} rekaman yang terhenti. Pulihkan atau buang setiap sesi.",
     "date": "Tanggal:",
     "estimatedDuration": "Perkiraan durasi:",
     "microphone": "Mikrofon:",
@@ -49,14 +49,14 @@
   },
   "exit": {
     "title": "Perekaman sedang berlangsung",
-    "description": "Meninggalkan halaman ini akan menghentikan perekaman. Pilih apa yang ingin dilakukan dengan audio yang sudah terekam — keluar tanpa memilih akan membuat sesi perekaman tertinggal di server.",
+    "description": "Meninggalkan halaman ini akan menghentikan perekaman. Pilih tindakan untuk audio yang sudah terekam — keluar tanpa memilih akan membuat sesi perekaman tertinggal di server.",
     "keep": "Lanjutkan merekam",
     "stopAndSave": "Hentikan & simpan",
     "discard": "Buang rekaman"
   },
   "dataLoss": {
     "savePartialTitle": "Simpan hanya audio yang sudah terkirim?",
-    "savePartialDescription": "Audio yang belum sampai ke server akan hilang permanen. Rekaman hanya akan disimpan dengan bagian yang sudah terkirim.",
+    "savePartialDescription": "Audio yang belum sampai ke server akan hilang permanen. Hanya bagian yang sudah terkirim yang akan disimpan.",
     "discardTitle": "Buang rekaman ini?",
     "discardDescription": "Rekaman dan seluruh potongan audio yang sudah terkirim akan dihapus permanen. Tindakan ini tidak dapat dibatalkan.",
     "confirmSavePartial": "Simpan rekaman sebagian",
@@ -70,10 +70,10 @@
   },
   "activeTakeover": {
     "title": "Sesi perekaman aktif ditemukan",
-    "description": "Sebuah sesi perekaman masih ditandai aktif. Sesi itu mungkin masih merekam di tab atau jendela lain, atau tertinggal dari tab yang ditutup atau mengalami crash.",
+    "description": "Ada sesi perekaman yang masih ditandai aktif. Sesi tersebut mungkin masih merekam di tab atau jendela lain, atau tertinggal dari tab yang ditutup atau berhenti mendadak.",
     "started": "Dimulai:",
-    "chunksUploaded": "{{n}} segmen sudah terunggah",
-    "warning": "Mengambil alih akan menghentikan sesi tersebut. Jika sesi itu masih merekam di tempat lain, perekaman berhenti dan hanya audio yang sudah terunggah dapat dipulihkan.",
+    "chunksUploaded": "{{n}} potongan audio sudah terunggah",
+    "warning": "Mengambil alih akan menghentikan sesi tersebut. Jika sesi itu masih merekam di tempat lain, perekaman berhenti dan hanya audio yang sudah terunggah yang dapat dipulihkan.",
     "takeOver": "Ambil alih",
     "takingOver": "Mengambil alih...",
     "leave": "Buka Pustaka"
@@ -96,6 +96,7 @@
   "documentTitle": {
     "paused": "Dijeda",
     "recording": "Sedang merekam",
+    "noMeetingAudio": "Suara rapat tidak terdengar",
     "withApp": "{{prefix}} — Voxis"
   },
   "completing": {
@@ -103,11 +104,11 @@
     "uploadingRemaining": "Mengunggah sisa audio... ({{done}} dari {{total}})",
     "processing": "Memproses audio...",
     "uploadFailedTitle": "Pengunggahan gagal",
-    "uploadFailedBody": "Audio yang tersisa tidak dapat diunggah (kesalahan {{status}}), sehingga {{n}} segmen tertahan. Coba lagi, atau lanjutkan dengan audio yang sudah terkirim.",
+    "uploadFailedBody": "Sisa audio tidak dapat diunggah (kesalahan {{status}}) sehingga {{n}} potongan audio tertahan. Coba lagi, atau lanjutkan dengan audio yang sudah terkirim.",
     "retryUpload": "Coba unggah lagi",
     "saveUploaded": "Simpan audio yang sudah terkirim",
     "discardRecording": "Buang rekaman",
-    "localWriteWarning": "Sebagian audio tidak dapat disimpan di perangkat ini, jadi bagian akhir rekaman mungkin hilang."
+    "localWriteWarning": "Sebagian audio tidak dapat disimpan di perangkat ini sehingga bagian akhir rekaman mungkin hilang."
   },
   "error": {
     "title": "Kesalahan perekaman",
@@ -119,7 +120,7 @@
   },
   "toast": {
     "autoStop": "Perekaman otomatis berhenti setelah 8 jam.",
-    "uploadInterrupted": "Pengunggahan terhenti — perekaman dijeda. Periksa koneksi Anda.",
+    "uploadInterrupted": "Ruang penyimpanan di perangkat ini untuk audio yang belum terkirim hampir habis sehingga perekaman dijeda. Sambungkan kembali ke internet agar audio terkirim, lalu lanjutkan perekaman.",
     "micDenied": "Akses mikrofon ditolak.",
     "startSessionFailed": "Gagal memulai sesi perekaman.",
     "startFailed": "Gagal memulai perekaman.",
@@ -133,14 +134,17 @@
     "captureInterrupted": "{{error}} Audio yang tersimpan siap dipulihkan.",
     "captureRecoveryFailed": "Perekaman berhenti. Sambungkan kembali, lalu coba lagi untuk memulihkan audio yang tersimpan.",
     "chunkWriteFailed": "Perangkat ini tidak dapat menyimpan audio terbaru. Perekaman dihentikan untuk melindungi audio yang sudah terekam.",
-    "trailingAudioMissing": "Sebagian audio tidak dapat disimpan di perangkat ini, jadi bagian akhir rekaman mungkin hilang.",
+    "trailingAudioMissing": "Sebagian audio tidak dapat disimpan di perangkat ini sehingga bagian akhir rekaman mungkin hilang.",
     "meetingWithoutMicrophone": "Audio rapat akan terus terekam tanpa mikrofon Anda.",
+    "microphoneDisconnected": "Mikrofon terputus. Voxis sedang menyimpan rekaman.",
+    "microphoneRestored": "Mikrofon tersambung kembali. Suara Anda kembali terekam.",
+    "meetingAudioSilent": "Sudah satu menit tidak ada suara dari rapat. Jika ada yang berbicara, Voxis tidak dapat mendengarnya: pastikan berbagi audio aktif dan rapat diputar melalui speaker atau headset default Anda.",
     "meetingAudioMuted": "Audio rapat yang dibagikan disenyapkan. Periksa indikator berbagi di browser.",
     "microphoneMuted": "Audio mikrofon disenyapkan. Periksa perangkat Anda.",
-    "recoveredAfterOffline": "Koneksi Anda mengganggu perekaman. Audio yang tersimpan sedang diproses sekarang.",
+    "recoveredAfterOffline": "Perekaman terputus karena gangguan koneksi. Audio yang tersimpan sedang diproses.",
     "activeSessionExists": "Sesi perekaman lain masih aktif. Pulihkan atau buang sesi tersebut sebelum memulai yang baru.",
-    "recoverPartialUpload": "{{n}} potongan audio lokal tidak dapat dilampirkan. Memulihkan dengan audio yang sudah ada di server.",
-    "releasedActiveSession": "Ada sesi perekaman yang tertinggal terbuka. Anda dapat memulihkan atau membuangnya sekarang.",
+    "recoverPartialUpload": "{{n}} potongan audio lokal tidak dapat digabungkan. Rekaman dipulihkan dengan audio yang sudah ada di server.",
+    "releasedActiveSession": "Ada sesi perekaman yang masih terbuka. Anda dapat memulihkan atau membuangnya sekarang.",
     "takeOverFailed": "Tidak dapat mengambil alih sesi perekaman. Silakan coba lagi."
   },
   "captureSource": {
@@ -148,7 +152,7 @@
     "microphone": "Mikrofon",
     "mixed": "Audio rapat",
     "mixedHelp": "Chrome dan Edge dapat membagikan audio tab. Audio layar penuh, aplikasi native, dan sistem bergantung pada browser dan sistem operasi Anda.",
-    "mixedUnsupported": "Browser ini tidak dapat membuka pemilih berbagi. Gunakan Chrome atau Edge untuk membagikan audio tab."
+    "mixedUnsupported": "Audio rapat memerlukan Chrome atau Edge di komputer. Browser ini tidak dapat membagikan suara rapat."
   },
   "tape": {
     "caption": "Dikirim setiap 30 detik dan disimpan terenkripsi",

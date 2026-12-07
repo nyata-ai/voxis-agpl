@@ -1,7 +1,8 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useId, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Loader2, RefreshCw, Sparkles } from 'lucide-react'
+import { Loader2, RefreshCw } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { Label } from '@/components/ui/label'
 import {
   Select,
   SelectContent,
@@ -12,6 +13,11 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { SummaryViewer } from '@/components/summary/SummaryViewer'
 import { getSummaryTypeMeta } from '@/components/summary/SummaryTypeMeta'
+import {
+  speakerNamesChangedSince,
+  suggestedNamesIn,
+  type BriefingSpeakers,
+} from '@/components/summary/briefing-speakers'
 import { useSummaryDetail } from '@/hooks/useSummary'
 import { useFormatters } from '@/i18n/useFormatters'
 import { cn } from '@/lib/utils'
@@ -40,6 +46,17 @@ export interface BriefingPaneProps {
   summaryProfilesEnabled?: boolean
   /** Available for readers with playable audio so citation chips can seek. */
   onCitationSeek?: (startSeconds: number) => void
+  /** The transcript's speakers. With them a citation names its speaker the way
+   *  the transcript does, and a briefing that uses an unconfirmed suggested
+   *  name says so. */
+  speakers?: BriefingSpeakers
+  /** Opens the reader's Speakers tab. Without it the notice links to
+   *  `#speakers`, which the reader also answers. */
+  onOpenSpeakers?: () => void
+  /** Hides the visible "Briefings" heading where the reader already names the
+   *  pane (its Briefings tab). The heading stays for screen readers, so the
+   *  region keeps its name. */
+  hideHeading?: boolean
 }
 
 /** DOM id of one lens's body, so old `#briefing-section-<type>` anchors still
@@ -90,9 +107,9 @@ const LENS_STATUS_KEY: Record<LensState, string> = {
   failed: 'briefing.status.failed',
 }
 
-/** A 6 px mark after the tab label. Ready says nothing — a dot on every tab is
- *  a dot that means nothing — and every other state carries its words for a
- *  screen reader, which cannot see a ring or a colour. */
+/** A 6 px mark after the segment's label. Ready says nothing — a dot on every
+ *  segment is a dot that means nothing — and every other state carries its
+ *  words for a screen reader, which cannot see a ring or a colour. */
 function LensStatusDot({ state, t }: { state: LensState; t: TranslateFn }) {
   if (state === 'ready') return null
   return (
@@ -104,9 +121,7 @@ function LensStatusDot({ state, t }: { state: LensState; t: TranslateFn }) {
           aria-hidden="true"
           className={cn(
             'h-1.5 w-1.5 shrink-0 rounded-full border',
-            state === 'failed'
-              ? 'border-destructive bg-destructive group-data-[state=active]:border-current group-data-[state=active]:bg-current'
-              : 'border-current'
+            state === 'failed' ? 'border-destructive bg-destructive' : 'border-current'
           )}
         />
       )}
@@ -129,26 +144,33 @@ function ProfileSelect({
   disabled: boolean
   t: TranslateFn
 }) {
+  const id = useId()
+  const hintId = `${id}-hint`
   return (
-    <Select
-      value={value}
-      onValueChange={(profile) => onChange(profile as SummaryProfile)}
-      disabled={disabled}
-    >
-      <SelectTrigger
-        className="h-11 w-full sm:h-9 sm:w-[12rem]"
-        aria-label={t('profile.label')}
+    <div className="space-y-1.5">
+      <Label htmlFor={id} className="text-body">
+        {t('profile.styleLabel')}
+      </Label>
+      <Select
+        value={value}
+        onValueChange={(profile) => onChange(profile as SummaryProfile)}
+        disabled={disabled}
       >
-        <SelectValue />
-      </SelectTrigger>
-      <SelectContent>
-        {SUMMARY_PROFILES.map((profile) => (
-          <SelectItem key={profile} value={profile}>
-            {t(`profile.${profile}`)}
-          </SelectItem>
-        ))}
-      </SelectContent>
-    </Select>
+        <SelectTrigger id={id} aria-describedby={hintId} className="h-11 w-full sm:max-w-xs lg:h-9">
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          {SUMMARY_PROFILES.map((profile) => (
+            <SelectItem key={profile} value={profile}>
+              {t(`profile.${profile}`)}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+      <p id={hintId} className="text-caption text-ink-faint">
+        {t('profile.styleHint')}
+      </p>
+    </div>
   )
 }
 
@@ -181,7 +203,7 @@ function RegenerateButton({
     <Button
       variant="ghost"
       size="sm"
-      className="min-h-11 sm:min-h-9"
+      className="min-h-11 px-2 text-ink-faint hover:text-foreground lg:min-h-8"
       onClick={() =>
         summaryProfilesEnabled
           ? briefing.regenerate(summaryId, summaryProfile)
@@ -230,11 +252,7 @@ function GenerateButton({
       disabled={busy}
       aria-busy={isGenerating}
     >
-      {isGenerating ? (
-        <Loader2 className="mr-1 h-4 w-4 animate-spin" aria-hidden="true" />
-      ) : (
-        <Sparkles className="mr-1 h-4 w-4" aria-hidden="true" />
-      )}
+      {isGenerating && <Loader2 className="mr-1 h-4 w-4 animate-spin" aria-hidden="true" />}
       {isGenerating
         ? t('briefing.generatingOne')
         : t('briefing.generateOne', { type: t(getSummaryTypeMeta(summaryType).labelKey) })}
@@ -259,11 +277,74 @@ function BriefingNote({
 
   const profile = summaryProfilesEnabled ? summary.summary_profile : undefined
   return (
-    <p className="text-xs leading-relaxed text-ink-muted dark:text-muted-foreground">
+    <p className="text-caption text-ink-faint">
       {profile
         ? t('briefing.note', { date, profile: t(`profile.${profile}`) })
         : t('briefing.noteWithoutProfile', { date })}
     </p>
+  )
+}
+
+/** A link in the product's one link style, with the focus ring every control
+ *  carries. */
+const SPEAKERS_LINK_CLASS =
+  'inline-flex min-h-11 items-center rounded-sm text-body text-primary underline-offset-4 ring-offset-background hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 sm:min-h-0'
+
+/** The way to the Speakers tab: the reader's own switch when it gave one, else
+ *  the `#speakers` link the reader answers on its own. */
+function SpeakersLink({
+  onOpenSpeakers,
+  children,
+}: {
+  onOpenSpeakers?: () => void
+  children: ReactNode
+}) {
+  if (onOpenSpeakers) {
+    return (
+      <button type="button" className={SPEAKERS_LINK_CLASS} onClick={onOpenSpeakers}>
+        {children}
+      </button>
+    )
+  }
+  return (
+    <a href="#speakers" className={SPEAKERS_LINK_CLASS}>
+      {children}
+    </a>
+  )
+}
+
+/** Quiet notes above a finished briefing, ink on stone: they are facts to act
+ *  on, not failures. One says the briefing uses names nobody has confirmed;
+ *  the other that the names changed after it was written. */
+function SpeakerNameNotices({
+  summary,
+  speakers,
+  onOpenSpeakers,
+}: {
+  summary: SummaryDetail
+  speakers?: BriefingSpeakers
+  onOpenSpeakers?: () => void
+}) {
+  const { t } = useTranslation('summary')
+  if (summary.status !== 'completed') return null
+  const suggested = suggestedNamesIn(summary, speakers).length
+  const changed = speakerNamesChangedSince(summary)
+  if (suggested === 0 && !changed) return null
+  return (
+    <div
+      data-testid="briefing-name-notice"
+      className="space-y-1 rounded-lg bg-muted px-4 py-3 text-body text-foreground"
+    >
+      {suggested > 0 && (
+        <>
+          <p>{t('briefing.suggestedNames', { count: suggested })}</p>
+          <SpeakersLink onOpenSpeakers={onOpenSpeakers}>
+            {t('briefing.confirmInSpeakers')}
+          </SpeakersLink>
+        </>
+      )}
+      {changed && <p>{t('briefing.namesChanged')}</p>}
+    </div>
   )
 }
 
@@ -279,6 +360,8 @@ function LensBody({
   summaryProfilesEnabled,
   onCitationSeek,
   toolbarContainer,
+  speakers,
+  onOpenSpeakers,
 }: {
   lens: SessionLens
   summary?: SummaryDetail
@@ -289,6 +372,8 @@ function LensBody({
   summaryProfilesEnabled: boolean
   onCitationSeek?: (startSeconds: number) => void
   toolbarContainer?: HTMLElement | null
+  speakers?: BriefingSpeakers
+  onOpenSpeakers?: () => void
 }) {
   const { t } = useTranslation('summary')
   const summaryId = lens.summaryId
@@ -299,7 +384,7 @@ function LensBody({
   // is worth retrying.
   if (loadFailed && !summary) {
     return (
-      <div className="space-y-3 rounded-lg border border-dashed p-8 text-center">
+      <div className="space-y-3 rounded-lg border border-dashed p-6 text-center">
         <p role="alert" className="text-sm text-destructive">
           {t('briefing.loadError')}
         </p>
@@ -309,12 +394,16 @@ function LensBody({
 
   return (
     <div className="space-y-3">
+      {summary && !isLoading && (
+        <SpeakerNameNotices summary={summary} speakers={speakers} onOpenSpeakers={onOpenSpeakers} />
+      )}
       <SummaryViewer
         headless
         summary={summary}
         isLoading={isLoading}
         onCitationSeek={onCitationSeek}
         toolbarContainer={toolbarContainer}
+        speakers={speakers}
         actions={
           summaryId ? (
             <RegenerateButton
@@ -345,15 +434,9 @@ function FetchedLens({
   summaryProfilesEnabled,
   onCitationSeek,
   toolbarContainer,
-}: {
-  lens: SessionLens
-  summaryId: string
-  briefing: SessionBriefingControls
-  summaryProfile: SummaryProfile
-  summaryProfilesEnabled: boolean
-  onCitationSeek?: (startSeconds: number) => void
-  toolbarContainer?: HTMLElement | null
-}) {
+  speakers,
+  onOpenSpeakers,
+}: LensPanelProps & { summaryId: string }) {
   const { data, isLoading, isError } = useSummaryDetail(summaryId)
   return (
     <LensBody
@@ -366,6 +449,8 @@ function FetchedLens({
       summaryProfilesEnabled={summaryProfilesEnabled}
       onCitationSeek={onCitationSeek}
       toolbarContainer={toolbarContainer}
+      speakers={speakers}
+      onOpenSpeakers={onOpenSpeakers}
     />
   )
 }
@@ -376,9 +461,11 @@ interface LensPanelProps {
   summaryProfile: SummaryProfile
   summaryProfilesEnabled: boolean
   onCitationSeek?: (startSeconds: number) => void
-  /** The slot at the right end of the tab row where the open briefing's tools
-   *  (Regenerate, Show sources, Copy) are drawn. */
+  /** The footer slot under the briefing where its tools (Regenerate, Show
+   *  sources, Copy) are drawn. */
   toolbarContainer?: HTMLElement | null
+  speakers?: BriefingSpeakers
+  onOpenSpeakers?: () => void
 }
 
 /** A lens with no summary row yet: say why there is nothing to read, and offer
@@ -391,8 +478,8 @@ function EmptyLensBody({
 }: LensPanelProps) {
   const { t } = useTranslation('summary')
   return (
-    <div className="flex flex-col items-center gap-4 rounded-lg border border-dashed p-8 text-center">
-      <p className="text-sm text-ink-muted dark:text-muted-foreground">
+    <div className="flex flex-col items-center gap-4 rounded-lg border border-dashed p-6 text-center">
+      <p className="text-sm text-ink-faint">
         {t('briefing.notGenerated')}
       </p>
       <GenerateButton
@@ -413,6 +500,8 @@ function LensPanel({
   summaryProfilesEnabled,
   onCitationSeek,
   toolbarContainer,
+  speakers,
+  onOpenSpeakers,
 }: LensPanelProps) {
   if (!lens.summaryId) {
     return (
@@ -434,6 +523,8 @@ function LensPanel({
         summaryProfilesEnabled={summaryProfilesEnabled}
         onCitationSeek={onCitationSeek}
         toolbarContainer={toolbarContainer}
+        speakers={speakers}
+        onOpenSpeakers={onOpenSpeakers}
       />
     )
   }
@@ -446,6 +537,8 @@ function LensPanel({
       summaryProfilesEnabled={summaryProfilesEnabled}
       onCitationSeek={onCitationSeek}
       toolbarContainer={toolbarContainer}
+      speakers={speakers}
+      onOpenSpeakers={onOpenSpeakers}
     />
   )
 }
@@ -459,9 +552,10 @@ function lensFor(lenses: SessionLens[], activeLens: SummaryType): SessionLens | 
   return lenses.find((lens) => lens.type === activeLens) ?? lenses[0]
 }
 
-/** The band's head row: the title, the shared profile picker and Generate all.
- *  Its own component only so the pane below stays readable — it owns no state,
- *  and the picker's value still lives with the pane that spends it. */
+/** The pane's head: the title with Generate all opposite it, and the shared
+ *  profile picker under them. Its own component only so the pane below stays
+ *  readable — it owns no state, and the picker's value still lives with the
+ *  pane that spends it. */
 function BandHeader({
   briefing,
   summaryProfile,
@@ -469,7 +563,9 @@ function BandHeader({
   summaryProfilesEnabled,
   busy,
   hasGeneratable,
+  hideHeading,
 }: {
+  hideHeading: boolean
   briefing: SessionBriefingControls
   summaryProfile: SummaryProfile
   onProfileChange: (profile: SummaryProfile) => void
@@ -479,44 +575,42 @@ function BandHeader({
 }) {
   const { t } = useTranslation('summary')
   return (
-    <div className="flex flex-wrap items-center justify-between gap-4">
-      <h2 id="briefing-pane-title" className="text-section font-normal">
-        {t('briefing.title')}
-      </h2>
-      <div className="flex w-full flex-wrap items-center gap-3 sm:w-auto">
-        {summaryProfilesEnabled && (
-          <ProfileSelect
-            value={summaryProfile}
-            onChange={onProfileChange}
-            disabled={busy}
-            t={t}
-          />
-        )}
+    <div className="space-y-3">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2
+          id="briefing-pane-title"
+          className={cn('text-section font-normal', hideHeading && 'sr-only')}
+        >
+          {t('briefing.title')}
+        </h2>
         <Button
           variant="outline"
           size="sm"
-          className="min-h-11 w-full sm:min-h-9 sm:w-auto"
+          className="min-h-11 lg:min-h-9"
           onClick={() =>
             summaryProfilesEnabled ? briefing.generateAll(summaryProfile) : briefing.generateAll()
           }
           disabled={busy || !hasGeneratable}
           aria-busy={briefing.isGeneratingAll}
         >
-          {briefing.isGeneratingAll ? (
+          {briefing.isGeneratingAll && (
             <Loader2 className="mr-1 h-4 w-4 animate-spin" aria-hidden="true" />
-          ) : (
-            <Sparkles className="mr-1 h-4 w-4" aria-hidden="true" />
           )}
           {briefing.isGeneratingAll ? t('briefing.generatingAll') : t('briefing.generateAll')}
         </Button>
       </div>
+      {summaryProfilesEnabled && (
+        <ProfileSelect value={summaryProfile} onChange={onProfileChange} disabled={busy} t={t} />
+      )}
     </div>
   )
 }
 
 /**
- * The Session Reader's briefing band: the four briefing types as one tab row
- * over one session's summaries, with the selected type's briefing beneath.
+ * The Session Reader's briefings: the rail beside the transcript from `lg`,
+ * the Briefings tab below it. The four briefing types are one segmented
+ * control over one session's summaries, with the selected type's briefing
+ * beneath and its tools in a footer under the text.
  * Each type is generated on request — nothing here fires on its own unless the
  * reader turned `auto_briefings` on.
  */
@@ -528,10 +622,13 @@ export function BriefingPane({
   defaultSummaryProfile = DEFAULT_SUMMARY_PROFILE,
   summaryProfilesEnabled = false,
   onCitationSeek,
+  speakers,
+  onOpenSpeakers,
+  hideHeading = false,
 }: BriefingPaneProps) {
   const { t } = useTranslation('summary')
   const [selectedSummaryProfile, setSelectedSummaryProfile] = useState<SummaryProfile>()
-  // The tab row's tools slot, held in state so the open lens re-renders into
+  // The footer's tools slot, held in state so the open lens re-renders into
   // it once it exists.
   const [toolsSlot, setToolsSlot] = useState<HTMLDivElement | null>(null)
 
@@ -587,7 +684,7 @@ export function BriefingPane({
       id="briefing"
       data-testid="briefing-band"
       aria-labelledby="briefing-pane-title"
-      className="scroll-mt-[calc(var(--app-header-h)_+_var(--reader-nav-h,0rem)_+_0.5rem)] space-y-6 pt-6"
+      className="scroll-mt-[calc(var(--app-header-h)_+_0.5rem)] space-y-5"
     >
       <BandHeader
         briefing={briefing}
@@ -596,6 +693,7 @@ export function BriefingPane({
         summaryProfilesEnabled={summaryProfilesEnabled}
         busy={busy}
         hasGeneratable={hasGeneratable}
+        hideHeading={hideHeading}
       />
 
       {/* Why the band is empty, in the terms that apply: work the user did not
@@ -603,7 +701,7 @@ export function BriefingPane({
           four are on their way. Both lines answer a band with nothing in it, so
           both step aside once a briefing lands. */}
       {!hasAnyBriefing && (
-        <p className="text-sm text-ink-muted dark:text-muted-foreground">
+        <p className="text-sm text-muted-foreground">
           {briefing.autoStarted ? t('briefing.autoStarted') : t('briefing.empty')}
         </p>
       )}
@@ -618,30 +716,24 @@ export function BriefingPane({
         <Tabs
           value={active.type}
           onValueChange={(value) => onActiveLensChange(value as SummaryType)}
-          className="space-y-6"
+          className="space-y-5"
         >
-          {/* The tab row carries the open briefing's tools at its right end,
-              so they read as belonging to the tab, not floating over the text. */}
-          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-            <TabsList
-              aria-label={t('briefing.tabsLabel')}
-              className="relative flex h-auto w-full min-w-0 flex-nowrap justify-start gap-2 overflow-x-auto bg-transparent p-0 text-inherit sm:w-auto sm:flex-wrap sm:overflow-x-visible"
-            >
-              {lenses.map((lens) => (
-                <LensTab
-                  key={lens.type}
-                  lens={lens}
-                  isGenerating={briefing.generatingType === lens.type}
-                  t={t}
-                />
-              ))}
-            </TabsList>
-            <div
-              ref={setToolsSlot}
-              data-testid="briefing-tools"
-              className="flex flex-wrap items-center gap-1 empty:hidden"
-            />
-          </div>
+          {/* A segmented control: a stone track, the open briefing white. */}
+          <TabsList
+            aria-label={t('briefing.tabsLabel')}
+            // Sized to its four segments, not to the column: in the full-width
+            // Briefings tab a stretched track reads as a progress bar.
+            className="h-auto w-auto max-w-full gap-1 rounded-lg bg-muted p-1 text-inherit"
+          >
+            {lenses.map((lens) => (
+              <LensTab
+                key={lens.type}
+                lens={lens}
+                isGenerating={briefing.generatingType === lens.type}
+                t={t}
+              />
+            ))}
+          </TabsList>
 
           {generateTypeError && (
             <p role="alert" className="text-sm text-destructive">
@@ -659,7 +751,7 @@ export function BriefingPane({
             <TabsContent
               key={lens.type}
               value={lens.type}
-              className="mt-0 max-w-[70ch] text-ink-body dark:text-foreground"
+              className="mt-0 max-w-[70ch] text-foreground"
             >
               <div id={sectionId(lens.type)}>
                 <LensPanel
@@ -669,10 +761,20 @@ export function BriefingPane({
                   summaryProfilesEnabled={summaryProfilesEnabled}
                   onCitationSeek={onCitationSeek}
                   toolbarContainer={toolsSlot}
+                  speakers={speakers}
+                  onOpenSpeakers={onOpenSpeakers}
                 />
               </div>
             </TabsContent>
           ))}
+
+          {/* The open briefing's tools, as its footer: Regenerate, Show
+              sources and Copy, under the provenance note. */}
+          <div
+            ref={setToolsSlot}
+            data-testid="briefing-tools"
+            className="flex flex-wrap items-center gap-1 border-t border-border pt-2 empty:hidden"
+          />
         </Tabs>
       )}
     </section>
@@ -689,19 +791,22 @@ function LensTab({
   t: TranslateFn
 }) {
   const meta = getSummaryTypeMeta(lens.type)
+  const state = lensState(lens, isGenerating)
   return (
     <TabsTrigger
       value={lens.type}
+      // The mark's words on hover too: a ring after a label explains nothing.
+      title={state === 'ready' ? undefined : t(LENS_STATUS_KEY[state])}
+      // The short label, and allowed to wrap: four segments share a 340 px
+      // rail, and a long translation must not push the track wider.
       className={cn(
-        'group min-h-11 shrink-0 gap-2 rounded-[6px] border-secondary bg-paper-soft px-4 py-2.5 text-body font-normal text-ink-muted',
+        'min-h-11 flex-auto gap-1.5 whitespace-normal rounded-md px-2 py-1.5 text-center text-caption text-ink-faint lg:min-h-8',
         'hover:text-foreground',
-        'data-[state=active]:border-primary data-[state=active]:bg-primary data-[state=active]:text-primary-foreground',
-        'dark:border-border dark:bg-muted dark:text-muted-foreground',
-        'dark:data-[state=active]:border-primary dark:data-[state=active]:bg-primary dark:data-[state=active]:text-primary-foreground'
+        'data-[state=active]:border-border data-[state=active]:bg-card data-[state=active]:text-foreground'
       )}
     >
-      {t(meta.labelKey)}
-      <LensStatusDot state={lensState(lens, isGenerating)} t={t} />
+      {t(meta.shortLabelKey)}
+      <LensStatusDot state={state} t={t} />
     </TabsTrigger>
   )
 }

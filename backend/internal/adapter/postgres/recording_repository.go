@@ -323,6 +323,37 @@ func (r *RecordingRepository) ListWithChunksByStatusOlderThan(ctx context.Contex
 	return result, nil
 }
 
+// ListChunkPurgeCandidates returns up to limit sessions in status, last updated
+// before threshold, whose chunk artifacts were not purged since that update.
+func (r *RecordingRepository) ListChunkPurgeCandidates(ctx context.Context, status string, threshold time.Time, limit int) ([]domain.RecordingSession, error) {
+	if limit <= 0 || limit > 1000 {
+		limit = 100
+	}
+	rows, err := r.queries.ListRecordingSessionsForChunkPurge(ctx, sqlcdb.ListRecordingSessionsForChunkPurgeParams{
+		Status:        status,
+		ThresholdTime: threshold,
+		LimitVal:      int32(limit), //nolint:gosec // bounded above
+	})
+	if err != nil {
+		return nil, err
+	}
+
+	result := make([]domain.RecordingSession, len(rows))
+	for i, row := range rows {
+		result[i] = *sessionRowToDomain(row)
+	}
+	return result, nil
+}
+
+// MarkChunksPurged records that a session's chunk artifacts were purged.
+func (r *RecordingRepository) MarkChunksPurged(ctx context.Context, id string) error {
+	uuid, err := parseUUID(id)
+	if err != nil {
+		return domain.ErrNotFound
+	}
+	return r.queries.MarkRecordingChunksPurged(ctx, uuid)
+}
+
 // SetCompletedAt sets completed_at and total_duration on a session.
 func (r *RecordingRepository) SetCompletedAt(ctx context.Context, id string, completedAt time.Time, totalDuration float64) error {
 	uuid, err := parseUUID(id)

@@ -1,0 +1,295 @@
+{
+  "durationMilliseconds": 17600,
+  "combinedPhrases": [
+    {
+      "text": "Selamat pagi semuanya, mari kita mulai rapat koordinasi hari ini dengan membahas jadwal kerja minggu depan dan pembagian tugas untuk setiap tim yang terlibat dalam proyek ini. Baik. Okay, let's review the budget. Kita bahas anggaran dulu ya, terutama biaya perjalanan dan biaya sewa ruangan untuk acara bulan depan."
+    }
+  ],
+  "phrases": [
+    {
+      "offsetMilliseconds": 400,
+      "durationMilliseconds": 8100,
+      "text": "Selamat pagi semuanya, mari kita mulai rapat koordinasi hari ini dengan membahas jadwal kerja minggu depan dan pembagian tugas untuk setiap tim yang terlibat dalam proyek ini.",
+      "words": [
+        {
+          "text": "Selamat",
+          "offsetMilliseconds": 400,
+          "durationMilliseconds": 300
+        },
+        {
+          "text": "pagi",
+          "offsetMilliseconds": 700,
+          "durationMilliseconds": 300
+        },
+        {
+          "text": "semuanya",
+          "offsetMilliseconds": 1000,
+          "durationMilliseconds": 300
+        },
+        {
+          "text": "mari",
+          "offsetMilliseconds": 1300,
+          "durationMilliseconds": 300
+        },
+        {
+          "text": "kita",
+          "offsetMilliseconds": 1600,
+          "durationMilliseconds": 300
+        },
+        {
+          "text": "mulai",
+          "offsetMilliseconds": 1900,
+          "durationMilliseconds": 300
+        },
+        {
+          "text": "rapat",
+          "offsetMilliseconds": 2200,
+          "durationMilliseconds": 300
+        },
+        {
+          "text": "koordinasi",
+          "offsetMilliseconds": 2500,
+          "durationMilliseconds": 300
+        },
+        {
+          "text": "hari",
+          "offsetMilliseconds": 2800,
+          "durationMilliseconds": 300
+        },
+        {
+          "text": "ini",
+          "offsetMilliseconds": 3100,
+          "durationMilliseconds": 300
+        },
+        {
+          "text": "dengan",
+          "offsetMilliseconds": 3400,
+          "durationMilliseconds": 300
+        },
+        {
+          "text": "membahas",
+          "offsetMilliseconds": 3700,
+          "durationMilliseconds": 300
+        },
+        {
+          "text": "jadwal",
+          "offsetMilliseconds": 4000,
+          "durationMilliseconds": 300
+        },
+        {
+          "text": "kerja",
+          "offsetMilliseconds": 4300,
+          "durationMilliseconds": 300
+        },
+        {
+          "text": "minggu",
+          "offsetMilliseconds": 4600,
+          "durationMilliseconds": 300
+        },
+        {
+          "text": "depan",
+          "offsetMilliseconds": 4900,
+          "durationMilliseconds": 300
+        },
+        {
+          "text": "dan",
+          "offsetMilliseconds": 5200,
+          "durationMilliseconds": 300
+        },
+        {
+          "text": "pembagian",
+          "offsetMilliseconds": 5500,
+          "durationMilliseconds": 300
+        },
+        {
+          "text": "tugas",
+          "offsetMilliseconds": 5800,
+          "durationMilliseconds": 300
+        },
+        {
+          "text": "untuk",
+          "offsetMilliseconds": 6100,
+          "durationMilliseconds": 300
+        },
+        {
+          "text": "setiap",
+          "offsetMilliseconds": 6400,
+          "durationMilliseconds": 300
+        },
+        {
+          "text": "tim",
+          "offsetMilliseconds": 6700,
+          "durationMilliseconds": 300
+        },
+        {
+          "text": "yang",
+          "offsetMilliseconds": 7000,
+          "durationMilliseconds": 300
+        },
+        {
+          "text": "terlibat",
+          "offsetMilliseconds": 7300,
+          "durationMilliseconds": 300
+        },
+        {
+          "text": "dalam",
+          "offsetMilliseconds": 7600,
+          "durationMilliseconds": 300
+        },
+        {
+          "text": "proyek",
+          "offsetMilliseconds": 7900,
+          "durationMilliseconds": 300
+        },
+        {
+          "text": "ini",
+          "offsetMilliseconds": 8200,
+          "durationMilliseconds": 300
+        }
+      ],
+      "locale": "id",
+      "confidence": 0.9,
+      "speaker": 1
+    },
+    {
+      "offsetMilliseconds": 9000,
+      "durationMilliseconds": 300,
+      "text": "Baik.",
+      "words": [
+        {
+          "text": "Baik",
+          "offsetMilliseconds": 9000,
+          "durationMilliseconds": 300
+        }
+      ],
+      "locale": "tr",
+      "confidence": 0.9,
+      "speaker": 2
+    },
+    {
+      "offsetMilliseconds": 9800,
+      "durationMilliseconds": 1500,
+      "text": "Okay, let's review the budget.",
+      "words": [
+        {
+          "text": "Okay",
+          "offsetMilliseconds": 9800,
+          "durationMilliseconds": 300
+        },
+        {
+          "text": "let's",
+          "offsetMilliseconds": 10100,
+          "durationMilliseconds": 300
+        },
+        {
+          "text": "review",
+          "offsetMilliseconds": 10400,
+          "durationMilliseconds": 300
+        },
+        {
+          "text": "the",
+          "offsetMilliseconds": 10700,
+          "durationMilliseconds": 300
+        },
+        {
+          "text": "budget",
+          "offsetMilliseconds": 11000,
+          "durationMilliseconds": 300
+        }
+      ],
+      "locale": "en-US",
+      "confidence": 0.9,
+      "speaker": 1
+    },
+    {
+      "offsetMilliseconds": 11800,
+      "durationMilliseconds": 4800,
+      "text": "Kita bahas anggaran dulu ya, terutama biaya perjalanan dan biaya sewa ruangan untuk acara bulan depan.",
+      "words": [
+        {
+          "text": "Kita",
+          "offsetMilliseconds": 11800,
+          "durationMilliseconds": 300
+        },
+        {
+          "text": "bahas",
+          "offsetMilliseconds": 12100,
+          "durationMilliseconds": 300
+        },
+        {
+          "text": "anggaran",
+          "offsetMilliseconds": 12400,
+          "durationMilliseconds": 300
+        },
+        {
+          "text": "dulu",
+          "offsetMilliseconds": 12700,
+          "durationMilliseconds": 300
+        },
+        {
+          "text": "ya",
+          "offsetMilliseconds": 13000,
+          "durationMilliseconds": 300
+        },
+        {
+          "text": "terutama",
+          "offsetMilliseconds": 13300,
+          "durationMilliseconds": 300
+        },
+        {
+          "text": "biaya",
+          "offsetMilliseconds": 13600,
+          "durationMilliseconds": 300
+        },
+        {
+          "text": "perjalanan",
+          "offsetMilliseconds": 13900,
+          "durationMilliseconds": 300
+        },
+        {
+          "text": "dan",
+          "offsetMilliseconds": 14200,
+          "durationMilliseconds": 300
+        },
+        {
+          "text": "biaya",
+          "offsetMilliseconds": 14500,
+          "durationMilliseconds": 300
+        },
+        {
+          "text": "sewa",
+          "offsetMilliseconds": 14800,
+          "durationMilliseconds": 300
+        },
+        {
+          "text": "ruangan",
+          "offsetMilliseconds": 15100,
+          "durationMilliseconds": 300
+        },
+        {
+          "text": "untuk",
+          "offsetMilliseconds": 15400,
+          "durationMilliseconds": 300
+        },
+        {
+          "text": "acara",
+          "offsetMilliseconds": 15700,
+          "durationMilliseconds": 300
+        },
+        {
+          "text": "bulan",
+          "offsetMilliseconds": 16000,
+          "durationMilliseconds": 300
+        },
+        {
+          "text": "depan",
+          "offsetMilliseconds": 16300,
+          "durationMilliseconds": 300
+        }
+      ],
+      "locale": "id",
+      "confidence": 0.9,
+      "speaker": 2
+    }
+  ]
+}

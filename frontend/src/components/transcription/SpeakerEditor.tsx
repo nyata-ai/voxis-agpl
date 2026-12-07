@@ -1,7 +1,7 @@
 import { useState, useRef, useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { TFunction } from 'i18next'
-import { Loader2, Check, ChevronDown, X, Sparkles } from 'lucide-react'
+import { Loader2, Check, ChevronDown, X } from 'lucide-react'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Button } from '@/components/ui/button'
@@ -16,12 +16,12 @@ import {
 } from '@/hooks/useTranscription'
 import { toast } from '@/lib/toast'
 import type { SpeakerSuggestion } from '@/types/transcription'
-import { SpeakerDisc } from './SpeakerDisc'
+import { SpeakerDot } from './SpeakerDot'
 
-/** Rows shown before the panel folds the rest behind "Show all". Four is what
- *  the left column can carry without pushing the forensics panel off-screen;
- *  a ten-speaker hearing is otherwise a wall of inputs above everything else. */
-const COLLAPSED_ROWS = 4
+/** Up to eight speakers every row shows, so no speaker waiting for a name is
+ *  ever folded away in an ordinary meeting. Past eight (a hearing, a town
+ *  hall) the panel shows the first eight and folds the rest behind "Show all". */
+const COLLAPSED_ROWS = 8
 
 interface SpeakerEditorProps {
   transcriptionId: string
@@ -29,6 +29,9 @@ interface SpeakerEditorProps {
   speakerCount: number
   suggestedSpeakerMap?: Record<string, SpeakerSuggestion>
   suggestionsGenerated?: boolean
+  /** Each speaker's share of the speaking time (0-1), keyed by speaker number:
+   *  the legend for the player's speaker lanes. Absent, the rows show none. */
+  speakingShare?: Map<number, number>
 }
 
 // A non-empty confirmed name takes precedence over any suggestion for a row.
@@ -43,6 +46,7 @@ export function SpeakerEditor({
   speakerCount,
   suggestedSpeakerMap,
   suggestionsGenerated,
+  speakingShare,
 }: SpeakerEditorProps) {
   const { t } = useTranslation('transcription')
   const updateMutation = useUpdateSpeakers(transcriptionId)
@@ -189,7 +193,7 @@ export function SpeakerEditor({
 
       {isGenerating && (
         <p
-          className="flex items-center gap-1.5 pb-3 text-xs text-ink-muted dark:text-muted-foreground"
+          className="flex items-center gap-1.5 pb-3 text-xs text-muted-foreground"
           role="status"
         >
           <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
@@ -207,7 +211,7 @@ export function SpeakerEditor({
           <SpeakerRow
             key={key}
             index={i}
-            name={confirmed}
+            share={speakingShare?.get(i)}
             value={inputs[key] ?? ''}
             suggestion={suggestion}
             onChange={(v) => handleChange(key, v)}
@@ -228,7 +232,7 @@ export function SpeakerEditor({
           className={cn(
             PANEL_ROW_CLASS,
             'flex w-full items-center justify-between gap-3 text-left text-sm text-foreground',
-            'transition-colors hover:text-coral-mark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'
+            'transition-colors hover:text-mark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'
           )}
         >
           {showAllRows
@@ -236,7 +240,7 @@ export function SpeakerEditor({
             : t('speakers.showAll', { count: speakerCount })}
           <ChevronDown
             className={cn(
-              'h-4 w-4 shrink-0 text-ink-muted transition-transform dark:text-muted-foreground',
+              'h-4 w-4 shrink-0 text-muted-foreground transition-transform',
               showAllRows && 'rotate-180'
             )}
             aria-hidden="true"
@@ -253,7 +257,7 @@ export function SpeakerEditor({
           />
           <Label
             htmlFor="show-low-confidence"
-            className="text-body font-normal text-ink-muted dark:text-muted-foreground"
+            className="text-body font-normal text-muted-foreground"
           >
             {t('speakers.showLowConfidence')}
           </Label>
@@ -265,8 +269,8 @@ export function SpeakerEditor({
 
 interface SpeakerRowProps {
   index: number
-  /** The saved name: the disc shows its initial, as the transcript does. */
-  name: string
+  /** Share of the speaking time, 0-1; undefined when not known. */
+  share?: number
   value: string
   suggestion?: SpeakerSuggestion
   onChange: (value: string) => void
@@ -277,9 +281,21 @@ interface SpeakerRowProps {
   t: TFunction<'transcription'>
 }
 
+/** "38% of talk time" in the reader's language: the number says what it
+ *  measures on screen, not only to a screen reader. Null for an unknown share. */
+function useShareText(share: number | undefined): string | null {
+  const { t, i18n } = useTranslation('summary')
+  if (share === undefined || !Number.isFinite(share)) return null
+  const percent = new Intl.NumberFormat(i18n.language, {
+    style: 'percent',
+    maximumFractionDigits: 0,
+  }).format(share)
+  return t('speakers.talkShare', { share: percent })
+}
+
 function SpeakerRow({
   index,
-  name,
+  share,
   value,
   suggestion,
   onChange,
@@ -289,12 +305,14 @@ function SpeakerRow({
   dismissPending,
   t,
 }: SpeakerRowProps) {
+  const { t: tSummary } = useTranslation('summary')
   const key = String(index)
   const speakerNumber = index + 1
   // Suggested = no typed/confirmed value but a visible suggestion exists. The
-  // suggestion renders as a PLACEHOLDER (never the value), so the first keystroke
-  // replaces it cleanly instead of appending to it.
+  // suggestion shows once, as the chip beside Accept; it is never the value,
+  // so typing starts from an empty field.
   const isSuggested = !!suggestion && value.trim() === ''
+  const shareText = useShareText(share)
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === 'Enter') {
@@ -304,25 +322,27 @@ function SpeakerRow({
   }
 
   return (
-    <div className={cn(PANEL_ROW_CLASS, 'grid grid-cols-[112px_minmax(0,1fr)] items-center gap-3')}>
-      {/* The disc sits beside the label, not inside it: the label's text is
-          the input's accessible name and must stay exactly "Speaker N". */}
+    <div className={cn(PANEL_ROW_CLASS, 'grid grid-cols-[132px_minmax(0,1fr)] items-center gap-3')}>
+      {/* The dot sits beside the label, not inside it: the label's text is
+          the input's accessible name and must stay exactly "Speaker N". The
+          dot and the share are the legend for the player's speaker lanes. */}
       <div className="flex min-w-0 items-center gap-2">
-        <SpeakerDisc speakerIndex={index} name={name} size="md" />
-        <Label
-          htmlFor={`speaker-${key}`}
-          className="text-body font-normal text-ink-muted dark:text-muted-foreground"
-        >
-          {t('speakers.speakerLabel', { index: speakerNumber })}
-        </Label>
+        <SpeakerDot speakerIndex={index} />
+        <span className="flex min-w-0 flex-col">
+          <Label
+            htmlFor={`speaker-${key}`}
+            className="text-body font-normal text-muted-foreground"
+          >
+            {t('speakers.speakerLabel', { index: speakerNumber })}
+          </Label>
+          {shareText && <span className="text-caption tabular-nums text-ink-faint">{shareText}</span>}
+        </span>
       </div>
       <div className="min-w-0 space-y-2">
         <Input
           id={`speaker-${key}`}
           value={value}
-          placeholder={
-            isSuggested ? suggestion.name : t('speakers.speakerLabel', { index: speakerNumber })
-          }
+          placeholder={tSummary('speakers.addName')}
           onChange={(e) => onChange(e.target.value)}
           onBlur={onCommit}
           onKeyDown={handleKeyDown}
@@ -331,17 +351,17 @@ function SpeakerRow({
         />
         {isSuggested && (
           <div className="flex flex-wrap items-center gap-2">
-            {/* The shared chip vocabulary, at the size a person's name needs:
-                13 px in body ink rather than the 12 px muted label a chip
-                normally carries. */}
+            {/* "Suggested" sits outside the chip so a narrow row wraps between
+                the word and the name, never inside the pill. The chip is the
+                shared vocabulary at the size a person's name needs: body ink
+                rather than the 12 px muted label a chip normally carries. */}
+            <span className="text-caption text-muted-foreground">
+              {tSummary('speakers.suggested')}
+            </span>
             <Chip
               className="min-h-8 text-body font-normal text-foreground dark:text-foreground"
               title={suggestion.evidence}
             >
-              <Sparkles
-                className="h-3.5 w-3.5 shrink-0 text-ink-muted dark:text-muted-foreground"
-                aria-hidden="true"
-              />
               {suggestion.name}
             </Chip>
             <span id={`speaker-${key}-evidence`} className="sr-only">

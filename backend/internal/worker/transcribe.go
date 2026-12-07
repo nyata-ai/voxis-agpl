@@ -55,14 +55,20 @@ func (TranscribeJobArgs) InsertOpts() river.InsertOpts {
 // uploading to a transcription provider, and submitting for processing.
 type TranscribeWorker struct {
 	river.WorkerDefaults[TranscribeJobArgs]
-	mediaRepo            port.MediaRepository
-	transRepo            port.TranscriptionRepository
-	segRepo              port.TranscriptionSegmentRepository
-	storage              port.StorageClient
-	envelope             *crypto.EnvelopeService
-	provider             port.TranscriptionProvider
+	mediaRepo port.MediaRepository
+	transRepo port.TranscriptionRepository
+	segRepo   port.TranscriptionSegmentRepository
+	storage   port.StorageClient
+	envelope  *crypto.EnvelopeService
+	provider  port.TranscriptionProvider
+	// providerName is the persisted identifier of provider:
+	// domain.TranscriptionProviderSpeechmatics (the default) or
+	// domain.TranscriptionProviderMAI.
+	providerName         string
 	smRepo               port.SpeechmaticsTranscriptionRepository
 	smSegRepo            port.SpeechmaticsSegmentRepository
+	maiRepo              port.MAITranscriptionRepository
+	resultProcessor      TranscriptionResultProcessor
 	chunker              port.AudioChunker
 	prober               port.AudioProber
 	defaultPreprocessor  port.AudioPreprocessor // FFmpeg (nil = unavailable)
@@ -110,10 +116,13 @@ const (
 
 // TranscribeWorkerConfig holds all dependencies for a TranscribeWorker.
 //
-// Selector picks the transcription provider per job; leaving it nil means
-// "always Provider", which keeps the wiring identical to the single-provider
-// behavior. SpeechmaticsRepo/SpeechmaticsSegRepo are needed only when Selector
-// can return the Speechmatics provider.
+// Provider is the one transcription provider this process submits new work to,
+// and ProviderName its persisted identifier (empty means Speechmatics).
+// SpeechmaticsRepo/SpeechmaticsSegRepo are needed for Speechmatics. MAIRepo and
+// ResultProcessor are needed only for MAI-Transcribe, which answers
+// synchronously: such a job stamps the row and completes it inside this
+// worker. cmd/server checks them at startup, so a job never finds them
+// missing.
 type TranscribeWorkerConfig struct {
 	SandboxRequired bool
 	// MaxMediaDuration is MEDIA_MAX_DURATION; zero means the domain default.
@@ -124,8 +133,11 @@ type TranscribeWorkerConfig struct {
 	Storage              port.StorageClient
 	Envelope             *crypto.EnvelopeService
 	Provider             port.TranscriptionProvider
+	ProviderName         string
 	SpeechmaticsRepo     port.SpeechmaticsTranscriptionRepository
 	SpeechmaticsSegRepo  port.SpeechmaticsSegmentRepository
+	MAIRepo              port.MAITranscriptionRepository
+	ResultProcessor      TranscriptionResultProcessor
 	Chunker              port.AudioChunker
 	Prober               port.AudioProber
 	DefaultPreprocessor  port.AudioPreprocessor
@@ -151,6 +163,9 @@ func NewTranscribeWorker(cfg TranscribeWorkerConfig) *TranscribeWorker {
 	if cfg.MaxMediaDuration <= 0 {
 		cfg.MaxMediaDuration = domain.DefaultMaxMediaDuration
 	}
+	if cfg.ProviderName == "" {
+		cfg.ProviderName = domain.TranscriptionProviderSpeechmatics
+	}
 	return &TranscribeWorker{
 		sandboxRequired:      cfg.SandboxRequired,
 		mediaRepo:            cfg.MediaRepo,
@@ -159,8 +174,11 @@ func NewTranscribeWorker(cfg TranscribeWorkerConfig) *TranscribeWorker {
 		storage:              cfg.Storage,
 		envelope:             cfg.Envelope,
 		provider:             cfg.Provider,
+		providerName:         cfg.ProviderName,
 		smRepo:               cfg.SpeechmaticsRepo,
 		smSegRepo:            cfg.SpeechmaticsSegRepo,
+		maiRepo:              cfg.MAIRepo,
+		resultProcessor:      cfg.ResultProcessor,
 		chunker:              cfg.Chunker,
 		prober:               cfg.Prober,
 		defaultPreprocessor:  cfg.DefaultPreprocessor,
@@ -175,6 +193,12 @@ func NewTranscribeWorker(cfg TranscribeWorkerConfig) *TranscribeWorker {
 }
 
 // Timeout returns the maximum duration a transcription job may run.
+//
+// An MAI job transcribes inside this window rather than handing off to a
+// poller. A 3-hour file is six 30-minute pieces that normally answer in under
+// 30 s each; the MAI adapter's overall request budget (transcode plus every
+// request and retry) keeps a job inside this timeout even when pieces time out
+// server-side.
 func (w *TranscribeWorker) Timeout(*river.Job[TranscribeJobArgs]) time.Duration {
 	return 2 * time.Hour
 }
@@ -218,16 +242,35 @@ func (w *TranscribeWorker) submit(
 	media *domain.Media,
 	logger *slog.Logger,
 ) error {
-	args := job.Args
-
 	if w.provider == nil {
-		return fmt.Errorf("speechmatics provider is not configured")
+		return fmt.Errorf("%s provider is not configured", w.providerName)
 	}
-	logger = logger.With("provider", domain.TranscriptionProviderSpeechmatics)
+	logger = logger.With("provider", w.providerName)
+	if err := w.refuseMixedOwnership(ctx, trans, logger); err != nil {
+		return err
+	}
 	if err := w.ensureScratchSpace(trans, media); err != nil {
 		return err
 	}
 
+	// MAI transcribes in this job and completes the row here; there is no
+	// remote job to persist and nothing to poll.
+	if w.usesMAI() {
+		return w.submitMAI(ctx, job, trans, media, logger)
+	}
+	return w.submitAsync(ctx, job.Args, trans, media, logger)
+}
+
+// submitAsync hands the job to Speechmatics, chunked or whole, and persists
+// the submission. The poller, the wait job or the webhook completes the row
+// later.
+func (w *TranscribeWorker) submitAsync(
+	ctx context.Context,
+	args TranscribeJobArgs,
+	trans *domain.Transcription,
+	media *domain.Media,
+	logger *slog.Logger,
+) error {
 	var providerJobID string
 	if w.needsChunking(media) {
 		if err := w.submitChunked(ctx, args, trans, media, logger); err != nil {
@@ -300,8 +343,10 @@ func (w *TranscribeWorker) loadAndValidate(
 		return nil, nil, fmt.Errorf("load transcription: %w", err)
 	}
 
-	// Only process pending transcriptions — prevent double-submission.
-	if trans.Status != domain.TranscriptionStatusPending {
+	// Only process pending transcriptions — prevent double-submission. The
+	// one exception is an MAI row whose result could not be saved: see
+	// isResumableMAISubmission.
+	if trans.Status != domain.TranscriptionStatusPending && !isResumableMAISubmission(trans) {
 		logger.Info("transcription not in pending state, skipping",
 			"status", trans.Status,
 		)
@@ -376,6 +421,24 @@ func (w *TranscribeWorker) decryptUploadSubmit(
 	media *domain.Media,
 	logger *slog.Logger,
 ) (string, error) {
+	audioURL, err := w.decryptAndUpload(ctx, args, trans, media, logger)
+	if err != nil {
+		return "", err
+	}
+	return w.submitAndClassify(ctx, trans, audioURL, logger)
+}
+
+// decryptAndUpload decrypts the media and hands it to the provider's Upload,
+// enhancing it first when requested (and recording which preprocessor ran on
+// trans) or stripping metadata otherwise. On failure the error is already
+// classified.
+func (w *TranscribeWorker) decryptAndUpload(
+	ctx context.Context,
+	args TranscribeJobArgs,
+	trans *domain.Transcription,
+	media *domain.Media,
+	logger *slog.Logger,
+) (string, error) {
 	// Decrypt media from storage.
 	encrypted, err := w.storage.Download(ctx, media.StorageKey)
 	if err != nil {
@@ -399,8 +462,7 @@ func (w *TranscribeWorker) decryptUploadSubmit(
 		audioURL, preprocessorUsed, ppErr := w.decryptPreprocessUpload(ctx, args.OrgID, media, sealedMeta, encrypted, logger)
 		if ppErr == nil {
 			trans.PreprocessorUsed = preprocessorUsed
-			// Submit to provider with preprocessed audio.
-			return w.submitAndClassify(ctx, trans, audioURL, logger)
+			return audioURL, nil
 		}
 		logger.Warn("audio preprocessing failed, falling back to baseline path", "error", ppErr)
 		// Re-download because decryptPreprocessUpload consumed the encrypted reader.
@@ -414,9 +476,7 @@ func (w *TranscribeWorker) decryptUploadSubmit(
 	if err != nil {
 		return "", w.classifyUploadFailure(ctx, trans, err, logger)
 	}
-
-	// Submit transcription to provider.
-	return w.submitAndClassify(ctx, trans, audioURL, logger)
+	return audioURL, nil
 }
 
 // baselineUpload decrypts and uploads without preprocessing. When ffmpeg is
@@ -474,21 +534,41 @@ func (w *TranscribeWorker) submitAndClassify(
 ) (string, error) {
 	providerJobID, submitErr := w.submitToProvider(ctx, trans, audioURL, trans.ID, false)
 	if submitErr != nil {
-		// Bad credentials surface from Submit, not Upload, on providers whose
-		// "upload" is a local staging step. Retrying cannot fix a rejected key,
-		// so fail the row instead of stranding it in pending until the
-		// attempts run out. Mirrors classifyUploadFailure.
-		if errors.Is(submitErr, domain.ErrUnauthorized) {
-			w.failTranscription(ctx, trans, "provider authentication failed", logger)
-			return "", river.JobCancel(fmt.Errorf("provider submit unauthorized: %w", submitErr))
-		}
-		if errors.Is(submitErr, domain.ErrInvalidInput) {
-			w.failTranscription(ctx, trans, "Speechmatics"+" rejected request: "+submitErr.Error(), logger)
-			return "", river.JobCancel(fmt.Errorf("%s submit bad request: %w", domain.TranscriptionProviderSpeechmatics, submitErr))
-		}
-		return "", fmt.Errorf("%s submit: %w", domain.TranscriptionProviderSpeechmatics, submitErr) // transient — retry
+		return "", w.classifySubmitFailure(ctx, trans, submitErr, logger)
 	}
 	return providerJobID, nil
+}
+
+// classifySubmitFailure maps a provider submit (or synchronous transcribe)
+// error to a permanent JobCancel or a transient retry error.
+func (w *TranscribeWorker) classifySubmitFailure(
+	ctx context.Context,
+	trans *domain.Transcription,
+	submitErr error,
+	logger *slog.Logger,
+) error {
+	// Bad credentials surface from Submit, not Upload, on providers whose
+	// "upload" is a local staging step. Retrying cannot fix a rejected key,
+	// so fail the row instead of stranding it in pending until the
+	// attempts run out. Mirrors classifyUploadFailure.
+	if errors.Is(submitErr, domain.ErrUnauthorized) {
+		w.failTranscription(ctx, trans, "provider authentication failed", logger)
+		return river.JobCancel(fmt.Errorf("provider submit unauthorized: %w", submitErr))
+	}
+	if errors.Is(submitErr, domain.ErrInvalidInput) {
+		w.failTranscription(ctx, trans, w.providerDisplayName()+" rejected request: "+submitErr.Error(), logger)
+		return river.JobCancel(fmt.Errorf("%s submit bad request: %w", w.providerName, submitErr))
+	}
+	return fmt.Errorf("%s submit: %w", w.providerName, submitErr) // transient — retry
+}
+
+// providerDisplayName is the provider's name as it appears in messages stored
+// on the transcription row and read by users.
+func (w *TranscribeWorker) providerDisplayName() string {
+	if w.providerName == domain.TranscriptionProviderMAI {
+		return "MAI-Transcribe"
+	}
+	return "Speechmatics"
 }
 
 // decryptStripUpload decrypts to a temp file, strips metadata, and uploads
@@ -669,6 +749,11 @@ func ffmpegAvailable() bool {
 // can exceed that without being long. Chunking re-encodes to 16 kHz mono WAV,
 // so the size branch is what makes such a file transcribable at all.
 func (w *TranscribeWorker) needsChunking(media *domain.Media) bool {
+	// MAI splits and stitches inside its adapter (30-minute WAV pieces); the
+	// segment machinery here assumes a poller.
+	if w.usesMAI() {
+		return false
+	}
 	if media.Duration > float64(w.chunkSeconds()) {
 		return true
 	}
@@ -1202,7 +1287,7 @@ func (w *TranscribeWorker) submitToProvider(
 		// logs alone — what was declared, and which provider got it.
 		w.logger.Info("submitting transcription with a declared speaker count",
 			"transcription_id", trans.ID,
-			"provider", domain.TranscriptionProviderSpeechmatics,
+			"provider", w.providerName,
 			"expected_speakers", req.ExpectedSpeakers,
 			"segment", forSegment,
 			"reference", reference,

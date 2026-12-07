@@ -13,7 +13,7 @@ import {
 } from '@/components/export/useExportRequest'
 import { cn } from '@/lib/utils'
 import type { SummaryType } from '@/types/summary'
-import type { SessionView } from './session-view'
+import type { SessionLens, SessionView } from './session-view'
 
 /**
  * The shared interactive pill plus this panel's size and its two "cannot run"
@@ -27,13 +27,10 @@ const FORMAT_PILL = cn(
   'h-11 px-3.5 text-body sm:h-8 sm:px-2.5 sm:text-xs',
   'disabled:cursor-not-allowed disabled:opacity-50',
   'aria-disabled:cursor-not-allowed aria-disabled:opacity-50',
-  // Cancelling the coral hover takes a per-theme pair: the light theme's resting
-  // ink is not the dark theme's, and inheriting only the light one paints
-  // near-black text on the dark muted surface.
-  'disabled:hover:border-secondary disabled:hover:text-ink-muted',
-  'aria-disabled:hover:border-secondary aria-disabled:hover:text-ink-muted',
-  'dark:disabled:hover:border-border dark:disabled:hover:text-muted-foreground',
-  'dark:aria-disabled:hover:border-border dark:aria-disabled:hover:text-muted-foreground',
+  // A pill that cannot act keeps its resting colours under the pointer
+  // instead of taking the green hover.
+  'disabled:hover:border-border disabled:hover:text-muted-foreground',
+  'aria-disabled:hover:border-border aria-disabled:hover:text-muted-foreground',
 )
 
 /** One labelled row of the panel. Stacks on phones, where 44 px pills do not
@@ -91,7 +88,7 @@ function FormatPill({
   return (
     <button
       type="button"
-      className={cn(FORMAT_PILL, busy && 'border-coral-mark text-coral-mark')}
+      className={cn(FORMAT_PILL, busy && 'border-mark text-mark')}
       // `blocked` is aria-disabled and not `disabled`: a disabled button cannot
       // take focus, so neither the tooltip nor the hint below would ever reach
       // a keyboard or screen-reader user. The click is refused instead.
@@ -165,8 +162,9 @@ function FormatRow({
 
 export interface ExportPanelProps {
   session: SessionView
-  /** The briefing tab currently on screen — the one the Briefing row exports. */
-  activeLens: SummaryType
+  /** No longer read: the panel lists every ready briefing, not only the open
+   *  one. Optional so the reader can drop it without a lockstep change. */
+  activeLens?: SummaryType
   /** Whether the Berita Acara draft row applies. Derived by `SessionReaderPage`
    *  from the feature flag, the source and the Q&A lens. */
   bapEligible: boolean
@@ -177,14 +175,21 @@ export interface ExportPanelProps {
  * is the click. The request itself stays in `useExportRequest`, so the endpoint
  * and the fallback filename are derived in exactly one place.
  */
-export function ExportPanel({ session, activeLens, bapEligible }: ExportPanelProps) {
+/** Every briefing that can be exported now, in the lens order. */
+function readyLenses(lenses: SessionLens[]): (SessionLens & { summaryId: string })[] {
+  return lenses.filter(
+    (lens): lens is SessionLens & { summaryId: string } =>
+      lens.status === 'completed' && Boolean(lens.summaryId),
+  )
+}
+
+export function ExportPanel({ session, bapEligible }: ExportPanelProps) {
   const { t } = useTranslation(['common', 'summary'])
   const runner = useExportRequest()
 
   const transcriptionId = session.transcriptionId ?? ''
   const canExportTranscript = session.can.export && transcriptionId !== ''
-  const lens = session.lenses.find((entry) => entry.type === activeLens)
-  const lensReady = lens?.status === 'completed' && Boolean(lens.summaryId)
+  const ready = readyLenses(session.lenses)
   // `can.briefings` gates the briefing band itself; a session that may not read
   // its briefings must not be offered a row that exports them either.
   const canExportBriefing =
@@ -198,9 +203,8 @@ export function ExportPanel({ session, activeLens, bapEligible }: ExportPanelPro
   if (!canExportTranscript && !canExportBriefing && !canDownloadAudio) return null
 
   const transcriptRow = t('common:export.rows.transcript')
-  const briefingRow = t('common:export.rows.briefing', {
-    lens: t(`summary:${getSummaryTypeMeta(activeLens).labelKey}`),
-  })
+  const briefingRow = (type: SummaryType) =>
+    t('common:export.rows.briefing', { lens: t(`summary:${getSummaryTypeMeta(type).labelKey}`) })
   const bapRow = t('common:export.rows.bap')
 
   return (
@@ -218,14 +222,29 @@ export function ExportPanel({ session, activeLens, bapEligible }: ExportPanelPro
         />
       )}
 
-      {canExportBriefing && (
+      {/* One row per finished briefing, so every one is a click away whichever
+          the rail has open. With none finished, one held row says why. */}
+      {canExportBriefing &&
+        ready.map((lens) => (
+          <FormatRow
+            key={lens.type}
+            runner={runner}
+            label={briefingRow(lens.type)}
+            entityType="summary"
+            entityId={lens.summaryId}
+            mediaFilename={session.titlePlaceholder}
+            keyPrefix={`briefing:${lens.type}`}
+          />
+        ))}
+
+      {canExportBriefing && ready.length === 0 && (
         <FormatRow
           runner={runner}
-          label={briefingRow}
+          label={t('summary:briefing.title')}
           entityType="summary"
-          entityId={lens?.summaryId ?? ''}
+          entityId=""
           mediaFilename={session.titlePlaceholder}
-          disabledReason={lensReady ? undefined : t('common:export.briefingUnavailable')}
+          disabledReason={t('summary:export.noneReady')}
           keyPrefix="briefing"
         />
       )}

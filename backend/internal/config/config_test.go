@@ -10,7 +10,7 @@ func TestLoadOSSRequiresSpeechmaticsOnly(t *testing.T) {
 	t.Setenv("TRANSCRIPTION_PROVIDER", "gladia")
 
 	_, err := LoadOSS()
-	if err == nil || err.Error() != "TRANSCRIPTION_PROVIDER must be speechmatics in Voxis" {
+	if err == nil || err.Error() != "TRANSCRIPTION_PROVIDER must be speechmatics or mai in Voxis" {
 		t.Fatalf("LoadOSS() error = %v, want Speechmatics-only error", err)
 	}
 }
@@ -310,6 +310,7 @@ func setValidOSSEnv(t *testing.T) {
 	t.Setenv("SPEECHMATICS_MODE", "saas")
 	t.Setenv("SPEECHMATICS_API_KEY", "not-a-secret")
 	t.Setenv("SPEECHMATICS_API_URL", "https://eu1.asr.api.speechmatics.com")
+	t.Setenv("MAI_API_KEY", "")
 	t.Setenv("GEMMA_BASE_URL", "http://127.0.0.1:8080/v1")
 	t.Setenv("GEMMA_ALLOW_HTTP_INTERNAL", "true")
 	t.Setenv("GEMMA_RUNTIME", "test-runtime")
@@ -321,5 +322,99 @@ func setValidOSSEnv(t *testing.T) {
 		"GEMMA_REQUEST_TIMEOUT_SECONDS", "GEMMA_SUMMARY_JOB_TIMEOUT_MINUTES", "GEMMA_MAX_ATTEMPTS",
 	} {
 		t.Setenv(key, "")
+	}
+}
+
+func TestLoadOSSDefaultsToSpeechmatics(t *testing.T) {
+	setValidOSSEnv(t)
+	t.Setenv("TRANSCRIPTION_PROVIDER", "")
+
+	cfg, err := LoadOSS()
+	if err != nil {
+		t.Fatalf("LoadOSS() error = %v", err)
+	}
+	if cfg.TranscriptionProvider != TranscriptionProviderSpeechmatics {
+		t.Fatalf("TranscriptionProvider = %q, want speechmatics", cfg.TranscriptionProvider)
+	}
+}
+
+func TestLoadOSSAcceptsMAIWithoutSpeechmaticsKey(t *testing.T) {
+	setValidOSSEnv(t)
+	t.Setenv("TRANSCRIPTION_PROVIDER", "MAI")
+	t.Setenv("SPEECHMATICS_API_KEY", "")
+
+	cfg, err := LoadOSS()
+	if err != nil {
+		t.Fatalf("LoadOSS() error = %v", err)
+	}
+	if cfg.TranscriptionProvider != TranscriptionProviderMAI {
+		t.Fatalf("TranscriptionProvider = %q, want mai", cfg.TranscriptionProvider)
+	}
+}
+
+func TestLoadOSSRejectsPlaceholderMAIKey(t *testing.T) {
+	setValidOSSEnv(t)
+	t.Setenv("TRANSCRIPTION_PROVIDER", "mai")
+	t.Setenv("MAI_API_KEY", "CHANGE_ME")
+
+	_, err := LoadOSS()
+	if err == nil || !strings.Contains(err.Error(), "MAI_API_KEY still holds the CHANGE_ME placeholder") {
+		t.Fatalf("LoadOSS() error = %v, want MAI placeholder rejection", err)
+	}
+}
+
+// With MAI selected, a Speechmatics key that is still set (to drain jobs
+// submitted before the switch) is checked like any other.
+func TestLoadOSSStillChecksAConfiguredSpeechmaticsKeyUnderMAI(t *testing.T) {
+	setValidOSSEnv(t)
+	t.Setenv("TRANSCRIPTION_PROVIDER", "mai")
+	t.Setenv("SPEECHMATICS_API_KEY", "CHANGE_ME")
+
+	_, err := LoadOSS()
+	if err == nil || !strings.Contains(err.Error(), "SPEECHMATICS_API_KEY still holds the CHANGE_ME placeholder") {
+		t.Fatalf("LoadOSS() error = %v, want Speechmatics placeholder rejection", err)
+	}
+}
+
+func TestLoadOSSSpeechmaticsContainerMode(t *testing.T) {
+	tests := []struct {
+		name    string
+		apiURL  string
+		wantErr string
+	}{
+		{"private http address", "http://speechmatics-batch:8001", ""},
+		{"https address", "https://speechmatics.internal.example", ""},
+		{"missing address", "", "SPEECHMATICS_API_URL is required when SPEECHMATICS_MODE=container"},
+		{"not a URL", "speechmatics-batch", "must be an absolute http(s) URL"},
+		{"credentials in URL", "http://user:pass@speechmatics-batch:8001", "must not include credentials"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			setValidOSSEnv(t)
+			t.Setenv("SPEECHMATICS_MODE", "container")
+			t.Setenv("SPEECHMATICS_API_KEY", "")
+			t.Setenv("SPEECHMATICS_API_URL", tt.apiURL)
+
+			_, err := LoadOSS()
+			if tt.wantErr == "" {
+				if err != nil {
+					t.Fatalf("LoadOSS() error = %v", err)
+				}
+				return
+			}
+			if err == nil || !strings.Contains(err.Error(), tt.wantErr) {
+				t.Fatalf("LoadOSS() error = %v, want %q", err, tt.wantErr)
+			}
+		})
+	}
+}
+
+func TestLoadOSSRejectsUnknownSpeechmaticsMode(t *testing.T) {
+	setValidOSSEnv(t)
+	t.Setenv("SPEECHMATICS_MODE", "hybrid")
+
+	_, err := LoadOSS()
+	if err == nil || err.Error() != "SPEECHMATICS_MODE must be saas or container in Voxis" {
+		t.Fatalf("LoadOSS() error = %v, want mode rejection", err)
 	}
 }

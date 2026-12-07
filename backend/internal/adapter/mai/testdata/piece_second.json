@@ -1,0 +1,32 @@
+{
+  "durationMilliseconds": 5000,
+  "combinedPhrases": [
+    {"text": "Sudah jelas. Terima kasih semuanya."}
+  ],
+  "phrases": [
+    {
+      "offsetMilliseconds": 200,
+      "durationMilliseconds": 1000,
+      "text": "Sudah jelas.",
+      "words": [
+        {"text": "Sudah", "offsetMilliseconds": 200, "durationMilliseconds": 500},
+        {"text": "jelas", "offsetMilliseconds": 700, "durationMilliseconds": 500}
+      ],
+      "locale": "id",
+      "confidence": 0.93,
+      "speaker": 0
+    },
+    {
+      "offsetMilliseconds": 2000,
+      "durationMilliseconds": 1500,
+      "text": "Terima kasih semuanya.",
+      "words": [
+        {"text": "Terima", "offsetMilliseconds": 2000, "durationMilliseconds": 400},
+        {"text": "kasih", "offsetMilliseconds": 2400, "durationMilliseconds": 400},
+        {"text": "semuanya", "offsetMilliseconds": 2800, "durationMilliseconds": 700}
+      ],
+      "locale": "id",
+      "confidence": 0.95
+    }
+  ]
+}

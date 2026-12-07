@@ -49,23 +49,23 @@ describe('SummarySection', () => {
 
   it('renders section heading', () => {
     render(<SummarySection />)
-    expect(screen.getByText('Summary & Export')).toBeInTheDocument()
-    expect(screen.getByText('Default summary and export settings')).toBeInTheDocument()
+    expect(screen.getByText('Summaries & export')).toBeInTheDocument()
+    expect(screen.getByText('Defaults for summaries and export')).toBeInTheDocument()
   })
 
   it('renders summary type radio group with all options', () => {
     render(<SummarySection />)
-    expect(screen.getByText('General')).toBeInTheDocument()
-    expect(screen.getByText('Key Points')).toBeInTheDocument()
-    expect(screen.getByText('Action Items')).toBeInTheDocument()
-    expect(screen.getByText('Questions & Answers')).toBeInTheDocument()
+    expect(screen.getByText('Summary')).toBeInTheDocument()
+    expect(screen.getByText('Key points')).toBeInTheDocument()
+    expect(screen.getByText('To-dos')).toBeInTheDocument()
+    expect(screen.getByText('Q&A')).toBeInTheDocument()
   })
 
   it('keeps professional profiles hidden until the feature is enabled', () => {
     render(<SummarySection />)
 
     expect(
-      screen.queryByRole('combobox', { name: /professional profile/i })
+      screen.queryByRole('combobox', { name: /summary style/i })
     ).not.toBeInTheDocument()
   })
 
@@ -79,15 +79,15 @@ describe('SummarySection', () => {
     } as ReturnType<typeof useFeatures>)
     render(<SummarySection />)
 
-    const profileSelect = screen.getByRole('combobox', { name: /professional profile/i })
-    expect(profileSelect).toHaveTextContent('General Professional')
+    const profileSelect = screen.getByRole('combobox', { name: /summary style/i })
+    expect(profileSelect).toHaveTextContent('General')
     expect(screen.getByText(/does not give advice or verify claims/i)).toBeInTheDocument()
 
     await user.click(profileSelect)
 
-    expect(screen.getByRole('option', { name: 'General Professional' })).toBeInTheDocument()
+    expect(screen.getByRole('option', { name: 'General' })).toBeInTheDocument()
     expect(screen.getByRole('option', { name: 'Legal' })).toBeInTheDocument()
-    expect(screen.getByRole('option', { name: 'Investment Analysis' })).toBeInTheDocument()
+    expect(screen.getByRole('option', { name: 'Investment analysis' })).toBeInTheDocument()
     expect(screen.getByRole('option', { name: 'Journalism' })).toBeInTheDocument()
   })
 
@@ -101,13 +101,13 @@ describe('SummarySection', () => {
     } as ReturnType<typeof useFeatures>)
     render(<SummarySection />)
 
-    await user.click(screen.getByRole('combobox', { name: /professional profile/i }))
+    await user.click(screen.getByRole('combobox', { name: /summary style/i }))
     await user.click(screen.getByRole('option', { name: 'Legal' }))
 
     expect(mockMutate).toHaveBeenCalledWith({ summary_profile: 'legal' })
   })
 
-  it('uses General Professional when the saved profile is absent or invalid', () => {
+  it('uses General when the saved profile is absent or invalid', () => {
     vi.mocked(usePreferences).mockReturnValue({
       data: {
         theme: 'system',
@@ -132,8 +132,8 @@ describe('SummarySection', () => {
     } as ReturnType<typeof useFeatures>)
     render(<SummarySection />)
 
-    expect(screen.getByRole('combobox', { name: /professional profile/i })).toHaveTextContent(
-      'General Professional'
+    expect(screen.getByRole('combobox', { name: /summary style/i })).toHaveTextContent(
+      'General'
     )
   })
 
@@ -146,7 +146,7 @@ describe('SummarySection', () => {
 
   it('current summary type is selected', () => {
     render(<SummarySection />)
-    const generalRadio = screen.getByRole('radio', { name: /general/i })
+    const generalRadio = screen.getByRole('radio', { name: 'Summary' })
     expect(generalRadio).toHaveAttribute('data-state', 'checked')
   })
 
@@ -166,11 +166,11 @@ describe('SummarySection', () => {
     expect(mockMutate).toHaveBeenCalledWith({ default_summary_type: 'key_points' })
   })
 
-  it('clicking Questions & Answers calls updatePreferences', async () => {
+  it('clicking Q&A calls updatePreferences', async () => {
     const user = userEvent.setup()
     render(<SummarySection />)
 
-    const questionsRadio = screen.getByRole('radio', { name: /questions & answers/i })
+    const questionsRadio = screen.getByRole('radio', { name: 'Q&A' })
     await user.click(questionsRadio)
 
     expect(mockMutate).toHaveBeenCalledWith({ default_summary_type: 'q_and_a' })

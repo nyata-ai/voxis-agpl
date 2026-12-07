@@ -38,8 +38,11 @@ function RecordingLayoutContent({ children }: RecordingLayoutProps) {
   return (
     <div className="flex min-h-dvh flex-col bg-background">
       <header className="flex h-14 shrink-0 items-center justify-between border-b px-3 sm:px-4 lg:px-6">
-        <Link to="/dashboard" className="flex items-center pl-1 pr-3">
-          <span className="text-sm font-semibold uppercase tracking-[0.18em]">{t('layout.brand')}</span>
+        <Link
+          to="/dashboard"
+          className="flex min-h-11 items-center rounded-md px-1 text-section tracking-tight focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          {t('layout.brand')}
         </Link>
         <Button variant="ghost" size="sm" onClick={handleCancel} className="gap-1.5 max-sm:h-11">
           <X className="h-4 w-4" aria-hidden="true" />

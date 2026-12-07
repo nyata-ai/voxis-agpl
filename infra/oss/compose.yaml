@@ -183,8 +183,10 @@ services:
       - /run:rw,noexec,nosuid,nodev,size=8m
       - /var/log/clamav:rw,noexec,nosuid,nodev,size=16m,uid=100,gid=101
     pids_limit: 128
-    # clamd holds the signature database in memory and briefly holds two
-    # copies while it reloads an update.
+    # clamd holds the signature database in memory and buffers each scan.
+    # The image disables concurrent reloads and raises the scan limits to
+    # cover the 1 GiB upload limit (see editions/oss/runtime/clamav), so a
+    # large scan and a signature reload fit in this limit together.
     mem_limit: 3g
     healthcheck:
       test: ["CMD-SHELL", "clamdscan --ping 1 >/dev/null 2>&1"]
@@ -332,10 +334,17 @@ services:
       SUMMARY_SHARED_ANALYSIS_ENABLED: ${SUMMARY_SHARED_ANALYSIS_ENABLED:-false}
       CUSTOM_VOCABULARY_ENABLED: ${CUSTOM_VOCABULARY_ENABLED:-false}
       BAP_EXPORT_ENABLED: ${BAP_EXPORT_ENABLED:-false}
-      TRANSCRIPTION_PROVIDER: speechmatics
-      SPEECHMATICS_MODE: saas
-      SPEECHMATICS_API_URL: ${SPEECHMATICS_API_URL:?set the approved regional HTTPS endpoint}
-      SPEECHMATICS_API_KEY: ${SPEECHMATICS_API_KEY:?set the operator credential}
+      # Speechmatics is the default. The API checks these at startup: see
+      # "Transcription providers" in README.md for MAI-Transcribe and the
+      # Speechmatics container mode.
+      TRANSCRIPTION_PROVIDER: ${TRANSCRIPTION_PROVIDER:-speechmatics}
+      SPEECHMATICS_MODE: ${SPEECHMATICS_MODE:-saas}
+      SPEECHMATICS_API_URL: ${SPEECHMATICS_API_URL:-}
+      SPEECHMATICS_API_KEY: ${SPEECHMATICS_API_KEY:-}
+      MAI_ENDPOINT: ${MAI_ENDPOINT:-}
+      MAI_API_KEY: ${MAI_API_KEY:-}
+      MAI_MODEL: ${MAI_MODEL:-}
+      MAI_TRANSCRIBE_STYLE: ${MAI_TRANSCRIBE_STYLE:-}
       CLAMAV_ADDRESS: ${CLAMAV_ADDRESS:-clamav:3310}
       SCAN_ENFORCEMENT: required
       MEDIA_MAX_DURATION: ${MEDIA_MAX_DURATION:-8h}
@@ -381,7 +390,8 @@ services:
       interval: 5s
       timeout: 3s
       retries: 20
-    # edge is the only API network with internet access (Speechmatics).
+    # edge is the only API network with internet access (the transcription
+    # provider).
     networks: [edge, identity, app-db, secrets, model, scan]
 
   web:

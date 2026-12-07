@@ -306,6 +306,58 @@ func (r *MediaRepository) UpdateScanStatus(ctx context.Context, id, status strin
 	})
 }
 
+// ExpireStalePendingScans moves ready media stuck in scan_pending since before
+// cutoff to scan_error, oldest first, and returns their IDs. Only rows whose
+// scan job is gone qualify: a job still queued or retrying (say, after the
+// service was down for a day) gets to deliver its verdict, so a waiting
+// transcription is not canceled for nothing. 'scan_media' must match
+// worker.ScanMediaJobArgs.Kind(); the integration test inserts a real job to
+// hold that link. The outer scan_status check matters: if a scan job writes
+// its verdict while this runs, Postgres re-checks the row and leaves the
+// verdict alone. The partial index idx_media_scan_status keeps the inner
+// select cheap.
+func (r *MediaRepository) ExpireStalePendingScans(ctx context.Context, cutoff time.Time, limit int) ([]string, error) {
+	if limit <= 0 || limit > 1000 {
+		limit = 100
+	}
+	const q = `
+UPDATE media SET scan_status = 'scan_error', updated_at = NOW()
+WHERE scan_status = 'scan_pending'
+  AND id IN (
+    SELECT m.id FROM media m
+    WHERE m.scan_status = 'scan_pending'
+      AND m.status = 'ready'
+      AND m.updated_at < $1
+      AND NOT EXISTS (
+        SELECT 1 FROM river_job j
+        WHERE j.kind = 'scan_media'
+          AND j.args->>'media_id' = m.id::text
+          AND j.state IN ('available', 'pending', 'retryable', 'running', 'scheduled')
+      )
+    ORDER BY m.updated_at ASC
+    LIMIT $2
+  )
+RETURNING id`
+	rows, err := r.pool.Query(ctx, q, cutoff, int32(limit)) //nolint:gosec // bounded above
+	if err != nil {
+		return nil, fmt.Errorf("expire stale pending scans: %w", err)
+	}
+	defer rows.Close()
+
+	ids := make([]string, 0, limit)
+	for rows.Next() {
+		var id pgtype.UUID
+		if scanErr := rows.Scan(&id); scanErr != nil {
+			return nil, fmt.Errorf("scan expired pending scan id: %w", scanErr)
+		}
+		ids = append(ids, uuidToString(id))
+	}
+	if rows.Err() != nil {
+		return nil, rows.Err()
+	}
+	return ids, nil
+}
+
 // MarkAudioDeleted clears audio storage metadata and records the audio deletion timestamp.
 func (r *MediaRepository) MarkAudioDeleted(ctx context.Context, mediaID, storageKey string, deletedAt time.Time) (*domain.Media, error) {
 	uuid, err := parseUUID(mediaID)

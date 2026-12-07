@@ -13,6 +13,7 @@ import {
   fetchActiveRecordingSession,
   sendHeartbeat,
   uploadChunk,
+  chunkUploadTimeoutMs,
   recordingKeys,
 } from './useRecordingSession'
 import { ApiError, apiClient } from '@/lib/api-client'
@@ -274,6 +275,29 @@ describe('uploadChunk', () => {
     expect(formData).toBeInstanceOf(FormData)
     expect(formData.get('seq')).toBe('3')
     expect(formData.get('file')).toBeInstanceOf(Blob)
+  })
+
+  it('gives a chunk a timeout scaled to its size, not the 10-minute file timeout', async () => {
+    vi.mocked(apiClient.upload).mockResolvedValueOnce(undefined)
+
+    const blob = new Blob([new Uint8Array(480 * 1024)], { type: 'audio/webm' })
+    await uploadChunk('sess-1', 0, blob)
+
+    const timeout = vi.mocked(apiClient.upload).mock.calls[0][4]
+    expect(timeout).toBe(chunkUploadTimeoutMs(blob.size))
+    expect(timeout).toBe(75_000)
+  })
+})
+
+describe('chunkUploadTimeoutMs', () => {
+  it('allows one minute plus the transfer at 32 KB/s', () => {
+    expect(chunkUploadTimeoutMs(0)).toBe(60_000)
+    expect(chunkUploadTimeoutMs(32 * 1024)).toBe(61_000)
+    expect(chunkUploadTimeoutMs(32 * 1024 + 1)).toBe(62_000)
+  })
+
+  it('never exceeds the general 10-minute upload ceiling', () => {
+    expect(chunkUploadTimeoutMs(24 * 1024 * 1024)).toBe(600_000)
   })
 })
 

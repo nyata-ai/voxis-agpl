@@ -1,5 +1,5 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen, within } from '@testing-library/react'
+import { afterEach, describe, it, expect, vi, beforeEach } from 'vitest'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, useLocation } from 'react-router-dom'
 import { SessionReaderPage } from './SessionReaderPage'
@@ -42,18 +42,62 @@ vi.mock('./BriefingPane', () => ({
   BriefingPane: ({
     activeLens,
     onActiveLensChange,
+    onCitationSeek,
+    hideHeading,
+    speakers,
+    onOpenSpeakers,
   }: {
     activeLens?: string
     onActiveLensChange?: (type: string) => void
+    onCitationSeek?: (time: number) => void
+    hideHeading?: boolean
+    speakers?: { utterances: unknown[]; speakerMap?: Record<string, string> }
+    onOpenSpeakers?: () => void
   }) => (
-    <section id="briefing" data-testid="briefing-band" aria-label="Briefing">
+    <section
+      id="briefing"
+      data-testid="briefing-band"
+      data-hide-heading={String(Boolean(hideHeading))}
+      aria-label="Briefing"
+    >
       <span data-testid="briefing-active-lens">{activeLens}</span>
       <button type="button" onClick={() => onActiveLensChange?.('q_and_a')}>
         Pick Q&amp;A
       </button>
+      <button type="button" onClick={() => onCitationSeek?.(4)}>
+        Cite 00:04
+      </button>
+      <span data-testid="briefing-speakers">
+        {speakers?.utterances.length} turns, {Object.values(speakers?.speakerMap ?? {}).join(', ')}
+      </span>
+      <button type="button" onClick={() => onOpenSpeakers?.()}>
+        Confirm names
+      </button>
     </section>
   ),
 }))
+
+/** Below `lg`: the reader's media query stops matching. jsdom has no
+ *  matchMedia at all, which the reader reads as a wide screen. */
+function narrowScreen() {
+  window.matchMedia = vi.fn((query: string) => ({
+    matches: false,
+    media: query,
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
+  })) as unknown as typeof window.matchMedia
+}
+
+/** From `lg` to just under `xl` (a 1024–1279 px laptop): the transcript has
+ *  its own scroll box, but the briefings are a tab, not a rail. */
+function laptopScreen() {
+  window.matchMedia = vi.fn((query: string) => ({
+    matches: query.includes('1024px'),
+    media: query,
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
+  })) as unknown as typeof window.matchMedia
+}
 
 const utterances: Utterance[] = [
   {
@@ -150,6 +194,7 @@ function SearchProbe() {
 }
 
 const search = () => screen.getByTestId('search').textContent
+const openTab = () => screen.getByRole('tab', { selected: true }).textContent
 
 function reader(session: SessionView, entry = '/sessions/tx-1') {
   return (
@@ -169,6 +214,11 @@ describe('SessionReaderPage', () => {
     mockPreferences.mockReturnValue({ data: undefined })
     Element.prototype.scrollTo = vi.fn()
     Element.prototype.scrollIntoView = vi.fn()
+  })
+
+  afterEach(() => {
+    // `narrowScreen` installs one; jsdom itself has none.
+    Reflect.deleteProperty(window, 'matchMedia')
   })
 
   describe('shell states', () => {
@@ -199,11 +249,7 @@ describe('SessionReaderPage', () => {
 
     it('renders the failure message and keeps the header', () => {
       renderReader(
-        makeSession({
-          status: 'failed',
-          errorMessage: 'Provider rejected the audio',
-          utterances: [],
-        })
+        makeSession({ status: 'failed', errorMessage: 'Provider rejected the audio', utterances: [] }),
       )
       expect(screen.getByText('Provider rejected the audio')).toBeInTheDocument()
       expect(screen.getByText('Board meeting')).toBeInTheDocument()
@@ -211,14 +257,92 @@ describe('SessionReaderPage', () => {
     })
   })
 
+  describe('skip links', () => {
+    it('skips to the player, landing on its play button', async () => {
+      renderReader(makeSession())
+      const user = userEvent.setup()
+      await user.click(screen.getByRole('link', { name: 'Skip to player' }))
+      expect(screen.getByRole('button', { name: 'Play' })).toHaveFocus()
+    })
+
+    it('skips to the briefings rail from xl', async () => {
+      renderReader(makeSession())
+      await userEvent.setup().click(screen.getByRole('link', { name: 'Skip to summaries' }))
+      const target = document.getElementById('reader-briefings')
+      expect(target).toHaveFocus()
+      expect(target).toContainElement(briefingBand())
+    })
+
+    it('opens the Briefings tab first below xl', async () => {
+      narrowScreen()
+      renderReader(makeSession())
+      await userEvent.setup().click(screen.getByRole('link', { name: 'Skip to summaries' }))
+      expect(openTab()).toBe('Summaries')
+      await waitFor(() => expect(document.getElementById('reader-briefings')).toHaveFocus())
+    })
+
+    it('offers no briefings link for a session without briefings', () => {
+      const session = makeSession()
+      renderReader({ ...session, can: { ...session.can, briefings: false } })
+      expect(screen.getByRole('link', { name: 'Skip to player' })).toBeInTheDocument()
+      expect(screen.queryByRole('link', { name: 'Skip to summaries' })).not.toBeInTheDocument()
+    })
+
+    it('comes before the header in the tab order', () => {
+      renderReader(makeSession())
+      const skip = screen.getByRole('link', { name: 'Skip to player' })
+      const back = screen.getByRole('link', { name: 'Back to library' })
+      expect(skip.compareDocumentPosition(back) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    })
+  })
+
   describe('composition', () => {
-    it('lays out header, workspace and briefing band', () => {
+    it("hands the briefings the transcript's speakers and a way to the Speakers tab", async () => {
+      renderReader(makeSession())
+      expect(screen.getByTestId('briefing-speakers')).toHaveTextContent(/^2 turns/)
+      await userEvent.setup().click(screen.getByRole('button', { name: 'Confirm names' }))
+      expect(openTab()).toBe('Speakers')
+    })
+
+    // The Briefings tab already says "Briefings"; the pane's own heading
+    // under it repeated the word.
+    it('hides the pane heading in the Briefings tab and keeps it in the rail', async () => {
+      const { unmount } = renderReader(makeSession())
+      expect(briefingBand()).toHaveAttribute('data-hide-heading', 'false')
+      unmount()
+
+      narrowScreen()
+      renderReader(makeSession())
+      await userEvent.setup().click(screen.getByRole('tab', { name: 'Summaries' }))
+      expect(briefingBand()).toHaveAttribute('data-hide-heading', 'true')
+    })
+
+    it('lays out header, transcript, briefings rail and the docked player', () => {
       renderReader(makeSession())
 
       expect(screen.getByTestId('reader-meta')).toBeInTheDocument()
       expect(screen.getByTestId('reader-player')).toBeInTheDocument()
-      expect(screen.getByTestId('reader-export')).toBeInTheDocument()
       expect(screen.getByTestId('transcript-scroll-container')).toBeInTheDocument()
+      expect(openTab()).toBe('Transcript')
+      // From `xl` the briefings sit in a rail beside the tabs, not in one.
+      expect(screen.getByRole('complementary', { name: 'Summaries' })).toContainElement(briefingBand())
+      expect(screen.getByRole('tabpanel', { name: 'Transcript' })).not.toContainElement(briefingBand())
+      expect(screen.queryByRole('tab', { name: 'Summaries' })).not.toBeInTheDocument()
+    })
+
+    it('gives phones a Briefings tab instead of the rail', async () => {
+      narrowScreen()
+      renderReader(makeSession())
+
+      expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual([
+        'Transcript',
+        'Summaries',
+        'Speakers',
+        'Details',
+      ])
+      expect(queryBriefingBand()).not.toBeInTheDocument()
+
+      await userEvent.setup().click(screen.getByRole('tab', { name: 'Summaries' }))
       expect(briefingBand()).toBeInTheDocument()
     })
 
@@ -230,22 +354,43 @@ describe('SessionReaderPage', () => {
       expect(queryBriefingBand()).not.toBeInTheDocument()
     })
 
-    it('renders the speaker editor and the forensics card in the left rail', () => {
+    it('puts the speaker editor on Speakers and export and the forensics on Details', async () => {
       renderReader(
         makeSession({
           forensics: { analysis: { checks: [], trust: 'high' } as never, fileHash: 'abc' },
-        })
+        }),
       )
+      const user = userEvent.setup()
+
+      await user.click(screen.getByRole('tab', { name: 'Speakers' }))
       expect(screen.getByTestId('speaker-editor')).toBeInTheDocument()
+
+      await user.click(screen.getByRole('tab', { name: 'Details' }))
+      expect(screen.getByTestId('reader-export')).toBeInTheDocument()
       expect(screen.getByTestId('audio-analysis')).toBeInTheDocument()
     })
   })
 
   describe('audio', () => {
-    it('renders the audio card when audio is available', () => {
+    it('docks one player along the bottom when audio is available', () => {
       renderReader(makeSession())
-      const card = screen.getByTestId('reader-player')
-      expect(within(card).getByRole('button', { name: 'Play' })).toBeInTheDocument()
+      const dock = screen.getByTestId('reader-player')
+      expect(dock).toHaveAccessibleName('Audio player')
+      expect(dock).toHaveClass('sticky', 'bottom-0', 'bg-card', 'border-t')
+      expect(within(dock).getByRole('button', { name: 'Play' })).toBeInTheDocument()
+      expect(screen.getAllByRole('button', { name: 'Play' })).toHaveLength(1)
+      expect(document.querySelectorAll('audio')).toHaveLength(1)
+    })
+
+    // One element for the whole page: a tab that unmounted it would stop the
+    // audio the moment the reader opened Speakers to name someone.
+    it('keeps the player on every tab', async () => {
+      renderReader(makeSession())
+      const user = userEvent.setup()
+      for (const name of ['Speakers', 'Details', 'Transcript']) {
+        await user.click(screen.getByRole('tab', { name }))
+        expect(screen.getByTestId('reader-player')).toBeInTheDocument()
+      }
     })
 
     it('explains a pending scan instead of rendering a card', () => {
@@ -256,14 +401,14 @@ describe('SessionReaderPage', () => {
       })
 
       expect(screen.queryByTestId('reader-player')).not.toBeInTheDocument()
-      expect(screen.getByText(/File is being scanned for security/)).toBeInTheDocument()
+      expect(screen.getByText(/This file is undergoing a security scan/)).toBeInTheDocument()
     })
 
     it('explains deleted audio', () => {
       const session = makeSession()
       renderReader({ ...session, audio: { ...session.audio, streamUrl: null, state: 'deleted' } })
       expect(
-        screen.getByText(/Audio deleted by live recording retention policy/)
+        screen.getByText(/Audio was deleted under your live recording retention policy/),
       ).toBeInTheDocument()
     })
 
@@ -280,12 +425,11 @@ describe('SessionReaderPage', () => {
       expect(retry).toHaveBeenCalled()
     })
 
-    // The dock is guarded on a real IntersectionObserver reporting the card out
-    // of view. jsdom has none, so it must never appear here — a dock that
-    // showed by default would cover the page on every render.
-    it('never shows the mini dock without an IntersectionObserver', () => {
-      renderReader(makeSession())
-      expect(screen.queryByTestId('reader-mini-dock')).not.toBeInTheDocument()
+    it('draws no player while the stream URL is withheld', () => {
+      const session = makeSession()
+      renderReader({ ...session, audio: { ...session.audio, streamUrl: null, isLoading: false } })
+      expect(screen.queryByTestId('reader-player')).not.toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: 'Play' })).not.toBeInTheDocument()
     })
   })
 
@@ -314,7 +458,7 @@ describe('SessionReaderPage', () => {
             { type: 'action_items' },
             { type: 'q_and_a' },
           ],
-        })
+        }),
       )
       expect(activeLens()).toBe('key_points')
     })
@@ -343,8 +487,8 @@ describe('SessionReaderPage', () => {
               { type: 'action_items', summaryId: 's-3', status: 'completed' },
               { type: 'q_and_a' },
             ],
-          })
-        )
+          }),
+        ),
       )
       expect(activeLens()).toBe('general')
     })
@@ -376,8 +520,8 @@ describe('SessionReaderPage', () => {
               { type: 'action_items' },
               { type: 'q_and_a' },
             ],
-          })
-        )
+          }),
+        ),
       )
       expect(activeLens()).toBe('key_points')
 
@@ -404,8 +548,8 @@ describe('SessionReaderPage', () => {
               { type: 'action_items' },
               { type: 'q_and_a' },
             ],
-          })
-        )
+          }),
+        ),
       )
 
       expect(activeLens()).toBe('q_and_a')
@@ -420,9 +564,13 @@ describe('SessionReaderPage', () => {
       expect(activeLens()).toBe('q_and_a')
     })
 
-    it('scrolls the briefing band into view for a lens deep link', () => {
+    // The page writes `?lens=` back on its own, so it cannot also mean "open
+    // the briefings": every refresh on a phone would land there.
+    it('preselects the lens a ?lens= link names without leaving the transcript', () => {
+      narrowScreen()
       renderReader(makeSession(), '/sessions/tx-1?lens=key_points')
-      expect(Element.prototype.scrollIntoView).toHaveBeenCalled()
+      expect(openTab()).toBe('Transcript')
+      expect(Element.prototype.scrollIntoView).not.toHaveBeenCalled()
     })
 
     it('does not scroll when no lens was named', () => {
@@ -451,7 +599,7 @@ describe('SessionReaderPage', () => {
             { type: 'action_items' },
             { type: 'q_and_a' },
           ],
-        })
+        }),
       )
       expect(search()).toBe('?lens=key_points')
     })
@@ -477,6 +625,77 @@ describe('SessionReaderPage', () => {
     })
   })
 
+  describe('deep links and the Export button', () => {
+    it('opens Details at the export panel for #export', () => {
+      renderReader(makeSession(), '/sessions/tx-1#export')
+      expect(openTab()).toBe('Details')
+      expect(screen.getByTestId('reader-export')).toBeInTheDocument()
+      expect(Element.prototype.scrollIntoView).toHaveBeenCalledTimes(1)
+      expect(vi.mocked(Element.prototype.scrollIntoView).mock.contexts[0]).toHaveAttribute('id', 'export')
+    })
+
+    it('opens the Briefings tab for #briefings below xl, on a laptop too', () => {
+      laptopScreen()
+      renderReader(makeSession(), '/sessions/tx-1?lens=key_points#briefings')
+      expect(openTab()).toBe('Summaries')
+      expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toContain('Summaries')
+      expect(activeLens()).toBe('key_points')
+    })
+
+    it('opens the Briefings tab for #briefings below lg', () => {
+      narrowScreen()
+      renderReader(makeSession(), '/sessions/tx-1?lens=key_points#briefings')
+      expect(openTab()).toBe('Summaries')
+      expect(activeLens()).toBe('key_points')
+    })
+
+    it('stays on the transcript, with the rail in view, for #briefings from xl', () => {
+      renderReader(makeSession(), '/sessions/tx-1?lens=key_points#briefings')
+      expect(openTab()).toBe('Transcript')
+      expect(briefingBand()).toBeInTheDocument()
+      expect(activeLens()).toBe('key_points')
+    })
+
+    it('opens Speakers for #speakers, and ignores it for a session with none', () => {
+      const { unmount } = renderReader(makeSession(), '/sessions/tx-1#speakers')
+      expect(openTab()).toBe('Speakers')
+      unmount()
+
+      renderReader(makeSession({ speakerCount: 0 }), '/sessions/tx-1#speakers')
+      expect(openTab()).toBe('Transcript')
+    })
+
+    it('opens Details from the Export button and brings the panel on screen', async () => {
+      renderReader(makeSession())
+      await userEvent.setup().click(screen.getByRole('button', { name: 'Export' }))
+
+      expect(openTab()).toBe('Details')
+      await waitFor(() => {
+        const { contexts } = vi.mocked(Element.prototype.scrollIntoView).mock
+        expect(contexts[contexts.length - 1]).toHaveAttribute('id', 'export')
+      })
+    })
+
+    it('offers no Export button when nothing may be exported', () => {
+      const base = makeSession()
+      renderReader({ ...base, can: { ...base.can, export: false, downloadAudio: false } })
+      expect(screen.queryByRole('button', { name: 'Export' })).not.toBeInTheDocument()
+    })
+
+    // Below `xl` the citation was clicked on the Briefings tab: the turn it
+    // lands on has to be on screen, so the transcript opens first.
+    it('opens the transcript when a citation is followed from the Briefings tab', async () => {
+      narrowScreen()
+      renderReader(makeSession())
+      const user = userEvent.setup()
+
+      await user.click(screen.getByRole('tab', { name: 'Summaries' }))
+      await user.click(screen.getByRole('button', { name: 'Cite 00:04' }))
+
+      expect(openTab()).toBe('Transcript')
+    })
+  })
+
   describe('a session without a workspace', () => {
     // The hash and the integrity checks describe the uploaded file, not the
     // transcript: a failed transcription is exactly when someone wants them.
@@ -487,7 +706,7 @@ describe('SessionReaderPage', () => {
           errorMessage: 'Provider rejected the audio',
           utterances: [],
           forensics: { analysis: { checks: [], trust: 'high' } as never, fileHash: 'abc' },
-        })
+        }),
       )
 
       expect(screen.getByText('Provider rejected the audio')).toBeInTheDocument()
@@ -501,7 +720,7 @@ describe('SessionReaderPage', () => {
           status: 'processing',
           utterances: [],
           forensics: { analysis: { checks: [], trust: 'high' } as never, fileHash: 'abc' },
-        })
+        }),
       )
       expect(screen.getByTestId('audio-analysis')).toBeInTheDocument()
     })

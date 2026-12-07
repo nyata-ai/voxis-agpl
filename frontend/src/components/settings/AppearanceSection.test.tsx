@@ -3,6 +3,10 @@ import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { AppearanceSection } from './AppearanceSection'
 
+vi.mock('./PlaybackSection', () => ({
+  PlaybackSection: () => <div data-testid="playback-block">Playback block</div>,
+}))
+
 const mockSetTheme = vi.fn()
 const mockMutate = vi.fn()
 
@@ -39,8 +43,14 @@ describe('AppearanceSection', () => {
 
   it('renders section heading', () => {
     render(<AppearanceSection />)
-    expect(screen.getByText('Appearance')).toBeInTheDocument()
-    expect(screen.getByText('Customize the look and feel')).toBeInTheDocument()
+    // h2: it sits straight under the Settings page h1.
+    expect(screen.getByRole('heading', { level: 2, name: 'Appearance' })).toBeInTheDocument()
+    expect(screen.getByText('Customise the look and feel')).toBeInTheDocument()
+  })
+
+  it('carries the playback speed block, no longer a section of its own', () => {
+    render(<AppearanceSection />)
+    expect(screen.getByTestId('playback-block')).toBeInTheDocument()
   })
 
   it('renders three theme options', () => {
@@ -53,7 +63,7 @@ describe('AppearanceSection', () => {
   it('highlights the current theme (system by default)', () => {
     render(<AppearanceSection />)
     const systemButton = getThemeButton('System')
-    expect(systemButton.className).toMatch(/ring-2/)
+    expect(systemButton).toHaveClass('border-foreground', 'bg-accent')
   })
 
   it('clicking Light calls setTheme and updatePreferences', async () => {
@@ -100,6 +110,6 @@ describe('AppearanceSection', () => {
     render(<AppearanceSection />)
 
     const darkButton = getThemeButton('Dark')
-    expect(darkButton.className).toMatch(/ring-2/)
+    expect(darkButton).toHaveClass('border-foreground', 'bg-accent')
   })
 })

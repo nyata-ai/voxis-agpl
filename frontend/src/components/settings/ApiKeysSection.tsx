@@ -66,14 +66,15 @@ export function ApiKeysSection() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-start justify-between">
+      <div className="flex items-start justify-between gap-4 border-b pb-4">
         <div>
-          <h3 className="text-section font-normal">{t('apiKeys.title')}</h3>
+          <h2 className="text-section font-normal">{t('apiKeys.title')}</h2>
           <p className="text-sm text-muted-foreground">
             {t('apiKeys.description')}
           </p>
         </div>
-        <Button onClick={() => setShowCreateDialog(true)}>
+        {/* Outline: the one filled green button in view is New transcript. */}
+        <Button variant="outline" onClick={() => setShowCreateDialog(true)}>
           {t('apiKeys.create')}
         </Button>
       </div>
@@ -84,17 +85,17 @@ export function ApiKeysSection() {
           <Skeleton className="h-16 w-full" />
         </div>
       ) : !keys || keys.length === 0 ? (
-        <div className="rounded-lg border border-dashed p-8 text-center">
+        <div className="border-b py-8 text-center">
           <p className="text-sm text-muted-foreground">
             {t('apiKeys.empty')}
           </p>
         </div>
       ) : (
-        <div className="space-y-3">
+        <div className="divide-y border-b">
           {keys.map((key) => (
             <div
               key={key.id}
-              className="flex flex-wrap items-center justify-between gap-3 rounded-lg border p-4"
+              className="flex flex-wrap items-center justify-between gap-3 py-4"
             >
               <div className="min-w-0 space-y-1">
                 <div className="flex flex-wrap items-center gap-2">
@@ -111,9 +112,13 @@ export function ApiKeysSection() {
                   )}
                 </div>
               </div>
+              {/* Outline in the error colour: a red fill on every row would
+                  outshout the page's one primary action. The confirm dialog
+                  keeps the filled destructive button. */}
               <Button
-                variant="destructive"
+                variant="outline"
                 size="sm"
+                className="text-destructive hover:text-destructive max-sm:h-11"
                 onClick={() => setRevokeKeyId(key.id)}
               >
                 {t('apiKeys.revoke')}

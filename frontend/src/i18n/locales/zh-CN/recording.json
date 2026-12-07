@@ -4,7 +4,7 @@
     "cancel": "取消"
   },
   "compat": {
-    "title": "不支持浏览器",
+    "title": "不支持当前浏览器",
     "message": "您的浏览器不支持录音。请使用最新版本的 Chrome、Firefox、Edge 或 Safari 18.4+。"
   },
   "mic": {
@@ -13,23 +13,23 @@
   },
   "micDevices": {
     "fallbackLabel": "麦克风 {{id}}",
-    "denied": "麦克风访问被拒绝。请在您的浏览器设置中允许麦克风访问。",
-    "notFound": "找不到麦克风。请连接麦克风并重试。",
+    "denied": "麦克风权限被拒绝。请在浏览器设置中允许访问麦克风。",
+    "notFound": "未检测到麦克风，请连接麦克风后重试。",
     "error": "麦克风错误：{{message}}",
     "failed": "无法访问麦克风设备。"
   },
   "recorder": {
-    "unsupported": "此浏览器不支持录制。",
+    "unsupported": "当前浏览器不支持录音。",
     "errorStopped": "录音错误。录音已停止。",
-    "micDenied": "麦克风访问被拒绝。",
+    "micDenied": "麦克风权限被拒绝。",
     "displayDenied": "屏幕或标签页共享已被取消或拒绝。请选择会议来源并启用音频共享。",
-    "startFailed": "无法开始录制。",
+    "startFailed": "无法开始录音。",
     "noDisplayAudio": "未检测到共享音频。Chrome 或 Edge 的标签页音频可以稳定采集；全屏、本地应用和系统音频则取决于您的浏览器和操作系统。",
-    "audioContextSuspended": "音频采集无法启动。请再次点击“开始录音”，并保持浏览器标签页处于活动状态。",
+    "audioContextSuspended": "音频采集无法启动。请再次点击“开始录音”，并保持当前标签页处于前台。",
     "captureEndedBeforeStart": "共享的会议来源在录音开始前已停止。请重新选择并重试。"
   },
   "timer": {
-    "ariaLabel": "经过时间：{{display}}"
+    "ariaLabel": "已录制时长：{{display}}"
   },
   "waveform": {
     "ariaLabel": "音频波形"
@@ -37,10 +37,10 @@
   "recover": {
     "titleSingle": "录音中断",
     "titleMulti": "录音中断",
-    "descriptionSingle": "之前的录音被中断。您想恢复已保存的音频吗？",
+    "descriptionSingle": "之前的录音意外中断，是否恢复已保存的音频？",
     "descriptionMulti": "您有 {{n}} 个中断的录音。请逐一恢复或丢弃每个会话。",
     "date": "日期：",
-    "estimatedDuration": "预计持续时间：",
+    "estimatedDuration": "预计时长：",
     "microphone": "麦克风：",
     "discard": "丢弃",
     "discarding": "正在丢弃…",
@@ -69,8 +69,8 @@
     "continue": "我已获得同意——选择音频"
   },
   "activeTakeover": {
-    "title": "发现活动中的录音",
-    "description": "一个录音会话仍标记为活动状态。它可能仍在其他标签页或窗口中录音，也可能是已关闭或崩溃的标签页遗留下来的。",
+    "title": "发现进行中的录音",
+    "description": "有一个录音会话仍标记为进行中。它可能正在其他标签页或窗口中录制，也可能是已关闭或崩溃的标签页遗留下来的。",
     "started": "开始时间：",
     "chunksUploaded": "目前已上传 {{n}} 个片段",
     "warning": "接管将中断该会话。如果它仍在其他地方录音，该录音会停止，并且只有已上传的音频可以恢复。",
@@ -96,6 +96,7 @@
   "documentTitle": {
     "paused": "已暂停",
     "recording": "录音中",
+    "noMeetingAudio": "听不到会议声音",
     "withApp": "{{prefix}} — Voxis"
   },
   "completing": {
@@ -103,7 +104,7 @@
     "uploadingRemaining": "正在上传剩余音频…（{{done}}/{{total}}）",
     "processing": "正在处理音频…",
     "uploadFailedTitle": "上传失败",
-    "uploadFailedBody": "剩余音频无法上传（错误 {{status}}），有 {{n}} 个片段被卡住。请重试上传，或仅使用已上传的音频继续。",
+    "uploadFailedBody": "剩余音频无法上传（错误 {{status}}），有 {{n}} 个片段未能发送。请重试上传，或仅保存已上传的音频。",
     "retryUpload": "重试上传",
     "saveUploaded": "保存已上传的部分",
     "discardRecording": "丢弃录音",
@@ -118,15 +119,15 @@
     "saving": "正在保存…（{{n}} 个片段尚未发送）"
   },
   "toast": {
-    "autoStop": "8小时后自动停止录音。",
-    "uploadInterrupted": "上传中断，录音已暂停。请检查网络连接。",
-    "micDenied": "麦克风访问被拒绝。",
+    "autoStop": "录音已满 8 小时，系统已自动停止。",
+    "uploadInterrupted": "此设备上用于暂存未发送音频的空间即将用完，录音已暂停。请恢复网络连接以发送音频，然后继续录音。",
+    "micDenied": "麦克风权限被拒绝。",
     "startSessionFailed": "无法开始录制会话。",
     "startFailed": "无法开始录制。",
     "completeFailed": "无法完成录制。您的音频已保存。",
     "recovered": "录音已恢复，正在处理音频…",
     "recoverFailed": "无法恢复录音。",
-    "discarded": "录音被丢弃。",
+    "discarded": "录音已丢弃。",
     "discardFailed": "无法丢弃录音。",
     "completeFailedStore": "无法完成录制。",
     "captureEnded": "共享的音频来源已停止。Voxis 正在保存录音。",
@@ -134,12 +135,15 @@
     "captureRecoveryFailed": "录音已停止。请重新连接后再次尝试恢复已保存的音频。",
     "chunkWriteFailed": "此设备无法存储最新的音频。为保护已录制的内容，录音已停止。",
     "trailingAudioMissing": "部分音频无法存储在此设备上，因此这段录音的结尾可能缺失。",
-    "meetingWithoutMicrophone": "会议音频将在没有您麦克风的情况下继续录制。",
-    "meetingAudioMuted": "共享的会议音频已被静音。请检查浏览器的共享指示。",
-    "microphoneMuted": "麦克风音频已被静音。请检查您的设备。",
-    "recoveredAfterOffline": "您的连接中断了录音。已保存的音频正在处理中。",
+    "meetingWithoutMicrophone": "会议音频将继续录制（不包含您的麦克风声音）。",
+    "microphoneDisconnected": "麦克风已断开。Voxis 正在保存录音。",
+    "microphoneRestored": "麦克风已重新连接，您的声音将再次被录制。",
+    "meetingAudioSilent": "会议已有一分钟没有声音。如果有人正在发言，Voxis 听不到：请确认已开启音频共享，并且会议通过默认扬声器或耳机播放。",
+    "meetingAudioMuted": "共享的会议音频已静音，请检查浏览器的共享状态提示。",
+    "microphoneMuted": "麦克风已静音，请检查您的设备。",
+    "recoveredAfterOffline": "网络连接断开导致录音中断，已保存的音频正在处理中。",
     "activeSessionExists": "另一个录音会话仍在进行中。请先恢复或丢弃该会话，再开始新的录音。",
-    "recoverPartialUpload": "{{n}} 个本地保存的片段无法附加。将使用服务器上已有的音频进行恢复。",
+    "recoverPartialUpload": "有 {{n}} 个本地保存的片段无法合并，将仅使用服务器上已有的音频进行恢复。",
     "releasedActiveSession": "有一个录音会话未关闭。您现在可以恢复或丢弃它。",
     "takeOverFailed": "无法接管该录音会话。请重试。"
   },
@@ -148,7 +152,7 @@
     "microphone": "麦克风",
     "mixed": "会议音频",
     "mixedHelp": "Chrome 和 Edge 可以共享标签页音频。全屏、本地应用和系统音频则取决于您的浏览器和操作系统。",
-    "mixedUnsupported": "此浏览器无法打开共享选择器。请使用 Chrome 或 Edge 共享标签页音频。"
+    "mixedUnsupported": "会议音频需要在电脑上使用 Chrome 或 Edge。此浏览器无法共享会议声音。"
   },
   "tape": {
     "caption": "每 30 秒发送一次，加密存储",
@@ -156,7 +160,7 @@
   },
   "micCheck": {
     "test": "测试麦克风",
-    "listening": "正在聆听…",
+    "listening": "正在检测…",
     "heard": "可以听到您的声音",
     "silent": "尚未检测到声音。请检查麦克风。"
   }

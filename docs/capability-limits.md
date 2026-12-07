@@ -25,6 +25,11 @@ Voxis uses Speechmatics Melia 1 for batch transcription through Speechmatics' cl
 
 Recognition accuracy, speaker labelling quality, and speed depend on Speechmatics and on the recording. This project has not measured them.
 
+Two other set-ups are available; the [installation guide](../infra/oss/README.md#transcription-providers) explains both.
+
+- **Speechmatics' batch container on your own GPU server** (`SPEECHMATICS_MODE=container`). The container cannot delete jobs and has no wait option, so results arrive through the 20-second poller. Voxis has been tested against a simulated container only. Whether a real container accepts the same model, language and speaker settings has not been checked.
+- **Microsoft MAI-Transcribe** (`TRANSCRIPTION_PROVIDER=mai`, opt-in). Voxis sends recordings in 30-minute pieces. Speaker labels restart in every piece, so a long meeting can show more speakers than took part until they are renamed, and MAI ignores a declared speaker count. Each MAI transcription holds one of the five transcription slots for its whole run. When the Microsoft quota runs out, Voxis waits and retries for up to a day, then marks the transcription failed.
+
 ## Summaries
 
 The bundled setup runs Gemma 4 12B on CPU with a 16,384-token context.
@@ -36,6 +41,10 @@ The bundled setup runs Gemma 4 12B on CPU with a 16,384-token context.
 - The summary endpoint must stay on a private network. The app warns if it has a public address.
 
 Not yet established: meeting-quality scoring, speed on typical hardware, timestamp or speaker grounding of citations, and anchored summaries across several chunks. See [model validation](model-validation.md).
+
+## Interface languages
+
+The app is available in English, Indonesian, German and Simplified Chinese. Transcripts and summaries can be in other languages.
 
 ## Export
 

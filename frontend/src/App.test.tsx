@@ -67,7 +67,7 @@ describe('App', () => {
   })
 
   // Above the router, not inside a layout: detection no longer writes
-  // localStorage, so a signed-in reader whose saved language is 'ja' would see
+  // localStorage, so a signed-in reader whose saved language is 'de' would see
   // every public route (landing, login, register, legal, pricing) in whatever
   // the timezone guessed, permanently.
   it('syncs the saved UI language above the router', async () => {

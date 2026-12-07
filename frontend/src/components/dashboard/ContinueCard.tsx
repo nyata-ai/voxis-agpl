@@ -1,6 +1,5 @@
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { ArrowRight } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { useSummariesByTranscription } from '@/hooks/useSummary'
 import { SUMMARY_TYPE_ORDER, getSummaryTypeMeta } from '@/components/summary/SummaryTypeMeta'
@@ -20,10 +19,10 @@ interface ContinueCardProps {
 }
 
 /**
- * The Desk's signature surface for returning users: an ink card that opens
- * the latest finished session. It names the session, its length and speaker
- * count, and which briefings are ready — and says nothing about briefings
- * when none exist (editions without summaries, or none generated yet).
+ * Home's way back into the latest finished session: a "Latest session"
+ * label, then a white panel with a hairline border holding the session's
+ * title, one meta line (length, speakers and which briefings are ready;
+ * nothing about briefings when none exist) and an outline Open button.
  */
 export function ContinueCard({ item }: ContinueCardProps) {
   const { t } = useTranslation(['auth', 'common', 'summary'])
@@ -38,47 +37,30 @@ export function ContinueCard({ item }: ContinueCardProps) {
     item.speakerCount && item.speakerCount > 0
       ? t('common:session.speaker', { count: item.speakerCount })
       : null,
+    briefings.length > 0
+      ? `${t('auth:dashboard.continue.briefingsReady')} ${briefings
+          .map((type) => t(`summary:${getSummaryTypeMeta(type).shortLabelKey}`))
+          .join(', ')}`
+      : null,
   ].filter(Boolean)
 
+  // The heading sits above the panel in the Section label role, like Home's
+  // other sections, so the session title is the first thing inside the card.
   return (
-    <section
-      aria-labelledby="continue-heading"
-      // Ink in both themes (the reader's audio-card surface). In dark mode the
-      // ink sits close to the night canvas, so a hairline keeps its edge.
-      className="rounded-lg border border-transparent bg-ink p-6 text-white dark:border-border"
-    >
-      <h2 id="continue-heading" className="kicker text-white/75">
+    <section aria-labelledby="continue-heading">
+      <h2 id="continue-heading" className="mb-2 text-body font-semibold text-muted-foreground">
         {t('auth:dashboard.continue.kicker')}
       </h2>
-      <div className="mt-3 flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-4 rounded-xl border border-border bg-card p-5 sm:p-6">
         <div className="min-w-0 flex-1">
-          <p className="text-page font-normal break-words">{title}</p>
+          <p className="text-section break-words text-foreground">{title}</p>
           {meta.length > 0 && (
-            <p className="mt-2 text-body tabular-nums text-white/80">{meta.join(' · ')}</p>
-          )}
-          {briefings.length > 0 && (
-            <div className="mt-3 flex flex-wrap items-center gap-1.5">
-              <span className="text-body text-white/80">{t('auth:dashboard.continue.briefingsReady')}</span>
-              <ul className="flex flex-wrap gap-1.5">
-                {briefings.map((type) => (
-                  <li
-                    key={type}
-                    className="rounded-full border border-white/25 px-2.5 py-0.5 text-caption font-semibold text-white"
-                  >
-                    {t(`summary:${getSummaryTypeMeta(type).shortLabelKey}`)}
-                  </li>
-                ))}
-              </ul>
-            </div>
+            <p className="mt-1 text-body tabular-nums text-muted-foreground">{meta.join(' · ')}</p>
           )}
         </div>
-        <Button
-          asChild
-          className="shrink-0 bg-white text-ink hover:bg-white/90 focus-visible:ring-white focus-visible:ring-offset-ink"
-        >
+        <Button asChild variant="outline" className="shrink-0 max-sm:h-11">
           <Link to={item.to} aria-label={t('auth:dashboard.continue.openLabel', { title })}>
             {t('auth:dashboard.continue.open')}
-            <ArrowRight aria-hidden="true" />
           </Link>
         </Button>
       </div>

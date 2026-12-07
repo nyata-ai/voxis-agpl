@@ -31,13 +31,13 @@ export function LanguageSection() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h3 className="text-section font-normal">{t('language.title')}</h3>
+      <div className="border-b pb-4">
+        <h2 className="text-section font-normal">{t('language.title')}</h2>
         <p className="text-sm text-muted-foreground">{t('language.description')}</p>
       </div>
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {pickerLocales(active).map(({ code, label, nativeLabel }) => {
+        {pickerLocales().map(({ code, label, nativeLabel }) => {
           const isAvailable = TRANSLATED_LANGUAGE_CODE_SET.has(code)
           const isActive = active === code && isAvailable
           return (
@@ -48,13 +48,17 @@ export function LanguageSection() {
               aria-pressed={isActive}
               onClick={() => handleLanguageChange(code)}
               className={cn(
-                'flex flex-col items-center gap-1 rounded-lg border p-4 transition-colors hover:bg-accent',
-                !isAvailable && 'cursor-not-allowed opacity-45 hover:bg-transparent',
-                isActive && 'ring-2 ring-primary border-primary'
+                // Counsel: the chosen language is an ink border on the accent
+                // fill, never green.
+                'flex flex-col items-center gap-1 rounded-lg border bg-card p-4 transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2',
+                !isAvailable && 'cursor-not-allowed opacity-45 hover:bg-card',
+                isActive && 'border-foreground bg-accent'
               )}
             >
               <span className="text-sm font-semibold">{nativeLabel}</span>
-              <span className="text-xs text-muted-foreground text-center">{label}</span>
+              {label !== nativeLabel && (
+                <span className="text-xs text-muted-foreground text-center">{label}</span>
+              )}
             </button>
           )
         })}

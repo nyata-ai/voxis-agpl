@@ -57,11 +57,13 @@ describe('LanguageSection', () => {
     // The active locale is the only button with aria-pressed=true.
     const active = screen.getByRole('button', { pressed: true })
     expect(active).toHaveTextContent('English')
-    expect(active.className).toMatch(/ring-2/)
+    expect(active).toHaveClass('border-foreground', 'bg-accent')
+    // Counsel: selection is ink on the accent fill, never green.
+    expect(active.className).not.toMatch(/primary/)
     // Non-active locales are neither pressed nor highlighted.
     const deutsch = getLocaleButton('Deutsch')
     expect(deutsch).toHaveAttribute('aria-pressed', 'false')
-    expect(deutsch.className).not.toMatch(/ring-2/)
+    expect(deutsch).not.toHaveClass('border-foreground')
   })
 
   it('allows selecting shipped translated locales', async () => {
@@ -135,6 +137,6 @@ describe('LanguageSection', () => {
     const germanButton = getLocaleButton('Deutsch')
     expect(germanButton).not.toBeDisabled()
     expect(germanButton).toHaveAttribute('aria-pressed', 'true')
-    expect(germanButton.className).toMatch(/ring-2/)
+    expect(germanButton).toHaveClass('border-foreground', 'bg-accent')
   })
 })

@@ -1,14 +1,20 @@
 package clamav
 
 import (
+	"bufio"
 	"bytes"
 	"context"
+	"encoding/binary"
+	"io"
 	"log/slog"
 	"net"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/voxis/backend/internal/port"
 )
 
 func TestParseResponse(t *testing.T) {
@@ -142,6 +148,7 @@ func TestScan_LimitsExceededIsAnError(t *testing.T) {
 	require.Error(t, err)
 	assert.Nil(t, result, "an incomplete scan must not produce a verdict")
 	assert.Contains(t, err.Error(), "Heuristics.Limits.Exceeded.MaxFileSize")
+	require.ErrorIs(t, err, port.ErrScanIncomplete, "the worker keys its no-retry rule on this")
 }
 
 func TestAvailable_PongResponse(t *testing.T) {
@@ -215,4 +222,147 @@ func TestAvailable_BadResponse(t *testing.T) {
 
 	available := scanner.Available(context.Background())
 	assert.False(t, available)
+}
+
+// fakeClamd accepts one connection and parses it as clamd does: the
+// "zINSTREAM\0" command, then [4-byte big-endian length][data] chunks until a
+// zero length. Only that exact terminator gets reply; zero bytes inside the
+// data never count as one. It reports whether the terminator arrived.
+// Bounded: 1 MiB of chunk data at most.
+func fakeClamd(t *testing.T, reply string) (addr string, sawTerminator <-chan bool) {
+	t.Helper()
+	ln, err := (&net.ListenConfig{}).Listen(context.Background(), "tcp", "127.0.0.1:0")
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = ln.Close() })
+
+	done := make(chan bool, 1)
+	go func() {
+		conn, acceptErr := ln.Accept()
+		if acceptErr != nil {
+			done <- false
+			return
+		}
+		defer conn.Close()
+		ok := readInstream(bufio.NewReader(conn), 1<<20)
+		if ok {
+			_, _ = conn.Write([]byte(reply))
+		}
+		done <- ok
+	}()
+	return ln.Addr().String(), done
+}
+
+// readInstream consumes one INSTREAM request and reports whether it ended
+// with the zero-length terminator. Any framing error, EOF or more than limit
+// bytes of chunk data returns false.
+func readInstream(r *bufio.Reader, limit int) bool {
+	cmd, err := r.ReadString(0)
+	if err != nil || cmd != "zINSTREAM\x00" {
+		return false
+	}
+	var lenBuf [4]byte
+	for total := 0; total <= limit; {
+		if _, err := io.ReadFull(r, lenBuf[:]); err != nil {
+			return false
+		}
+		n := int(binary.BigEndian.Uint32(lenBuf[:]))
+		if n == 0 {
+			return true
+		}
+		total += n
+		if total > limit {
+			return false
+		}
+		if _, err := io.CopyN(io.Discard, r, int64(n)); err != nil {
+			return false
+		}
+	}
+	return false
+}
+
+// Input longer than the stream limit must fail without sending the
+// terminator: clamd must never be asked for a verdict on a prefix.
+func TestScan_OverLimitInputIsRefusedNotTruncated(t *testing.T) {
+	t.Parallel()
+	addr, sawTerminator := fakeClamd(t, "stream: OK\x00")
+
+	scanner := New(slog.Default(), WithAddress(addr))
+	scanner.maxStream = 10
+
+	result, err := scanner.Scan(context.Background(), bytes.NewReader(make([]byte, 11)))
+
+	require.Error(t, err)
+	assert.Nil(t, result)
+	assert.Contains(t, err.Error(), "refusing to scan a prefix")
+	assert.False(t, <-sawTerminator, "the terminator must not be sent after a cut stream")
+}
+
+func TestScan_InputAtLimitIsScanned(t *testing.T) {
+	t.Parallel()
+	addr, sawTerminator := fakeClamd(t, "stream: OK\x00")
+
+	scanner := New(slog.Default(), WithAddress(addr))
+	scanner.maxStream = 10
+
+	result, err := scanner.Scan(context.Background(), bytes.NewReader(make([]byte, 10)))
+
+	require.NoError(t, err)
+	assert.True(t, result.Clean)
+	assert.True(t, <-sawTerminator)
+}
+
+func TestScan_ClamdDownIsAnError(t *testing.T) {
+	t.Parallel()
+	scanner := New(slog.Default(), WithAddress("127.0.0.1:1"))
+
+	result, err := scanner.Scan(context.Background(), bytes.NewReader([]byte("audio")))
+
+	require.Error(t, err)
+	assert.Nil(t, result)
+	assert.Contains(t, err.Error(), "connect to clamd")
+}
+
+// clamd accepting the stream but never answering must end at the deadline.
+func TestScan_SilentClamdTimesOut(t *testing.T) {
+	t.Parallel()
+	ln, err := (&net.ListenConfig{}).Listen(context.Background(), "tcp", "127.0.0.1:0")
+	require.NoError(t, err)
+	defer ln.Close()
+	go func() {
+		conn, acceptErr := ln.Accept()
+		if acceptErr != nil {
+			return
+		}
+		defer conn.Close()
+		_, _ = io.Copy(io.Discard, conn) // read everything, answer nothing
+	}()
+
+	scanner := New(slog.Default(), WithAddress(ln.Addr().String()))
+	ctx, cancel := context.WithTimeout(context.Background(), 300*time.Millisecond)
+	defer cancel()
+
+	start := time.Now()
+	result, scanErr := scanner.Scan(ctx, bytes.NewReader([]byte("audio")))
+
+	require.Error(t, scanErr)
+	assert.Nil(t, result)
+	assert.Less(t, time.Since(start), 5*time.Second)
+}
+
+func TestParseSignatureDate(t *testing.T) {
+	t.Parallel()
+
+	got, err := parseSignatureDate("ClamAV 1.4.3/27850/Sun Dec  6 08:30:02 2026")
+	require.NoError(t, err)
+	assert.Equal(t, time.Date(2026, time.December, 6, 8, 30, 2, 0, time.UTC), got)
+
+	got, err = parseSignatureDate("ClamAV 1.4.3/27860/Wed Dec 16 08:30:02 2026")
+	require.NoError(t, err)
+	assert.Equal(t, 16, got.Day())
+
+	_, err = parseSignatureDate("ClamAV 1.4.3")
+	require.Error(t, err, "no database loaded")
+
+	_, err = parseSignatureDate("ClamAV 1.4.3/27850/not a date")
+	require.Error(t, err)
 }

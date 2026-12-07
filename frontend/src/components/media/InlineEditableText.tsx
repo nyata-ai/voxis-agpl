@@ -38,11 +38,13 @@ export function InlineEditableText({
   const inputRef = useRef<HTMLInputElement | HTMLTextAreaElement>(null)
   const savedByKeyRef = useRef(false)
 
+  // Focus and select once per entry into edit mode, in the same commit that
+  // mounts the input. A requestAnimationFrame here could land after the first
+  // keystroke and select it, so the next one replaced it ("New" saved as "ew").
   useLayoutEffect(() => {
-    if (editing) {
-      inputRef.current?.focus()
-      inputRef.current?.select()
-    }
+    if (!editing) return
+    inputRef.current?.focus()
+    inputRef.current?.select()
   }, [editing])
 
   const startEditing = useCallback(() => {
@@ -95,7 +97,6 @@ export function InlineEditableText({
       ref: inputRef as React.RefObject<HTMLInputElement & HTMLTextAreaElement>,
       value: draft,
       'aria-label': ariaLabel,
-      autoFocus: defaultEditing,
       onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setDraft(e.target.value),
       onBlur: handleBlur,
       onClick: stopPropagation
@@ -104,7 +105,7 @@ export function InlineEditableText({
       onKeyDown: handleKeyDown,
       maxLength,
       className: cn(
-        'w-full rounded-md border border-input bg-background px-3 py-1.5 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+        'w-full rounded-md border border-input bg-background px-3 py-1.5 text-body ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
         inputClassName ?? className,
       ),
     }
@@ -114,7 +115,7 @@ export function InlineEditableText({
         <div>
           <textarea {...shared} rows={3} />
           {maxLength && (
-            <p className="mt-1 text-xs text-muted-foreground text-right">
+            <p className="mt-1 text-caption text-muted-foreground text-right">
               {draft.length}/{maxLength}
             </p>
           )}
@@ -144,9 +145,10 @@ export function InlineEditableText({
         }
       }}
       className={cn(
-        'group inline-flex items-center gap-2 rounded-md px-1 -mx-1 transition-all cursor-text text-left',
+        'group inline-flex items-center gap-2 rounded-md px-1 -mx-1 transition-colors cursor-text text-left',
         'border-b border-dashed border-transparent hover:border-muted-foreground/30',
         'hover:bg-accent/50',
+        'ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2',
         className,
       )}
       title={t('inlineEdit.clickToEdit')}

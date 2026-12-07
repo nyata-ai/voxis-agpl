@@ -28,5 +28,7 @@ type SpeakerSuggestionResult struct {
 	// Suggestions keyed by speaker index as a string ("0", "1", ...).
 	Suggestions      map[string]domain.SpeakerSuggestion
 	PromptTokens     int
+	CachedTokens     int
 	CompletionTokens int
+	ThinkingTokens   int
 }
