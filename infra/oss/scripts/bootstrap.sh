@@ -60,6 +60,12 @@ case "${TRANSCRIPTION_PROVIDER:-speechmatics}" in
     ;;
   mai)
     provider_keys=(MAI_ENDPOINT MAI_API_KEY MAI_MODEL)
+    # The API also checks an optional Speechmatics key, so the example
+    # placeholder would stop it at startup.
+    if [[ "${SPEECHMATICS_API_KEY:-}" == *CHANGE_ME* ]]; then
+      printf 'SPEECHMATICS_API_KEY still holds the CHANGE_ME placeholder in %s. With MAI-Transcribe, leave it empty.\n' "$env_file" >&2
+      exit 1
+    fi
     ;;
   *)
     echo 'TRANSCRIPTION_PROVIDER must be speechmatics or mai.' >&2

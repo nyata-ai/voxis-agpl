@@ -180,6 +180,12 @@ Things to know:
   does not answer, Voxis logs a warning and starts anyway.
 - This mode has been tested only against a simulated container built from the
   Speechmatics documentation, not yet against a real one.
+- Switching an existing installation from the cloud service to the container?
+  Let running transcriptions finish first, and wait until Voxis has deleted the
+  cloud copies of earlier jobs. After the switch Voxis talks only to the
+  container, so it can no longer delete those copies, and it marks them deleted.
+  This query should return 0 before you switch:
+  `SELECT count(*) FROM transcriptions WHERE speechmatics_job_id <> '' AND speechmatics_deleted_at IS NULL;`
 
 ### Microsoft MAI-Transcribe (optional)
 
@@ -203,7 +209,10 @@ MAI_TRANSCRIBE_STYLE=clean
   starts) or `verbatim`.
 
 Voxis refuses to start if any of these is missing or wrong. A Speechmatics key
-is not needed.
+is not needed: leave `SPEECHMATICS_API_KEY` empty rather than keeping the
+`CHANGE_ME` placeholder from `.env.example`. If you are switching from
+Speechmatics, keep your real key until Voxis has deleted the copies of earlier
+jobs there.
 
 Know two limits before you switch:
 
