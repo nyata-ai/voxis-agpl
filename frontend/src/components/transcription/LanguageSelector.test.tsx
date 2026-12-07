@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { LanguageSelector } from './LanguageSelector'
 
@@ -53,6 +53,19 @@ describe('LanguageSelector', () => {
     const onChange = vi.fn()
     render(<LanguageSelector languages={['auto']} onChange={onChange} />)
     await user.click(screen.getByRole('combobox'))
+    await user.keyboard('{ArrowDown}{Enter}')
+    expect(onChange).toHaveBeenCalledWith(['en'])
+  })
+
+  it('leaves Enter and the arrows to the IME while it is composing', async () => {
+    const user = userEvent.setup()
+    const onChange = vi.fn()
+    render(<LanguageSelector languages={['auto']} onChange={onChange} />)
+    const search = screen.getByRole('combobox')
+    await user.click(search)
+    fireEvent.keyDown(search, { key: 'ArrowDown', isComposing: true })
+    fireEvent.keyDown(search, { key: 'Enter', isComposing: true })
+    expect(onChange).not.toHaveBeenCalled()
     await user.keyboard('{ArrowDown}{Enter}')
     expect(onChange).toHaveBeenCalledWith(['en'])
   })
