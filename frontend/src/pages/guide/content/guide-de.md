@@ -38,6 +38,8 @@ Sobald ein fertiges Transkript vorliegt, zeigt die Seite Start **Letzte Sitzung*
 
 In der Mediathek können Sie Dateidetails ändern, den Leser öffnen, Audio und Transkripte durchsuchen und eigene Medien löschen. Bei der Suche im Transkriptinhalt prüft Voxis abgeschlossene Transkripte seitenweise in begrenzten Schritten. Verwenden Sie **Weitere Transkripttreffer laden**, wenn die Schaltfläche erscheint, um mit älteren abgeschlossenen Transkripten fortzufahren.
 
+Um von überall aus zu suchen, drücken Sie Strg+K (⌘K auf dem Mac). Zuerst erscheinen passende Titel und Dateien, danach Treffer aus den neuesten Transkripten. Findet Voxis nichts, wählen Sie **Stattdessen in der Mediathek suchen**, um auch ältere Transkripte zu durchsuchen.
+
 Das Löschen einer Datei ist endgültig. Audio, Transkripte, Zusammenfassungen sowie Name, Titel und Beschreibung der Datei werden vom Server entfernt. Das lässt sich nicht rückgängig machen. Kopien in bereits vorhandenen Sicherungen Ihrer Organisation bleiben erhalten, bis diese Sicherungen gelöscht werden.
 
 Benutzerdefinierte Wörterbücher und Vokabelpakete sind in Voxis nicht verfügbar.
