@@ -3,6 +3,7 @@ package mai
 import (
 	"strings"
 	"testing"
+	"unicode/utf8"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -74,6 +75,65 @@ func TestMergeTurns_NoSpaceScripts(t *testing.T) {
 	turns := mergeTurns([]mappedUtterance{a, b})
 	require.Len(t, turns, 1)
 	assert.Equal(t, "你好。开始吧。", turns[0].Text)
+}
+
+// textPhrase builds a phrase with no word timings, one second per phrase,
+// the shape MAI returns when it sends phrases without words.
+func textPhrase(start float64, lang, text string) mappedUtterance {
+	return mappedUtterance{Speaker: 0, Start: start, End: start + 1, Text: text, Language: lang}
+}
+
+// textPhrases builds n back-to-back phrases with the same text.
+func textPhrases(n int, lang, text string) []mappedUtterance {
+	phrases := make([]mappedUtterance, n)
+	for i := range phrases {
+		phrases[i] = textPhrase(float64(i), lang, text)
+	}
+	return phrases
+}
+
+// Without word timings a no-space-script phrase counts as one word, so the
+// rune cap is what keeps a turn bounded.
+func TestMergeTurns_RuneCap(t *testing.T) {
+	zh100 := strings.Repeat("好", 100)
+	tests := []struct {
+		name      string
+		phrases   []mappedUtterance
+		wantTurns int
+	}{
+		{"rune ceiling is inclusive", textPhrases(20, "zh", zh100), 1},
+		{"rune ceiling breaks", textPhrases(21, "zh", zh100), 2},
+		{"long run splits into capped turns", textPhrases(50, "zh", zh100), 3},
+		{"one oversized phrase is kept whole", textPhrases(1, "zh", strings.Repeat("好", 3*maxTurnRunes)), 1},
+		{"oversized phrase does not absorb the next", []mappedUtterance{
+			textPhrase(0, "zh", strings.Repeat("好", maxTurnRunes+1)), textPhrase(1, "zh", "好"),
+		}, 2},
+		{"text-only word ceiling still applies", []mappedUtterance{
+			textPhrase(0, "id", strings.TrimSpace(strings.Repeat("kata ", 100))),
+			textPhrase(1, "id", strings.TrimSpace(strings.Repeat("kata ", 21))),
+		}, 2},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			assert.Len(t, mergeTurns(tt.phrases), tt.wantTurns)
+		})
+	}
+}
+
+// A malformed response of many phrases without word timings yields turns that
+// all stay within the rune cap and lose no text. Each 50-rune phrase counts as
+// one word, so the word cap alone would allow 6,000-rune turns.
+func TestMergeTurns_ManyPhrasesStayBounded(t *testing.T) {
+	const n, phraseRunes = 1000, 50
+	turns := mergeTurns(textPhrases(n, "zh", strings.Repeat("好", phraseRunes)))
+	require.Len(t, turns, n*phraseRunes/maxTurnRunes)
+	total := 0
+	for i := range turns {
+		runes := utf8.RuneCountInString(turns[i].Text)
+		assert.LessOrEqual(t, runes, maxTurnRunes)
+		total += runes
+	}
+	assert.Equal(t, n*phraseRunes, total)
 }
 
 // The stray-tag remap runs per phrase BEFORE merging, so a mis-tagged short

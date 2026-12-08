@@ -10,7 +10,7 @@ lib_file="$root/scripts/lib/openbao.sh"
 runtime_file=$(CDPATH= cd -- "$root/../../editions/oss/runtime/openbao" && pwd)/Dockerfile
 expected_image='quay.io/openbao/openbao@sha256:91f37e006ca5a1ea274b146c5406e2abfb67e5338267ce56c0874285879d9e2d'
 expected_env_sha256='c7254dd210709e69714905dadea3fbfd0ff64a34168d0615536cef05e43e26f1'
-expected_compose_sha256='9bdff39de8fe19d2c668060f73f63a42ca7cca86fb42cade65bc98f8a28c01ee'
+expected_compose_sha256='47f2dfef12c89ecdd8b27197eb1509eae374faf653904eb65605f251e5d69273'
 expected_config_sha256='e6884ea2f45381e775eb15f1e33bacc097b0c15976ada30e52d36bbaf00af536'
 expected_init_sha256='f8ffba4c1c2be71d4d2a80f954f11ad90769de24ee71d193f73e428de3303feb'
 expected_lib_sha256='b330052fcff83b9babd0656f53404ec0a1a391fc8b4ffa68f5c11ff5e237c7e3'

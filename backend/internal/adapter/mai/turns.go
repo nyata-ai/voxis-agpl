@@ -1,6 +1,9 @@
 package mai
 
-import "strings"
+import (
+	"strings"
+	"unicode/utf8"
+)
 
 // MAI returns one phrase per sentence or so. Shown one per row, a five-minute
 // answer becomes forty rows, which bloats the reader, the PDF and the summary
@@ -20,6 +23,22 @@ const turnBreakPauseSeconds = 1.5
 // phrase longer than this is kept whole: phrases are never split.
 const maxTurnWords = 120
 
+// maxTurnRunes caps a merged turn's text length. maxTurnWords alone does not
+// bound it: without word timings a Chinese, Japanese or Thai phrase has no
+// spaces and counts as one "word", so a "120-word" turn can be 120 whole
+// phrases of any length, rebuilt by string concatenation on every merge. 2,000
+// runes sits well above 120 words of Latin-script text (about 800 runes), so
+// it only bites when word counting cannot. As with words, a single longer
+// phrase is kept whole; the joining spaces are not counted.
+const maxTurnRunes = 2000
+
+// turnSize is the running word and rune count of a turn, kept alongside it so
+// merging never recounts the growing text.
+type turnSize struct {
+	words int
+	runes int
+}
+
 // noSpaceLanguages are written without spaces between sentences, so merged
 // phrase texts are joined without one.
 var noSpaceLanguages = map[string]struct{}{"zh": {}, "yue": {}, "ja": {}, "th": {}}
@@ -30,13 +49,18 @@ var noSpaceLanguages = map[string]struct{}{"zh": {}, "yue": {}, "ja": {}, "th": 
 // language is the majority language of its words.
 func mergeTurns(phrases []mappedUtterance) []mappedUtterance {
 	turns := make([]mappedUtterance, 0, len(phrases))
+	sizes := make([]turnSize, 0, len(phrases))
 	for i := range phrases {
+		size := sizeOf(&phrases[i])
 		last := len(turns) - 1
-		if last >= 0 && continuesTurn(&turns[last], &phrases[i]) {
+		if last >= 0 && continuesTurn(&turns[last], sizes[last], &phrases[i], size) {
 			appendToTurn(&turns[last], &phrases[i])
+			sizes[last].words += size.words
+			sizes[last].runes += size.runes
 			continue
 		}
 		turns = append(turns, phrases[i])
+		sizes = append(sizes, size)
 	}
 	for i := range turns {
 		turns[i].Language = majorityLanguage(turns[i])
@@ -45,15 +69,18 @@ func mergeTurns(phrases []mappedUtterance) []mappedUtterance {
 }
 
 // continuesTurn reports whether next extends turn: same speaker, a short gap,
-// and the result stays within maxTurnWords.
-func continuesTurn(turn, next *mappedUtterance) bool {
+// and the result stays within maxTurnWords and maxTurnRunes.
+func continuesTurn(turn *mappedUtterance, turnSz turnSize, next *mappedUtterance, nextSz turnSize) bool {
 	if turn.Speaker != next.Speaker {
 		return false
 	}
 	if next.Start-turn.End > turnBreakPauseSeconds {
 		return false
 	}
-	return wordCount(turn)+wordCount(next) <= maxTurnWords
+	if turnSz.runes+nextSz.runes > maxTurnRunes {
+		return false
+	}
+	return turnSz.words+nextSz.words <= maxTurnWords
 }
 
 func appendToTurn(turn, next *mappedUtterance) {
@@ -73,13 +100,14 @@ func appendToTurn(turn, next *mappedUtterance) {
 	}
 }
 
-// wordCount is the number of words an utterance carries, falling back to its
-// text when the provider sent no word timings.
-func wordCount(u *mappedUtterance) int {
-	if len(u.Words) > 0 {
-		return len(u.Words)
+// sizeOf measures one phrase: its word count, falling back to its text when
+// the provider sent no word timings, and its text length in runes.
+func sizeOf(u *mappedUtterance) turnSize {
+	words := len(u.Words)
+	if words == 0 {
+		words = len(strings.Fields(u.Text))
 	}
-	return len(strings.Fields(u.Text))
+	return turnSize{words: words, runes: utf8.RuneCountInString(u.Text)}
 }
 
 // majorityLanguage returns the most common word language in a turn, ties

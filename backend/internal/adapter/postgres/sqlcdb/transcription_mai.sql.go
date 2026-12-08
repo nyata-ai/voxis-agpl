@@ -7,67 +7,9 @@ package sqlcdb
 
 import (
 	"context"
-	"time"
 
 	"github.com/jackc/pgx/v5/pgtype"
 )
-
-const listStaleSubmittedMAI = `-- name: ListStaleSubmittedMAI :many
-SELECT id, organization_id, media_id, provider, speechmatics_job_id, speechmatics_deleted_at, status, languages, diarization, expected_speakers, vocabulary_packs, enhance_audio, preprocessor_used, content_encrypted, content_nonce, wrapped_dek, wrapping_nonce, speaker_count, word_count, duration_seconds, error_message, created_at, updated_at, completed_at FROM transcriptions
-WHERE status = 'submitted'
-  AND provider = 'mai'
-  AND updated_at < $1
-ORDER BY updated_at ASC
-LIMIT 50
-`
-
-// MAI rows stamped "submitted" whose transcribe job is long gone: the result
-// was in hand but never saved, and no retry finished it. MAI has no remote job
-// for a poller to fetch, so the stale-row sweeper fails these.
-func (q *Queries) ListStaleSubmittedMAI(ctx context.Context, olderThan time.Time) ([]Transcription, error) {
-	rows, err := q.db.Query(ctx, listStaleSubmittedMAI, olderThan)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	var items []Transcription
-	for rows.Next() {
-		var i Transcription
-		if err := rows.Scan(
-			&i.ID,
-			&i.OrganizationID,
-			&i.MediaID,
-			&i.Provider,
-			&i.SpeechmaticsJobID,
-			&i.SpeechmaticsDeletedAt,
-			&i.Status,
-			&i.Languages,
-			&i.Diarization,
-			&i.ExpectedSpeakers,
-			&i.VocabularyPacks,
-			&i.EnhanceAudio,
-			&i.PreprocessorUsed,
-			&i.ContentEncrypted,
-			&i.ContentNonce,
-			&i.WrappedDek,
-			&i.WrappingNonce,
-			&i.SpeakerCount,
-			&i.WordCount,
-			&i.DurationSeconds,
-			&i.ErrorMessage,
-			&i.CreatedAt,
-			&i.UpdatedAt,
-			&i.CompletedAt,
-		); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
 
 const markTranscriptionSubmittedToMAI = `-- name: MarkTranscriptionSubmittedToMAI :one
 UPDATE transcriptions SET
