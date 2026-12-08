@@ -38,6 +38,8 @@ Once you have a finished transcript, Home shows **Latest session**: the most rec
 
 In the library you can edit file details, open the reader, search audio and transcripts, and delete media you own. When searching transcript content, Voxis checks completed transcripts in bounded pages. Use **Load more transcript matches** when it appears to continue through older completed transcripts.
 
+To search from anywhere, press Ctrl+K (⌘K on a Mac). It lists matching titles and files first, then words found in your most recent transcripts. If nothing turns up, choose **Search in Library instead** to look through older transcripts too.
+
 Deleting a file is permanent. It removes the audio, its transcripts and summaries, and its name, title, and description from the server. It cannot be undone. Copies in your organisation's existing backups remain until those backups are deleted.
 
 Custom dictionaries and vocabulary packs are not available in Voxis.
