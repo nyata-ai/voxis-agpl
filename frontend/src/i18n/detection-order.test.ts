@@ -28,11 +28,11 @@ describe('i18next detected-array resolution', () => {
     await expect(resolve(['zh-CN', 'de'])).resolves.toBe('zh-CN')
   })
 
-  // ja, ko, es, fr and ru shipped as UI languages until they were retired; a
+  // ja, ko, fr and ru shipped as UI languages until they were retired; a
   // browser still listing one first must fall through to the next shipped code.
   it('skips a retired UI locale', async () => {
     await expect(resolve(['ja', 'de'])).resolves.toBe('de')
-    await expect(resolve(['fr', 'ru', 'es', 'ko'])).resolves.toBe(DEFAULT_LOCALE)
+    await expect(resolve(['fr', 'ru', 'ko'])).resolves.toBe(DEFAULT_LOCALE)
   })
 
   it('lets geo win over an English browser', async () => {

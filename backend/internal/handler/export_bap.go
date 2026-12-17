@@ -11,6 +11,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/voxis/backend/internal/domain"
+	"github.com/voxis/backend/internal/handler/middleware"
 	"github.com/voxis/backend/internal/port"
 	"github.com/voxis/backend/internal/service"
 )
@@ -62,6 +63,12 @@ func (h *ExportHandler) resolveExportTemplate(c *gin.Context, format port.Export
 // media-source transcription. Callers have already run the privilege guard and
 // the completion check.
 func (h *ExportHandler) writeBAPExport(c *gin.Context, orgID string, trans *domain.Transcription) {
+	// The whole document is built from the Q&A summary, so nothing is left to
+	// export without summary:read.
+	if !middleware.HasScope(c, "summary:read") {
+		c.JSON(http.StatusForbidden, gin.H{"error": "forbidden", "message": "missing required scope: summary:read"})
+		return
+	}
 	if h.bapFormatter == nil {
 		c.JSON(http.StatusNotImplemented, gin.H{
 			"error":   "not_implemented",

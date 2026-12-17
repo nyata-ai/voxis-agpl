@@ -4,6 +4,7 @@ import (
 	"context"
 	"log/slog"
 	"net/http"
+	"slices"
 	"strings"
 
 	"github.com/gin-gonic/gin"
@@ -504,38 +505,31 @@ func filterAuthorizationScopes(scopes []string) []string {
 	return out
 }
 
-// RequireScope creates middleware that checks if the request has the required
-// scope. API keys carry their granted scopes in the `scopes` context key;
-// JWT requests get their scopes populated by DualAuth when the token contains
-// an OAuth `scope` claim. JWT requests without any scopes (legacy tokens, or
-// when no Keycloak scope mapping exists) fall through to "full access" to
-// preserve backward compatibility with the existing frontend flow.
+// HasScope reports whether the request holds the given scope. API keys carry
+// their granted scopes in the `scopes` context key; JWT requests get their
+// scopes populated by DualAuth when the token contains an OAuth `scope` claim.
+// JWT requests without any scopes (legacy tokens, or when no Keycloak scope
+// mapping exists) count as "full access" to preserve backward compatibility
+// with the existing frontend flow. An API key with no scopes holds none.
+//
+// Use RequireScope to guard a whole route. Use HasScope inside a handler that
+// answers with less when a secondary scope is missing.
+func HasScope(c *gin.Context, scope string) bool {
+	scopes := c.GetStringSlice("scopes")
+	if len(scopes) == 0 {
+		return c.GetString("auth_method") != "api_key"
+	}
+	return slices.Contains(scopes, scope)
+}
+
+// RequireScope creates middleware that rejects requests without the required
+// scope (see HasScope for the rule).
 func RequireScope(scope string) gin.HandlerFunc {
 	return func(c *gin.Context) {
-		scopesVal, hasScopes := c.Get("scopes")
-		scopes, ok := scopesVal.([]string)
-		if !hasScopes || !ok || len(scopes) == 0 {
-			// API-key auth always sets scopes (possibly empty slice). If empty,
-			// deny — an API key with no scopes can't call anything. JWT auth
-			// without scopes is treated as full access (legacy).
-			authMethod, _ := c.Get("auth_method")
-			if authMethod == "api_key" {
-				c.AbortWithStatusJSON(http.StatusForbidden, gin.H{
-					"error":   "forbidden",
-					"message": "missing required scope: " + scope,
-				})
-				return
-			}
+		if HasScope(c, scope) {
 			c.Next()
 			return
 		}
-		for _, s := range scopes {
-			if s == scope {
-				c.Next()
-				return
-			}
-		}
-
 		c.AbortWithStatusJSON(http.StatusForbidden, gin.H{
 			"error":   "forbidden",
 			"message": "missing required scope: " + scope,

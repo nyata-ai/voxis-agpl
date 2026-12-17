@@ -7,7 +7,7 @@ import { useDebounce } from '@/hooks/useDebounce'
 import { useUnifiedSearch } from '@/hooks/useSearch'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
-import type { SearchItem } from '@/types/search'
+import type { SearchItem, SearchResponse } from '@/types/search'
 
 interface SearchOmnibarProps {
   open: boolean
@@ -45,7 +45,7 @@ export function SearchOmnibar({ open, onOpenChange }: SearchOmnibarProps) {
 
   const results = useMemo<OmnibarResult[]>(() => {
     if (debounced.length === 0) return []
-    return (searchQuery.data?.items ?? []).map((item) => toOmnibarResult(item, t))
+    return toOmnibarResults(searchQuery.data, t)
   }, [debounced, searchQuery.data, t])
 
   useEffect(() => {
@@ -129,7 +129,9 @@ export function SearchOmnibar({ open, onOpenChange }: SearchOmnibarProps) {
               onSearchLibrary={() => searchInLibrary(debounced)}
             />
           )}
-          {hasQuery && !isError && !hasResults && !isLoading && <OmnibarEmpty query={debounced} />}
+          {hasQuery && !isError && !hasResults && !isLoading && (
+            <OmnibarEmpty query={debounced} onSearchLibrary={() => searchInLibrary(debounced)} />
+          )}
           {hasResults && (
             <ul role="listbox" aria-label={t('dashboard.search.results')}>
               {results.map((result, index) => (
@@ -149,6 +151,28 @@ export function SearchOmnibar({ open, onOpenChange }: SearchOmnibarProps) {
       </DialogContent>
     </Dialog>
   )
+}
+
+/**
+ * Title and file matches first, then matches inside transcript text: one row
+ * per transcription, none that is already listed, and no more than
+ * MAX_RESULTS rows in all.
+ */
+function toOmnibarResults(data: SearchResponse | undefined, t: TranslateFn): OmnibarResult[] {
+  const results = (data?.items ?? []).map((item) => toOmnibarResult(item, t))
+  const listed = new Set(results.map((result) => result.to))
+  for (const item of data?.transcript_items ?? []) {
+    if (results.length >= MAX_RESULTS) break
+    const result: OmnibarResult = {
+      ...toOmnibarResult(item, t),
+      id: `transcript-${item.latest_transcription_id ?? item.id}`,
+      kind: 'transcription',
+    }
+    if (listed.has(result.to)) continue
+    listed.add(result.to)
+    results.push(result)
+  }
+  return results
 }
 
 function toOmnibarResult(item: SearchItem, t: TranslateFn): OmnibarResult {
@@ -205,14 +229,27 @@ function OmnibarHint() {
   )
 }
 
-function OmnibarEmpty({ query }: { query: string }) {
+interface OmnibarEmptyProps {
+  query: string
+  onSearchLibrary: () => void
+}
+
+/** Nothing here; the Library walks on through older transcripts. */
+function OmnibarEmpty({ query, onSearchLibrary }: OmnibarEmptyProps) {
   const { t } = useTranslation('auth')
   return (
-    <div className="flex items-center gap-3 px-5 py-8 text-sm text-muted-foreground">
-      <X className="h-4 w-4 shrink-0" aria-hidden="true" />
-      <span>
-        {t('dashboard.search.noResults')}<span className="font-semibold text-foreground">"{query}"</span>.
-      </span>
+    <div className="space-y-4 px-5 py-8">
+      <p className="flex items-center gap-3 text-sm text-muted-foreground">
+        <X className="h-4 w-4 shrink-0" aria-hidden="true" />
+        <span>
+          {t('dashboard.search.noResults')}<span className="font-semibold text-foreground">"{query}"</span>.
+        </span>
+      </p>
+      <div className="pl-7">
+        <Button variant="ghost" size="sm" className="max-sm:h-11" onClick={onSearchLibrary}>
+          {t('dashboard.search.searchLibrary')}
+        </Button>
+      </div>
     </div>
   )
 }

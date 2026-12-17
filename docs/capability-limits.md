@@ -44,7 +44,7 @@ Not yet established: meeting-quality scoring, speed on typical hardware, timesta
 
 ## Interface languages
 
-The app is available in English, Indonesian, German and Simplified Chinese. Transcripts and summaries can be in other languages.
+The app is available in English, Indonesian, Spanish, German and Simplified Chinese. Transcripts and summaries can be in other languages.
 
 ## Export
 

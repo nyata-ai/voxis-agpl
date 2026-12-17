@@ -24,6 +24,8 @@ function withNavigatorLanguages(langs: string[], fn: () => void) {
 describe('toSupportedLocale', () => {
   it('passes through an exact supported code', () => {
     expect(toSupportedLocale('de')).toBe('de')
+    expect(toSupportedLocale('es')).toBe('es')
+    expect(toSupportedLocale('es-419')).toBe('es')
     expect(toSupportedLocale('zh-CN')).toBe('zh-CN')
   })
 
@@ -65,7 +67,7 @@ describe('toSupportedLocale', () => {
   })
 
   it('treats the retired UI languages as unsupported', () => {
-    for (const tag of ['ja', 'ja-JP', 'ko-KR', 'es-419', 'fr-FR', 'ru']) {
+    for (const tag of ['ja', 'ja-JP', 'ko-KR', 'fr-FR', 'ru']) {
       expect(toSupportedLocale(tag), tag).toBeUndefined()
     }
   })

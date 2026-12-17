@@ -1,0 +1,162 @@
+{
+  "status": {
+    "ready": "Listo",
+    "processing": "Procesando",
+    "failed": "Fallido",
+    "openFile": "Abrir archivo",
+    "openAnyway": "Procesando: abrir de todos modos",
+    "openFailed": "Abrir archivo · fallido"
+  },
+  "upload": {
+    "dropzone": "Arrastra y suelta archivos de audio aquí",
+    "browse": "o explorar",
+    "browseFiles": "Explorar archivos",
+    "formats": "MP3, WAV, OGG, FLAC, M4A, WebM, AAC, Opus",
+    "maxSize": "Máximo 1 GB por archivo",
+    "queueLabel": "Cola de subida",
+    "rejectedTitle": "Archivos rechazados",
+    "rejectedLabel": "Archivos rechazados",
+    "uploading": "Subiendo {{name}}",
+    "viewFile": "Ver archivo",
+    "viewFileNamed": "Ver archivo: {{name}}",
+    "remove": "Quitar {{name}}",
+    "errors": {
+      "failed": "Error al subir"
+    },
+    "rejectionReasons": {
+      "unsupportedType": "Tipo de archivo no compatible",
+      "tooLarge": "El archivo supera el tamaño máximo de 1 GB",
+      "storageQuota": "Este archivo supera la cuota de almacenamiento restante"
+    },
+    "step": {
+      "waiting": "En espera",
+      "uploading": "Subiendo",
+      "encrypting": "Cifrando",
+      "encryptFailed": "Error al cifrar",
+      "scanning": "Buscando malware",
+      "ready": "Listo"
+    }
+  },
+  "storageQuota": {
+    "warning": "El almacenamiento está casi lleno: {{used}} de {{limit}} usados; quedan {{remaining}}.",
+    "full": "Se alcanzó el límite de almacenamiento. Las subidas y grabaciones están bloqueadas. Libera espacio en tu Biblioteca.",
+    "manageLibrary": "Administrar almacenamiento en la Biblioteca",
+    "admin": {
+      "enabled": "Aplicar cuota de almacenamiento",
+      "enabledDescription": "Al desactivarla, los usuarios tienen almacenamiento ilimitado.",
+      "limit": "Límite predeterminado (GiB)",
+      "limitDescription": "Introduce cualquier valor positivo en GiB. Se admiten decimales. El valor predeterminado es 2 GiB.",
+      "limitError": "Introduce un límite de almacenamiento positivo.",
+      "backend": "Backend de almacenamiento",
+      "warningThreshold": "Umbral de advertencia",
+      "inactive": "Inactiva: las cuotas no se aplican con almacenamiento {{backend}}.",
+      "save": "Guardar cuota de almacenamiento",
+      "saving": "Guardando...",
+      "saved": "Cuota de almacenamiento guardada.",
+      "saveError": "No se pudo guardar la cuota de almacenamiento.",
+      "loadError": "No se pudo cargar la configuración de cuota de almacenamiento."
+    }
+  },
+  "pagination": {
+    "showing": "Mostrando {{from}}–{{to}} de {{total}}",
+    "previous": "Página anterior",
+    "next": "Página siguiente"
+  },
+  "player": {
+    "pause": "Pausar",
+    "play": "Reproducir",
+    "position": "Posición de reproducción",
+    "unmute": "Activar sonido",
+    "mute": "Silenciar",
+    "speed": "Velocidad de reproducción",
+    "speedValue": "{{speed}}x",
+    "skipBack": "Retroceder {{seconds}} segundos",
+    "skipForward": "Avanzar {{seconds}} segundos",
+    "dock": "Reproductor de audio",
+    "speakingTime": "Tiempo de habla: {{shares}}"
+  },
+  "inlineEdit": {
+    "clickToEdit": "Haz clic para editar"
+  },
+  "analysis": {
+    "trust": {
+      "high": "Alta confianza",
+      "medium": "Confianza media",
+      "low": "Baja confianza",
+      "unknown": "Desconocido"
+    },
+    "title": "Integridad de audio",
+    "checksPassed": "{{passed}} de {{total}} comprobaciones superadas",
+    "recorded": "Grabado",
+    "integrityDetails": "Detalles de integridad",
+    "technicalDetails": "Detalles técnicos",
+    "fileHash": "Hash del archivo",
+    "tech": {
+      "format": "Formato",
+      "codec": "Códec",
+      "encoder": "Codificador",
+      "source": "Fuente"
+    }
+  },
+  "delete": {
+    "title": "¿Eliminar archivo de audio?",
+    "descriptionBefore": "Esto eliminará permanentemente ",
+    "descriptionAfter": ". Su audio, transcripciones, resúmenes, título y nombre de archivo se eliminarán de este servidor. Los datos incluidos en copias de seguridad ya existentes se conservan hasta que esas copias se eliminen. Esta acción no se puede deshacer.",
+    "deleting": "Eliminando...",
+    "failed": "No se pudo eliminar el archivo de audio",
+    "success": "Archivo de audio eliminado"
+  },
+  "download": {
+    "downloading": "Descargando...",
+    "label": "Descargar audio",
+    "success": "Audio descargado",
+    "error": "No se pudo descargar el audio. Inténtalo de nuevo."
+  },
+  "detail": {
+    "audioFiles": "Archivos de audio",
+    "loading": "Cargando detalles del audio...",
+    "notFound": "No se encontró el archivo de audio o no se pudo cargar.",
+    "encrypted": "Cifrado",
+    "scanPending": "El archivo se está analizando por seguridad. La reproducción estará disponible cuando termine el análisis.",
+    "scanFailed": "El archivo no superó el análisis de seguridad y no se puede reproducir.",
+    "streamFailed": "Error en la transmisión de audio. Es posible que sea necesario volver a subir el archivo.",
+    "viewTranscription": "Ver transcripción",
+    "updateTitleError": "No se pudo actualizar el título",
+    "updateDescriptionError": "No se pudo actualizar la descripción",
+    "audioDeleted": "Se eliminó el audio según tu política de retención de grabaciones en vivo. La transcripción y los resúmenes siguen disponibles."
+  },
+  "library": {
+    "sort": {
+      "label": "Ordenar",
+      "newest": "Más recientes primero",
+      "oldest": "Más antiguos primero",
+      "longest": "Más largos primero",
+      "name": "Nombre (A–Z)"
+    },
+    "select": {
+      "row": "Seleccionar {{title}}",
+      "page": "Seleccionar todo en esta página",
+      "count_one": "{{count}} seleccionada",
+      "count_other": "{{count}} seleccionadas",
+      "clear": "Quitar selección",
+      "delete": "Eliminar lo seleccionado"
+    },
+    "bulkDelete": {
+      "title_one": "¿Eliminar {{count}} sesión?",
+      "title_other": "¿Eliminar {{count}} sesiones?",
+      "description": "Esto elimina de forma permanente el audio y todo lo creado a partir de él, incluidas las transcripciones y los resúmenes. No se puede deshacer.",
+      "confirm_one": "Eliminar {{count}} sesión",
+      "confirm_other": "Eliminar {{count}} sesiones",
+      "progress": "Eliminando {{current}} de {{total}}…",
+      "success_one": "{{count}} sesión eliminada",
+      "success_other": "{{count}} sesiones eliminadas",
+      "partial_one": "Se eliminaron {{done}} de {{total}}. 1 sesión no se pudo eliminar y sigue seleccionada.",
+      "partial_other": "Se eliminaron {{done}} de {{total}}. {{count}} sesiones no se pudieron eliminar y siguen seleccionadas.",
+      "noneDeleted": "No se eliminó nada. Revisa tu conexión e inténtalo de nuevo."
+    },
+    "row": {
+      "open": "Abrir",
+      "export": "Exportar"
+    }
+  }
+}

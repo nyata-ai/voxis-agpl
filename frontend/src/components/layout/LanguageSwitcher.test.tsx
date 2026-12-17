@@ -41,6 +41,7 @@ describe('LanguageSwitcher', () => {
     expect(within(menu).getByText('Bahasa Indonesia')).toBeInTheDocument()
     expect(within(menu).getByText('Deutsch')).toBeInTheDocument()
     expect(within(menu).getByText('简体中文')).toBeInTheDocument()
+    expect(within(menu).getByText('Español')).toBeInTheDocument()
     // Non-picker locales are no longer offered (only the active one would appear).
     expect(within(menu).queryByText('日本語')).not.toBeInTheDocument()
     expect(within(menu).queryByText('Русский')).not.toBeInTheDocument()

@@ -25,13 +25,16 @@ var _ port.NormalizedEmailRepository = (*UserRepository)(nil)
 type UserRepository struct {
 	pool    *pgxpool.Pool
 	queries *sqlcdb.Queries
+	// lockSlots bounds the connections WithProvisioningLock holds at once.
+	lockSlots chan struct{}
 }
 
 // NewUserRepository creates a new PostgreSQL user repository.
 func NewUserRepository(pool *pgxpool.Pool) *UserRepository {
 	return &UserRepository{
-		pool:    pool,
-		queries: sqlcdb.New(pool),
+		pool:      pool,
+		queries:   sqlcdb.New(pool),
+		lockSlots: make(chan struct{}, max(1, int(pool.Config().MaxConns)/4)),
 	}
 }
 

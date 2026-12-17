@@ -51,13 +51,14 @@ type LibraryT = TFunction<['transcription', 'media', 'common']>
 
 // `?source=` speaks the toolbar's vocabulary. Anything else, including the
 // older audio and media values, reads as the whole list: every session in
-// this edition is audio.
-const FILTER_PARAM_ALIASES: Record<string, LibraryFilter> = {
-  all: 'all',
-  inMotion: 'inMotion',
-}
+// this edition is audio. A Map, not a plain object, so `?source=__proto__` or
+// `?source=constructor` finds nothing instead of a prototype member.
+const FILTER_PARAM_ALIASES: ReadonlyMap<string, LibraryFilter> = new Map<string, LibraryFilter>([
+  ['all', 'all'],
+  ['inMotion', 'inMotion'],
+])
 function readFilterParam(value: string | null): LibraryFilter {
-  return (value && FILTER_PARAM_ALIASES[value]) || 'all'
+  return (value && FILTER_PARAM_ALIASES.get(value)) || 'all'
 }
 
 /** A row's delete action removes the audio file and everything derived from

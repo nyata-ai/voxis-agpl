@@ -10,15 +10,15 @@ function screenshotNames(language: string) {
 }
 
 describe('Voxis guide content', () => {
-  it('keeps the four guides structurally aligned', () => {
+  it('keeps the five guides structurally aligned', () => {
     const english = getGuideChapters('en').map((chapter) => chapter.slug)
     expect(english).toEqual(['welcome', 'sign-in', 'upload', 'record', 'summaries', 'admin'])
-    for (const language of ['id', 'de', 'zh-CN'])
+    for (const language of ['id', 'es', 'de', 'zh-CN'])
       expect(getGuideChapters(language).map((chapter) => chapter.slug)).toEqual(english)
   })
 
   it('uses the same captured Voxis screens in every guide', () => {
-    for (const language of ['en', 'id', 'de', 'zh-CN'])
+    for (const language of ['en', 'id', 'es', 'de', 'zh-CN'])
       expect(screenshotNames(language)).toEqual(expectedScreenshots)
   })
 

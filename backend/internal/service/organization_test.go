@@ -3,6 +3,7 @@ package service
 import (
 	"bytes"
 	"context"
+	"errors"
 	"log/slog"
 	"strings"
 	"testing"
@@ -63,5 +64,66 @@ func TestCreateUserWithOrg_DoesNotLogEmailDerivedData(t *testing.T) {
 		if strings.Contains(strings.ToLower(out), leaked) {
 			t.Errorf("log output contains email-derived %q:\n%s", leaked, out)
 		}
+	}
+}
+
+// lockingUserRepo adds a provisioning lock to the first-login fake and records
+// how it was used.
+type lockingUserRepo struct {
+	fakeFirstLoginUserRepo
+	lockErr  error
+	subjects []string
+	held     bool
+	created  bool // a user was created while the lock was held
+}
+
+func (r *lockingUserRepo) WithProvisioningLock(ctx context.Context, subject string, fn func(context.Context) error) error {
+	r.subjects = append(r.subjects, subject)
+	if r.lockErr != nil {
+		return r.lockErr
+	}
+	r.held = true
+	defer func() { r.held = false }()
+	return fn(ctx)
+}
+
+func (r *lockingUserRepo) Create(ctx context.Context, user *domain.User) error {
+	r.created = r.held
+	return r.fakeFirstLoginUserRepo.Create(ctx, user)
+}
+
+func TestCreateUserWithOrg_NewUser_ProvisionsUnderLock(t *testing.T) {
+	users := &lockingUserRepo{}
+	svc := NewOrganizationService(&fakeOrgRepo{}, users, nil, slog.New(slog.DiscardHandler))
+
+	claims := &port.TokenClaims{Subject: "sub-lock", Email: "user@example.test", Name: "User"}
+	user, org, err := svc.CreateUserWithOrg(context.Background(), claims)
+	if err != nil {
+		t.Fatalf("CreateUserWithOrg: %v", err)
+	}
+	if user == nil || org == nil || user.OrganizationID != org.ID {
+		t.Fatal("expected the user to be created in the new organization")
+	}
+	if len(users.subjects) != 1 || users.subjects[0] != "sub-lock" {
+		t.Fatalf("lock subjects = %v, want [sub-lock]", users.subjects)
+	}
+	if !users.created {
+		t.Fatal("the user must be created while the provisioning lock is held")
+	}
+}
+
+func TestCreateUserWithOrg_LockError_CreatesNothing(t *testing.T) {
+	lockErr := errors.New("lock wait timed out")
+	orgs := &fakeOrgRepo{}
+	users := &lockingUserRepo{lockErr: lockErr}
+	svc := NewOrganizationService(orgs, users, nil, slog.New(slog.DiscardHandler))
+
+	claims := &port.TokenClaims{Subject: "sub-lock", Email: "user@example.test", Name: "User"}
+	_, _, err := svc.CreateUserWithOrg(context.Background(), claims)
+	if !errors.Is(err, lockErr) {
+		t.Fatalf("err = %v, want %v", err, lockErr)
+	}
+	if orgs.created != nil || users.fakeFirstLoginUserRepo.created != nil {
+		t.Fatal("nothing may be created when the lock cannot be taken")
 	}
 }

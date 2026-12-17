@@ -1,5 +1,6 @@
 import enRaw from './content/guide-en.md?raw'
 import idRaw from './content/guide-id.md?raw'
+import esRaw from './content/guide-es.md?raw'
 import deRaw from './content/guide-de.md?raw'
 import zhCNRaw from './content/guide-zh-CN.md?raw'
 
@@ -13,7 +14,7 @@ export interface GuideChapter {
   title: string
   blocks: GuideBlock[]
 }
-const guides: Record<string, string> = { en: enRaw, id: idRaw, de: deRaw, 'zh-CN': zhCNRaw }
+const guides: Record<string, string> = { en: enRaw, id: idRaw, es: esRaw, de: deRaw, 'zh-CN': zhCNRaw }
 const cache = new Map<string, GuideChapter[]>()
 
 export function getGuideChapters(language: string): GuideChapter[] {

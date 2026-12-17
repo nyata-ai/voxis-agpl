@@ -26,6 +26,8 @@ type MAITranscriptionRepository interface {
 
 	// ListStaleSubmittedMAI returns MAI-owned transcriptions still "submitted"
 	// whose last update is older than the cutoff, oldest first. Bounded to 50
-	// rows.
+	// rows. A row whose transcribe job is still live in the job queue (queued,
+	// snoozed, running or waiting to retry) is left out: that job can still
+	// finish it.
 	ListStaleSubmittedMAI(ctx context.Context, olderThan time.Time) ([]*domain.Transcription, error)
 }
