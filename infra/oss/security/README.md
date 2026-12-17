@@ -31,9 +31,9 @@ and license text in `THIRD_PARTY_NOTICES.md` when preparing a release.
 
 ## Keycloak image dispositions
 
-`keycloak-26.7.5.openvex.json` records the two reviewed HIGH or CRITICAL
-Keycloak library matches from the runtime built from the locked Keycloak
-distribution and Temurin 21 JRE images. Before scanning, the workflow binds
+`keycloak-26.7.5.openvex.json` records the reviewed HIGH or CRITICAL matches
+from the runtime built from the locked Keycloak distribution and Temurin 21 JRE
+images: two Keycloak library matches and one Ubuntu package advisory. Before scanning, the workflow binds
 the statement to a package found in that runtime's SBOM. It fails if the
 reviewed package disappears, changes, or a new HIGH or CRITICAL match appears.
 
@@ -46,8 +46,15 @@ or when a vendor publishes a replacement advisory.
 Trivy 0.74 reports two HIGH or CRITICAL results for the guarded runtime image:
 mssql-jdbc for CVE-2025-59250, and Guava for CVE-2026-102554, covered below. Each
 statement names only that exact Maven package PURL, so a different package or
-finding fails the final scan. The scan reports no HIGH or CRITICAL
-operating-system package result.
+finding fails the final scan.
+
+The one operating-system result is CVE-2026-150246, a local privilege escalation
+through the setuid shadow-utils programs (`login` and `passwd`, 1:4.13+dfsg1-4ubuntu3.2)
+and AccountsService. Ubuntu has published no fixed noble package yet. The image has
+no AccountsService, Keycloak runs as UID 1000, and Compose starts it with
+`no-new-privileges` and all capabilities dropped, so a setuid program in the
+container cannot gain privileges. Re-lock the Temurin image and remove the
+statement once Ubuntu ships the fix.
 
 Keycloak 26.7.5 ships `org.freemarker:freemarker` 2.3.35, which fixes
 CVE-2026-84939 in the 2.3.32 library that 26.7.4 bundled. It also ships
@@ -105,6 +112,26 @@ policy enables only the transit engine and AppRole auth, so no JWT or OIDC auth
 method parses external JWKs. Replace this statement when OpenBao ships go-jose
 4.1.6 or later. An operator who enables JWT or OIDC auth is outside this review.
 
+Five more advisories come from the toolchain `bao` was built with, Go 1.26.11 and
+golang.org/x/net v0.62.0; Go 1.26.12 and x/net v0.64.0 fix them. None has a path
+in this deployment:
+
+- CVE-2026-97044 (IDNA processing in the HTTP client) needs a request to an
+  attacker-chosen Unicode hostname. The transit engine and AppRole auth make no
+  outbound requests to hosts an attacker can choose.
+- CVE-2026-97047 (trailers through the reverse proxy) needs a malicious backend.
+  `bao` proxies only from a standby node to the active node, and this deployment
+  is a single Raft node.
+- CVE-2026-97048 and CVE-2026-97049 (Content-Type and multipart parsing) need a
+  crafted request to the listener. Only the API reaches it, with its own fixed
+  JSON requests; anything able to send a crafted one already runs in the API
+  container and holds its AppRole credentials.
+- CVE-2026-97053 (HTTP/2 through an HTTPS proxy) needs a configured proxy, and
+  Compose sets none for `bao`.
+
+Replace these statements with a re-lock when OpenBao publishes a 2.6.x image
+built with the fixed toolchain.
+
 Before each scan, `render-vex-for-image.py` binds every statement to the exact
 package PURL found in the scanned runtime. A changed module version or a new
 finding fails the scan. A rebuild refreshes Alpine packages and gets a new image
@@ -125,7 +152,10 @@ statement if that guard fails.
 
 `caddy-2.11.7.openvex.json` records one HIGH match for the Caddy and web images:
 CVE-2026-116587 on go-jose v3.0.5. That major version has no fixed release.
-The build raises go-jose v4 to 4.1.7, so only v3 remains.
+The build raises go-jose v4 to 4.1.7, so only v3 remains. It also raises
+golang.org/x/net to v0.64.0 for CVE-2026-97044 and CVE-2026-97047, with
+golang.org/x/crypto v0.60.0 and golang.org/x/text v0.44.0, which that release
+requires.
 
 The code is linked into `caddy`, because the embedded Smallstep authority used
 by `caddypki` depends on it. JWK parsing belongs to the ACME server and PKI app.

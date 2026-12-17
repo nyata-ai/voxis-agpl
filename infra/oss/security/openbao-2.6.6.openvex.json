@@ -3,7 +3,7 @@
   "@id": "https://github.com/nyata-ai/voxis-agpl/blob/main/infra/oss/security/openbao-2.6.6.openvex.json",
   "author": "PT Karya Nyata Teknologi, Indonesia",
   "timestamp": "2026-12-17T00:00:00Z",
-  "version": 2,
+  "version": 3,
   "statements": [
     {
       "vulnerability": {
@@ -140,6 +140,107 @@
       "justification": "vulnerable_code_not_in_execute_path",
       "status_notes": "The code is linked into bao. Review when the locked image, runtime Dockerfile, initialization policy, or OpenBao network changes, and when OpenBao ships go-jose 4.1.6 or later.",
       "impact_statement": "The advisory needs an attacker-supplied RSA JWK. The initialization policy enables only the transit engine and AppRole auth, so no JWT or OIDC auth method parses external JWKs, and the listener is on the secrets network that only the API shares."
+    },
+    {
+      "vulnerability": {
+        "name": "CVE-2026-97044"
+      },
+      "products": [
+        {
+          "@id": "pkg:oci/openbao@sha256%3A91f37e006ca5a1ea274b146c5406e2abfb67e5338267ce56c0874285879d9e2d?arch=amd64&repository_url=quay.io%2Fopenbao%2Fopenbao",
+          "subcomponents": [
+            {
+              "@id": "pkg:golang/stdlib@v1.26.11"
+            },
+            {
+              "@id": "pkg:golang/golang.org/x/net@v0.62.0"
+            }
+          ]
+        }
+      ],
+      "status": "not_affected",
+      "justification": "vulnerable_code_cannot_be_controlled_by_adversary",
+      "status_notes": "bao is built with Go 1.26.11 and golang.org/x/net v0.62.0; the fixes are in Go 1.26.12 and x/net v0.64.0. Replace this statement with a re-lock when OpenBao publishes a 2.6.x image built with them. Review when the locked image, runtime Dockerfile, initialization policy, or OpenBao network changes.",
+      "impact_statement": "The advisory needs the Go HTTP client to send a request to an attacker-chosen Unicode hostname. With only the transit engine and AppRole auth enabled, bao makes no outbound HTTP requests to hosts an attacker can choose, and the listener is on the secrets network, which is internal and shared only with the API."
+    },
+    {
+      "vulnerability": {
+        "name": "CVE-2026-97047"
+      },
+      "products": [
+        {
+          "@id": "pkg:oci/openbao@sha256%3A91f37e006ca5a1ea274b146c5406e2abfb67e5338267ce56c0874285879d9e2d?arch=amd64&repository_url=quay.io%2Fopenbao%2Fopenbao",
+          "subcomponents": [
+            {
+              "@id": "pkg:golang/stdlib@v1.26.11"
+            },
+            {
+              "@id": "pkg:golang/golang.org/x/net@v0.62.0"
+            }
+          ]
+        }
+      ],
+      "status": "not_affected",
+      "justification": "vulnerable_code_not_in_execute_path",
+      "status_notes": "bao is built with Go 1.26.11 and golang.org/x/net v0.62.0; the fixes are in Go 1.26.12 and x/net v0.64.0. Replace this statement with a re-lock when OpenBao publishes a 2.6.x image built with them. Review when the locked image, runtime Dockerfile, initialization policy, or OpenBao network changes.",
+      "impact_statement": "The advisory needs a malicious backend behind the Go reverse proxy. bao uses its reverse proxy only to forward requests from a standby node to the active node, and this deployment runs a single node with no standby; the listener is on the secrets network, which is internal and shared only with the API."
+    },
+    {
+      "vulnerability": {
+        "name": "CVE-2026-97048"
+      },
+      "products": [
+        {
+          "@id": "pkg:oci/openbao@sha256%3A91f37e006ca5a1ea274b146c5406e2abfb67e5338267ce56c0874285879d9e2d?arch=amd64&repository_url=quay.io%2Fopenbao%2Fopenbao",
+          "subcomponents": [
+            {
+              "@id": "pkg:golang/stdlib@v1.26.11"
+            }
+          ]
+        }
+      ],
+      "status": "not_affected",
+      "justification": "vulnerable_code_cannot_be_controlled_by_adversary",
+      "status_notes": "bao is built with Go 1.26.11 and golang.org/x/net v0.62.0; the fixes are in Go 1.26.12 and x/net v0.64.0. Replace this statement with a re-lock when OpenBao publishes a 2.6.x image built with them. Review when the locked image, runtime Dockerfile, initialization policy, or OpenBao network changes.",
+      "impact_statement": "The advisory needs an attacker to send a crafted Content-Type or Content-Disposition header to bao's listener. The listener is on the secrets network, which is internal and shared only with the API, and the API sends its own fixed JSON requests. Reaching the listener means running inside the API container, which already holds the AppRole credentials and could do more than slow bao down."
+    },
+    {
+      "vulnerability": {
+        "name": "CVE-2026-97049"
+      },
+      "products": [
+        {
+          "@id": "pkg:oci/openbao@sha256%3A91f37e006ca5a1ea274b146c5406e2abfb67e5338267ce56c0874285879d9e2d?arch=amd64&repository_url=quay.io%2Fopenbao%2Fopenbao",
+          "subcomponents": [
+            {
+              "@id": "pkg:golang/stdlib@v1.26.11"
+            }
+          ]
+        }
+      ],
+      "status": "not_affected",
+      "justification": "vulnerable_code_cannot_be_controlled_by_adversary",
+      "status_notes": "bao is built with Go 1.26.11 and golang.org/x/net v0.62.0; the fixes are in Go 1.26.12 and x/net v0.64.0. Replace this statement with a re-lock when OpenBao publishes a 2.6.x image built with them. Review when the locked image, runtime Dockerfile, initialization policy, or OpenBao network changes.",
+      "impact_statement": "The advisory needs an attacker to send a crafted multipart request to bao's listener. The listener is on the secrets network, which is internal and shared only with the API, and the API sends its own fixed JSON requests, never multipart forms."
+    },
+    {
+      "vulnerability": {
+        "name": "CVE-2026-97053"
+      },
+      "products": [
+        {
+          "@id": "pkg:oci/openbao@sha256%3A91f37e006ca5a1ea274b146c5406e2abfb67e5338267ce56c0874285879d9e2d?arch=amd64&repository_url=quay.io%2Fopenbao%2Fopenbao",
+          "subcomponents": [
+            {
+              "@id": "pkg:golang/stdlib@v1.26.11"
+            }
+          ]
+        }
+      ],
+      "status": "not_affected",
+      "justification": "vulnerable_code_not_in_execute_path",
+      "status_notes": "bao is built with Go 1.26.11 and golang.org/x/net v0.62.0; the fixes are in Go 1.26.12 and x/net v0.64.0. Replace this statement with a re-lock when OpenBao publishes a 2.6.x image built with them. Review when the locked image, runtime Dockerfile, initialization policy, or OpenBao network changes.",
+      "impact_statement": "The advisory affects Go HTTP clients that reach HTTP/2 targets through an HTTPS proxy. The Compose service sets no proxy for bao, and the listener is on the secrets network, which is internal and shared only with the API."
     }
   ]
 }

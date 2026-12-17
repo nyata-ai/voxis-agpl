@@ -112,6 +112,8 @@ Administratoren können den Betriebsstatus prüfen, die Aufbewahrung von Aufnahm
 
 Um ein anderes Tool anzubinden, erstellen Sie einen API-Schlüssel: Öffnen Sie **Einstellungen**, dann **API-Schlüssel**, dann **API-Schlüssel erstellen**. Benennen Sie den Schlüssel nach dem Tool, deaktivieren Sie die Berechtigungen, die es nicht braucht, und wählen Sie die Gültigkeitsdauer – besser 90 Tage als unbegrenzt. Voxis zeigt Ihnen den Schlüssel einmalig, zusammen mit fertigem Einrichtungstext für mehrere Tools. Tools mit MCP-Unterstützung verbinden sich mit Ihrer Voxis-Adresse plus /mcp, zum Beispiel `https://your-voxis-address/mcp`.
 
+Ein Schlüssel braucht **Zusammenfassungen anzeigen**, um Zusammenfassungen zu sehen. Ohne diese Berechtigung enthält ein Transkript-Export nur das Transkript, und ein BAP-Export wird abgelehnt.
+
 Behandeln Sie diesen Schlüssel wie einen Hausschlüssel. Wer ihn besitzt, kann Ihre Transkripte lesen. Wenn ein Schlüssel verloren geht oder versehentlich geteilt wird, klicken Sie bei ihm auf **Widerrufen** und erstellen Sie einen neuen.
 
 API-Schlüssel und die MCP-Tools folgen denselben Organisations- und Eigentumsregeln wie die Anwendung. Halten Sie Schlüssel aus Browser-Code heraus und teilen Sie sie nur mit Tools, denen Sie vertrauen. Wird der Inhaber eines Schlüssels deaktiviert oder verliert er den Zugriff, funktioniert der Schlüssel nach etwa einer Minute nicht mehr.
