@@ -84,7 +84,7 @@ After the purge you can delete the account in Keycloak. Backups made before the 
 
 ### Giving a person a copy of their data
 
-A user can download each audio file, and export each transcript and summary as PDF, DOCX, or JSON, from the app. For many items, the REST API (with an API key) and the MCP tools can list and export the same content. An operator handling a data request can help the user run these exports. There is no single one-click export of everything.
+A user can download each audio file, and export each transcript and summary as PDF, DOCX, or JSON, from the app. For many items, the REST API (with an API key) and the MCP tools can list and export the same content. A key needs `export:read` and `transcription:read` to export transcripts, and `summary:read` as well to include their summaries: without it, a transcript export leaves the summaries out and a BAP export answers 403. An operator handling a data request can help the user run these exports. There is no single one-click export of everything.
 
 ## Backups and keys
 
