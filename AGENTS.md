@@ -9,5 +9,5 @@ These notes are for contributors who use an AI coding agent on this repository. 
 - **Stay within scope.** Do not add URL transcription, privileged recording, billing, payments, credit purchasing, Gemini controls, self-service sign-up, social login, Turnstile, or contact-email workflows.
 - **Keep the security path.** Sign-in uses the bundled Keycloak with PKCE (S256). Passwords and multifactor settings stay in the Keycloak Account Console. Do not weaken the media sandbox, encryption, or access checks to make something work.
 - **Test the real platform.** Container, media-tool, sign-in, storage, and recovery changes need a check on the supported Linux container setup.
-- **Update docs with behaviour.** When a user-visible workflow or data boundary changes, update the installation guide, [docs/data-handling.md](docs/data-handling.md), and all four in-app guide languages.
+- **Update docs with behaviour.** When a user-visible workflow or data boundary changes, update the installation guide, [docs/data-handling.md](docs/data-handling.md), and all five in-app guide languages.
 - **Keep checks honest.** Do not skip, silence, or weaken tests, linters, or warnings to get a green result.

@@ -11,7 +11,7 @@ For a security problem, do not open a pull request or issue. Follow [SECURITY.md
 - If you add code, assets, models, or dependencies from elsewhere, state the source, version, and license. The license must allow distribution in this project. A permissive license for a build tool does not automatically cover what that tool downloads or produces.
 - Do not add proprietary fonts. The web app uses system fonts.
 - Test on the supported Linux container setup when your change affects containers, media tools, sign-in, storage, backups, or recovery. A Windows-only or macOS-only check is not enough for those areas.
-- Update the documentation when a workflow or data boundary changes. User-visible changes need the in-app guide updated in all four guide languages (English, Indonesian, German, and Simplified Chinese).
+- Update the documentation when a workflow or data boundary changes. User-visible changes need the in-app guide updated in all five guide languages (English, Indonesian, Spanish, German, and Simplified Chinese).
 
 This edition deliberately leaves out URL transcription, privileged recording, billing, payments, credit purchasing, self-service sign-up, social login, Turnstile, and contact-email workflows. Pull requests that add them will not be accepted.
 

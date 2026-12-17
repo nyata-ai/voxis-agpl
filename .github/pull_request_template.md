@@ -10,7 +10,7 @@
 
 - [ ] I used only synthetic audio, transcripts, names, and credentials. This change contains no real personal data, secrets, or private hostnames.
 - [ ] I listed the source and license of any code, asset, model, or dependency I added from elsewhere.
-- [ ] I updated the documentation and the in-app guide (all four languages) if this change is visible to users.
+- [ ] I updated the documentation and the in-app guide (all five languages) if this change is visible to users.
 
 ## Contribution license
 
