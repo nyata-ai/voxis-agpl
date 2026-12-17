@@ -112,6 +112,8 @@ Los administradores pueden consultar el estado del servicio, fijar el plazo de c
 
 Para conectar otra herramienta, crea una clave API: abre **Ajustes**, luego **Claves API** y luego **Crear clave API**. Ponle a la clave el nombre de la herramienta, desmarca los permisos que no necesite y elige cuánto debe durar: mejor 90 días que sin caducidad. Voxis te muestra la clave una sola vez, junto con un texto de configuración listo para varias herramientas. Las herramientas compatibles con MCP se conectan a tu dirección de Voxis seguida de /mcp, por ejemplo `https://your-voxis-address/mcp`.
 
+Una clave necesita **Lectura de resúmenes** para ver los resúmenes. Sin ese permiso, al exportar una transcripción obtienes solo el texto, y la exportación BAP se rechaza.
+
 Trata esta clave como la llave de tu casa. Cualquiera que la tenga puede leer tus transcripciones. Si alguna vez pierdes una clave o la compartes por error, haz clic en **Revocar** en ella y crea una nueva.
 
 Las claves API y las herramientas MCP siguen las mismas reglas de organización y propiedad que la aplicación. No pongas las claves en el código del navegador y compártelas solo con herramientas de confianza. Una clave deja de funcionar aproximadamente un minuto después de que su propietario se desactive o pierda el acceso.

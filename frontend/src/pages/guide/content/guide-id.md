@@ -112,6 +112,8 @@ Administrator dapat memeriksa status operasional, mengatur retensi rekaman, dan 
 
 Untuk menghubungkan alat lain, buat kunci API: buka **Pengaturan**, lalu **Kunci API**, lalu **Buat kunci API**. Beri nama kunci sesuai alat yang dihubungkan, hapus centang izin yang tidak diperlukan alat itu, lalu pilih masa berlaku kunci — 90 hari, bukan tanpa batas waktu. Voxis menampilkan kunci itu satu kali saja, lengkap dengan teks pengaturan siap pakai untuk beberapa alat. Alat yang mendukung MCP terhubung ke alamat Voxis Anda diikuti /mcp, misalnya `https://your-voxis-address/mcp`.
 
+Kunci memerlukan izin **Baca ringkasan** untuk melihat ringkasan. Tanpa izin itu, ekspor transkrip hanya berisi transkrip, dan ekspor BAP ditolak.
+
 Perlakukan kunci ini seperti kunci rumah. Siapa pun yang memegangnya bisa membaca transkrip Anda. Jika kunci ini hilang atau tidak sengaja dibagikan, tekan **Cabut** pada kunci itu, lalu buat kunci baru.
 
 Kunci API dan alat MCP mengikuti aturan organisasi dan kepemilikan yang sama dengan aplikasi. Jangan letakkan kunci dalam kode browser, dan bagikan hanya ke alat yang Anda percayai. Kunci berhenti berfungsi sekitar satu menit setelah pemiliknya dinonaktifkan atau kehilangan akses.

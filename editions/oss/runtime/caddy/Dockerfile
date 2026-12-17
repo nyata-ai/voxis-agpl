@@ -16,7 +16,7 @@ ENV GOTOOLCHAIN=local
 WORKDIR /src
 ADD --checksum=sha256:${CADDY_SOURCE_SHA256} ${CADDY_SOURCE_ARCHIVE} /tmp/caddy.tar.gz
 RUN tar -xzf /tmp/caddy.tar.gz --strip-components=1 \
-    && go get github.com/go-jose/go-jose/v4@v4.1.7 github.com/klauspost/compress@v1.20.2 golang.org/x/crypto@v0.58.0 golang.org/x/net@v0.62.0 golang.org/x/text@v0.43.0 google.golang.org/grpc@v1.83.2 \
+    && go get github.com/go-jose/go-jose/v4@v4.1.7 github.com/klauspost/compress@v1.20.2 golang.org/x/crypto@v0.60.0 golang.org/x/net@v0.64.0 golang.org/x/text@v0.44.0 google.golang.org/grpc@v1.83.2 \
     && go mod verify \
     && go mod tidy \
     && CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -ldflags="-s -w -X github.com/caddyserver/caddy/v2.CustomVersion=${CADDY_CUSTOM_VERSION}" -o /out/caddy ./cmd/caddy \
@@ -37,7 +37,7 @@ LABEL org.opencontainers.image.title="Voxis-OSS Caddy runtime" \
       org.opencontainers.image.licenses="Apache-2.0" \
       org.opencontainers.image.source="${CADDY_SOURCE_ARCHIVE}" \
       org.voxis.runtime.caddy.source-sha256="${CADDY_SOURCE_SHA256}" \
-      org.voxis.runtime.caddy.module-floors="github.com/go-jose/go-jose/v4=v4.1.7,github.com/klauspost/compress=v1.20.2,golang.org/x/crypto=v0.58.0,golang.org/x/net=v0.62.0,golang.org/x/text=v0.43.0,google.golang.org/grpc=v1.83.2"
+      org.voxis.runtime.caddy.module-floors="github.com/go-jose/go-jose/v4=v4.1.7,github.com/klauspost/compress=v1.20.2,golang.org/x/crypto=v0.60.0,golang.org/x/net=v0.64.0,golang.org/x/text=v0.44.0,google.golang.org/grpc=v1.83.2"
 
 RUN apk add --no-cache ca-certificates 'busybox>=1.37.0-r32' 'busybox-binsh>=1.37.0-r32' 'ssl_client>=1.37.0-r32' \
     'libcrypto3>=3.5.10-r0' 'libssl3>=3.5.10-r0' \

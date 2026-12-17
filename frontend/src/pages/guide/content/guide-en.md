@@ -112,6 +112,8 @@ Administrators can check operational status, set recording retention, and edit t
 
 To connect another tool, create an API key: open **Settings**, then **API keys**, then **Create API key**. Name the key after the tool, untick the permissions it does not need, and choose how long the key should last — 90 days rather than no expiration. Voxis shows you the key once, along with ready-made setup text for several tools. Tools that support MCP connect to your Voxis address followed by /mcp, for example `https://your-voxis-address/mcp`.
 
+A key needs **Summary read** to see summaries. Without it, a transcript export holds the transcript only, and a BAP export is refused.
+
 Treat this key like a house key. Anyone holding it can read your transcripts. If a key is ever lost or shared by mistake, press **Revoke** on it and create a new one.
 
 API keys and the MCP tools follow the same organisation and ownership rules as the app. Keep keys out of browser code and share them only with tools you trust. A key stops working about a minute after its owner is disabled or loses access.
