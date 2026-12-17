@@ -57,7 +57,8 @@ carried forward. The 26.7.5 release also fixes Keycloak advisories including
 CVE-2026-89298, CVE-2026-18206, and CVE-2026-18211; see the
 [release notes](https://github.com/keycloak/keycloak/releases/tag/26.7.5).
 The Temurin 21 JRE image is re-locked when its packages gain a finding. The
-current digest includes apt and libapt-pkg 2.8.4ubuntu0.1, which fix CVE-2026-109518.
+current digest includes apt and libapt-pkg 2.8.4ubuntu0.1, which fix CVE-2026-109518,
+and glibc 2.39-0ubuntu8.13, which fixes CVE-2026-136270.
 
 The upstream `26.7.5` source tag resolves to commit
 `44299f39868f252ea02236134618c8c5c70a6e9d`. The runtime contains
@@ -83,19 +84,22 @@ Guava 33.7.2 or later.
 
 ## OpenBao image dispositions
 
-`openbao-2.6.6.openvex.json` records the HIGH matches that Trivy 0.74 reports
+`openbao-2.6.6.openvex.json` records the HIGH and CRITICAL matches that Trivy 0.74 reports
 for the locked OpenBao 2.6.6 image
 (`quay.io/openbao/openbao@sha256:91f37e006ca5a1ea274b146c5406e2abfb67e5338267ce56c0874285879d9e2d`,
 amd64 manifest `sha256:1a76758b261a78549fd310be6043d6d973dd7565b9b2663f01942e9110b03bdf`).
 
-Five are on the OpenBao module itself, which Trivy names by the pseudo-version
+Six are on the OpenBao module itself, which Trivy names by the pseudo-version
 `v0.0.0-20261119232548-f8b155203a25` of release commit
 `f8b155203a250347dc0866a3b615d44dbfec111f`. Each advisory was fixed in an
 earlier release (CVE-2024-8185 and CVE-2024-9180 in 2.0.3, CVE-2025-59043 in
-2.4.1, CVE-2025-64761 in 2.4.4, CVE-2026-45808 in 2.5.4), so 2.6.6 does not
-contain the vulnerable code.
+2.4.1, CVE-2025-64761 in 2.4.4, CVE-2026-45808 in 2.5.4, CVE-2026-104088 in
+2.6.2), so 2.6.6 does not contain the vulnerable code. For CVE-2026-104088 the
+2.6.x fix commit `1dd5a82ae1964bb95efc7e22d532d8516d639187` and the 2.6.2
+changelog commit `dd9c19c37a878cf4a81b18efb8d6f0599c7da923` are both ancestors
+of the 2.6.6 release commit.
 
-The sixth advisory, CVE-2026-116587, matches two modules linked into `bao`,
+The seventh advisory, CVE-2026-116587, matches two modules linked into `bao`,
 go-jose v3.0.5 and v4.1.4. The advisory needs an attacker-supplied RSA JWK. The initialization
 policy enables only the transit engine and AppRole auth, so no JWT or OIDC auth
 method parses external JWKs. Replace this statement when OpenBao ships go-jose

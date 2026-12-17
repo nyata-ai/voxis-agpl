@@ -55,3 +55,16 @@ type OrgMemberLister interface {
 	// page. An organization with no members is an empty slice, not an error.
 	ListByOrganization(ctx context.Context, orgID string, limit, offset int) ([]*domain.User, error)
 }
+
+// UserProvisioningLocker serializes first-login provisioning for one Keycloak
+// subject across requests and API instances. Without it, concurrent first
+// requests from one new account each create a personal organization and its
+// KEK before the user insert picks a winner, leaving the losers' organizations
+// empty. Kept off UserRepository, like OrgMemberLister, so test doubles need
+// not implement it; OrganizationService type-asserts for it and runs
+// provisioning directly when it is absent.
+type UserProvisioningLocker interface {
+	// WithProvisioningLock runs fn while holding the subject's lock. It fails
+	// without calling fn when the lock cannot be taken in bounded time.
+	WithProvisioningLock(ctx context.Context, subject string, fn func(context.Context) error) error
+}

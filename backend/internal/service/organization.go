@@ -83,6 +83,43 @@ func (s *OrganizationService) CreateUserWithOrg(
 		return s.handleExistingUser(ctx, claims)
 	}
 
+	return s.provisionUnderLock(ctx, claims)
+}
+
+// provisionUnderLock runs first-login provisioning while holding the subject's
+// provisioning lock, when the user repository offers one. A new account's
+// first page load fires several API requests at once; without the lock each
+// passes the existence check above, creates its own organization and KEK, and
+// only the user insert picks a winner, leaving the losers' organizations empty.
+func (s *OrganizationService) provisionUnderLock(ctx context.Context, claims *port.TokenClaims) (*domain.User, *domain.Organization, error) {
+	locker, ok := s.userRepo.(port.UserProvisioningLocker)
+	if !ok {
+		return s.provision(ctx, claims)
+	}
+
+	var user *domain.User
+	var org *domain.Organization
+	err := locker.WithProvisioningLock(ctx, claims.Subject, func(lockCtx context.Context) error {
+		var provisionErr error
+		user, org, provisionErr = s.provision(lockCtx, claims)
+		return provisionErr
+	})
+	if err != nil {
+		return nil, nil, err
+	}
+	return user, org, nil
+}
+
+// provision re-checks for the user, because a request that waited for the
+// lock usually finds the account its winner just created.
+func (s *OrganizationService) provision(ctx context.Context, claims *port.TokenClaims) (*domain.User, *domain.Organization, error) {
+	exists, err := s.userRepo.Exists(ctx, claims.Subject)
+	if err != nil {
+		return nil, nil, fmt.Errorf("check user exists: %w", err)
+	}
+	if exists {
+		return s.handleExistingUser(ctx, claims)
+	}
 	return s.createNewUserWithOrg(ctx, claims)
 }
 
@@ -146,10 +183,12 @@ func (s *OrganizationService) createNewUserWithOrg(ctx context.Context, claims *
 
 	if err = s.userRepo.Create(ctx, user); err != nil {
 		// Race condition: another request created this user concurrently.
-		// Fall back to the existing user path.
+		// The provisioning lock prevents this; reaching it means a repository
+		// without the lock, and the organization created above is left with
+		// no users. Fall back to the existing user path.
 		if errors.Is(err, domain.ErrConflict) {
-			s.logger.Info("concurrent user creation detected, falling back to existing user",
-				"user_id", claims.Subject)
+			s.logger.Warn("concurrent user creation detected, falling back to existing user",
+				"user_id", claims.Subject, "orphaned_org_id", org.ID)
 			return s.handleExistingUser(ctx, claims)
 		}
 		return nil, nil, fmt.Errorf("persist user: %w", err)

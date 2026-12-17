@@ -1,0 +1,167 @@
+{
+  "layout": {
+    "brand": "Voxis",
+    "cancel": "Cancelar"
+  },
+  "compat": {
+    "title": "Navegador no compatible",
+    "message": "Tu navegador no admite la grabación de audio. Usa una versión reciente de Chrome, Firefox, Edge o Safari 18.4+."
+  },
+  "mic": {
+    "none": "No se detectó ningún micrófono",
+    "select": "Seleccionar micrófono"
+  },
+  "micDevices": {
+    "fallbackLabel": "Micrófono {{id}}",
+    "denied": "Acceso al micrófono denegado. Permite el acceso al micrófono en la configuración de tu navegador.",
+    "notFound": "No se encontró ningún micrófono. Conecta un micrófono e inténtalo de nuevo.",
+    "error": "Error de micrófono: {{message}}",
+    "failed": "No se pudo acceder a los dispositivos de micrófono."
+  },
+  "recorder": {
+    "unsupported": "La grabación no es compatible con este navegador.",
+    "errorStopped": "Error de grabación. Se detuvo la grabación.",
+    "micDenied": "Acceso al micrófono denegado.",
+    "displayDenied": "Se canceló o denegó el uso compartido de la pantalla o de la pestaña. Elige la fuente de la reunión y activa el uso compartido de audio.",
+    "startFailed": "No se pudo iniciar la grabación.",
+    "noDisplayAudio": "No se detectó audio compartido. El audio de una pestaña de Chrome o Edge funciona de forma fiable; el audio de pantalla completa, de aplicaciones nativas y del sistema depende de tu navegador y sistema operativo.",
+    "audioContextSuspended": "No se pudo iniciar la captura de audio. Haz clic de nuevo en Iniciar grabación y mantén activa la pestaña del navegador.",
+    "captureEndedBeforeStart": "La fuente de la reunión compartida se detuvo antes de empezar a grabar. Selecciónala de nuevo e inténtalo otra vez."
+  },
+  "timer": {
+    "ariaLabel": "Tiempo transcurrido: {{display}}"
+  },
+  "waveform": {
+    "ariaLabel": "Forma de onda de audio"
+  },
+  "recover": {
+    "titleSingle": "Grabación interrumpida",
+    "titleMulti": "Grabaciones interrumpidas",
+    "descriptionSingle": "Se interrumpió una grabación anterior. ¿Quieres recuperar el audio guardado?",
+    "descriptionMulti": "Tienes {{n}} grabaciones interrumpidas. Recupera o descarta cada sesión.",
+    "date": "Fecha:",
+    "estimatedDuration": "Duración estimada:",
+    "microphone": "Micrófono:",
+    "discard": "Descartar",
+    "discarding": "Descartando...",
+    "recover": "Recuperar",
+    "recovering": "Recuperando..."
+  },
+  "exit": {
+    "title": "Grabación en curso",
+    "description": "Salir de esta página detiene la grabación. Elige qué hacer con el audio capturado hasta ahora; de lo contrario, la grabación quedará sin terminar en el servidor.",
+    "keep": "Seguir grabando",
+    "stopAndSave": "Detener y guardar",
+    "discard": "Descartar grabación"
+  },
+  "dataLoss": {
+    "savePartialTitle": "¿Guardar solo el audio subido?",
+    "savePartialDescription": "El audio que no llegó al servidor se perderá de forma permanente. La grabación se guardará solo con la parte que se subió.",
+    "discardTitle": "¿Descartar esta grabación?",
+    "discardDescription": "La grabación y todo el audio ya subido se eliminarán de forma permanente. Esta acción no se puede deshacer.",
+    "confirmSavePartial": "Guardar grabación parcial",
+    "confirmDiscard": "Descartar definitivamente"
+  },
+  "meetingConsent": {
+    "title": "¿Grabar el audio de la reunión?",
+    "description": "Asegúrate de que todos estén informados y de que tienes permiso para grabar. El navegador puede capturar todo el audio de la fuente que elijas, incluidas voces ajenas o notificaciones.",
+    "cancel": "Cancelar",
+    "continue": "Tengo el consentimiento: elegir audio"
+  },
+  "activeTakeover": {
+    "title": "Se encontró una grabación activa",
+    "description": "Una sesión de grabación sigue marcada como activa. Puede que aún esté grabando en otra pestaña o ventana, o que haya quedado de una pestaña que se cerró o falló.",
+    "started": "Inicio:",
+    "chunksUploaded": "Segmentos subidos hasta ahora: {{n}}",
+    "warning": "Tomar el control interrumpe esa sesión. Si sigue grabando en otro lugar, esa grabación se detiene y solo se podrá recuperar el audio ya subido.",
+    "takeOver": "Tomar el control",
+    "takingOver": "Tomando el control...",
+    "leave": "Ir a la Biblioteca"
+  },
+  "idle": {
+    "title": "Listo para grabar",
+    "detecting": "Detectando micrófono...",
+    "start": "Iniciar grabación"
+  },
+  "status": {
+    "recording": "Grabando",
+    "paused": "En pausa"
+  },
+  "controls": {
+    "pause": "Pausar",
+    "resume": "Reanudar",
+    "stop": "Detener",
+    "minDurationHint": "Graba al menos {{seconds}} segundos antes de detener"
+  },
+  "documentTitle": {
+    "paused": "En pausa",
+    "recording": "Grabando",
+    "noMeetingAudio": "Sin audio de la reunión",
+    "withApp": "{{prefix}} — Voxis"
+  },
+  "completing": {
+    "title": "Finalizando tu grabación...",
+    "uploadingRemaining": "Subiendo el audio restante... ({{done}} de {{total}})",
+    "processing": "Procesando audio...",
+    "uploadFailedTitle": "Error al subir",
+    "uploadFailedBody": "No se pudo subir el audio restante (error {{status}}; segmentos sin enviar: {{n}}). Reintenta o continúa con el audio ya subido.",
+    "retryUpload": "Reintentar la subida",
+    "saveUploaded": "Guardar el audio subido",
+    "discardRecording": "Descartar grabación",
+    "localWriteWarning": "No se pudo guardar parte del audio en este dispositivo, así que puede faltar el final de esta grabación."
+  },
+  "error": {
+    "title": "Error de grabación",
+    "fallback": "Se produjo un error inesperado.",
+    "tryAgain": "Intentar otra vez"
+  },
+  "upload": {
+    "saving": "Guardando... ({{n}} sin enviar)"
+  },
+  "toast": {
+    "autoStop": "La grabación se detuvo automáticamente después de 8 horas.",
+    "uploadInterrupted": "Este dispositivo se está quedando sin espacio para el audio sin enviar, así que la grabación está en pausa. Vuelve a conectarte a internet para enviarlo y luego reanuda.",
+    "micDenied": "Acceso al micrófono denegado.",
+    "startSessionFailed": "No se pudo iniciar la sesión de grabación.",
+    "startFailed": "No se pudo iniciar la grabación.",
+    "completeFailed": "No se pudo completar la grabación. Tu audio se guardó.",
+    "recovered": "Grabación recuperada. Procesando audio...",
+    "recoverFailed": "No se pudo recuperar la grabación.",
+    "discarded": "Grabación descartada.",
+    "discardFailed": "No se pudo descartar la grabación.",
+    "completeFailedStore": "No se pudo completar la grabación.",
+    "captureEnded": "La fuente de audio compartida se detuvo. Voxis está guardando la grabación.",
+    "captureInterrupted": "{{error}} Tu audio guardado está listo para recuperarse.",
+    "captureRecoveryFailed": "La grabación se detuvo. Vuelve a conectarte e inténtalo de nuevo para recuperar el audio guardado.",
+    "chunkWriteFailed": "Este dispositivo no pudo guardar el audio más reciente. La grabación se detuvo para proteger lo ya capturado.",
+    "trailingAudioMissing": "No se pudo guardar parte del audio en este dispositivo, así que puede faltar el final de esta grabación.",
+    "meetingWithoutMicrophone": "El audio de la reunión continuará sin tu micrófono.",
+    "microphoneDisconnected": "Se desconectó el micrófono. Voxis está guardando la grabación.",
+    "microphoneRestored": "Tu micrófono volvió a conectarse. Tu voz se está grabando de nuevo.",
+    "meetingAudioSilent": "Hace un minuto que no llega sonido de la reunión. Si hay gente hablando, Voxis no puede oírla: comprueba que el uso compartido de audio esté activado y que la reunión se reproduzca por tu altavoz o auriculares predeterminados.",
+    "meetingAudioMuted": "Se silenció el audio compartido de la reunión. Revisa el indicador de uso compartido del navegador.",
+    "microphoneMuted": "Se silenció el audio del micrófono. Revisa tu dispositivo.",
+    "recoveredAfterOffline": "Se perdió la conexión y la grabación se interrumpió. El audio guardado ya se está procesando.",
+    "activeSessionExists": "Ya hay otra sesión de grabación activa. Recupérala o descártala antes de iniciar una nueva.",
+    "recoverPartialUpload": "No se pudo incluir parte del audio guardado localmente (segmentos sin enviar: {{n}}). Se recupera con el audio ya subido.",
+    "releasedActiveSession": "Una sesión de grabación quedó abierta. Ahora puedes recuperarla o descartarla.",
+    "takeOverFailed": "No se pudo tomar el control de la sesión de grabación. Inténtalo de nuevo."
+  },
+  "captureSource": {
+    "label": "Fuente de captura",
+    "microphone": "Micrófono",
+    "mixed": "Audio de la reunión",
+    "mixedHelp": "Chrome y Edge pueden compartir el audio de una pestaña. El audio de pantalla completa, de aplicaciones nativas y del sistema depende de tu navegador y sistema operativo.",
+    "mixedUnsupported": "El audio de la reunión requiere Chrome o Edge en un equipo de escritorio. Este navegador no puede compartir el audio de la reunión."
+  },
+  "tape": {
+    "caption": "Se envía cada 30 segundos y se guarda cifrado",
+    "count": "{{saved}} de {{total}} guardados"
+  },
+  "micCheck": {
+    "test": "Probar micrófono",
+    "listening": "Escuchando…",
+    "heard": "Te oímos bien",
+    "silent": "Aún no hay sonido. Revisa el micrófono."
+  }
+}

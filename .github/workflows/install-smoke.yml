@@ -29,6 +29,21 @@ jobs:
         run: |
           docker compose --env-file infra/oss/.env -f infra/oss/compose.yaml up -d postgres keycloak-db keycloak openbao freshclam clamav
           docker compose --env-file infra/oss/.env -f infra/oss/compose.yaml up -d --wait --wait-timeout 120 keycloak
+      - name: Verify ClamAV comes back after clamd stops
+        # clamd must be the container's main process, so its death restarts
+        # the container instead of leaving a scanner that answers nothing.
+        run: |
+          dc() { docker compose --env-file infra/oss/.env -f infra/oss/compose.yaml "$@"; }
+          dc up -d --wait --wait-timeout 900 clamav
+          cid="$(dc ps -q clamav)"
+          before="$(docker inspect -f '{{.RestartCount}}' "$cid")"
+          dc exec -T -u clamav clamav pkill -x clamd
+          for attempt in $(seq 1 60); do
+            [ "$(docker inspect -f '{{.RestartCount}}' "$cid")" -gt "$before" ] && break
+            sleep 2
+          done
+          test "$(docker inspect -f '{{.RestartCount}}' "$cid")" -gt "$before"
+          dc up -d --wait --wait-timeout 900 clamav
       - name: Initialize disposable OpenBao AppRole
         run: VOXIS_OSS_SMOKE=1 bash infra/oss/scripts/init-openbao-smoke.sh
       - name: Harden the Keycloak master realm and configure DCR and MCP audiences

@@ -14,6 +14,16 @@ function isMacUserAgent(): boolean {
   return typeof navigator !== 'undefined' && /Mac/i.test(navigator.userAgent)
 }
 
+/** Open Radix overlays the shortcut must not stack on: dialogs (capture modal,
+ * the omnibar itself), alert dialogs (delete confirmations) and menus (the
+ * account and language menus). Radix tags its content with data-state="open"
+ * whatever the role. */
+const OPEN_OVERLAYS = [
+  '[role="dialog"][data-state="open"]',
+  '[role="alertdialog"][data-state="open"]',
+  '[role="menu"][data-state="open"]',
+].join(', ')
+
 interface SearchTriggerProps {
   /** Runs after a click opens search — the phone drawer closes itself here. */
   onOpen?: () => void
@@ -40,12 +50,8 @@ export function SearchTrigger({ onOpen }: SearchTriggerProps) {
       if (isEditableTarget(event.target)) return
       const metaKey = isMacUserAgent() ? event.metaKey : event.ctrlKey
       if (!metaKey || event.key.toLowerCase() !== 'k') return
-      // Don't stack on top of any already-open Radix overlay — dialogs (capture
-      // modal, omnibar itself) AND menus (the account and language menus). Radix
-      // tags its content with data-state="open" regardless of the role.
-      if (document.querySelector('[role="dialog"][data-state="open"], [role="menu"][data-state="open"]')) {
-        return
-      }
+      // Don't stack on top of any already-open Radix overlay (see OPEN_OVERLAYS).
+      if (document.querySelector(OPEN_OVERLAYS)) return
       event.preventDefault()
       setSearchOpen(true)
     }

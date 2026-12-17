@@ -313,7 +313,7 @@ describe('Voxis-OSS LibraryPage', () => {
     expect(screen.queryByText('Q1 Planning Meeting')).not.toBeInTheDocument()
   })
 
-  it.each(['links', 'url', 'audio', 'media', 'nonsense'])(
+  it.each(['links', 'url', 'audio', 'media', 'nonsense', '__proto__', 'constructor', 'toString'])(
     'reads ?source=%s as the whole list',
     (source) => {
       withAllSources()

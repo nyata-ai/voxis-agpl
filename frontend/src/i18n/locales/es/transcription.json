@@ -1,0 +1,183 @@
+{
+  "languageSelector": {
+    "label": "Idioma",
+    "hint": "La detección automática es la opción recomendada y sirve para cualquier grabación. Puedes seleccionar hasta {{max}} idiomas para indicarle a Voxis qué esperar; la transcripción final siempre sigue lo que realmente se escucha en el audio.",
+    "autoDetect": "Detección automática (recomendada)",
+    "chooseLanguages": "Elegir idiomas (hasta {{max}})",
+    "selectedCount": "{{selected}}/{{max}} seleccionados"
+  },
+  "expectedSpeakers": {
+    "label": "Número de hablantes",
+    "auto": "Detección automática",
+    "hint": "Indícalo solo si sabes cuántas personas hablan en la grabación. Ayuda sobre todo a separar a los hablantes cuando hay uno o dos.",
+    "count_one": "{{count}} hablante",
+    "count_other": "{{count}} hablantes"
+  },
+  "retranscribe": {
+    "deleteFailed": "No se pudo eliminar la transcripción existente. No se realizaron cambios.",
+    "started": "Retranscripción iniciada",
+    "newFailed": "Se eliminó la transcripción existente, pero no se pudo iniciar la nueva. Vuelve a transcribir el archivo desde tu Biblioteca.",
+    "title": "Retranscribir audio",
+    "descriptionPrefix": "Esto eliminará la transcripción existente de",
+    "descriptionSuffix": "e iniciará una nueva con la configuración siguiente.",
+    "diarization": "Distinguir a los hablantes",
+    "starting": "Iniciando...",
+    "start": "Iniciar retranscripción"
+  },
+  "speakers": {
+    "title": "Hablantes",
+    "saving": "Guardando",
+    "findingNames": "Buscando nombres...",
+    "showLowConfidence": "Mostrar sugerencias de baja confianza",
+    "saveFailed": "No se pudo guardar el nombre del hablante. Inténtalo de nuevo.",
+    "dismissFailed": "No se pudo descartar la sugerencia.",
+    "speakerLabel": "Hablante {{index}}",
+    "evidence": "Sugerencia de IA: {{name}}. Evidencia: {{evidence}}. Confianza: {{confidence}}.",
+    "acceptLabel": "Aceptar la sugerencia {{name}} para el hablante {{index}}",
+    "dismissLabel": "Descartar la sugerencia para el hablante {{index}}",
+    "showAll_one": "Mostrar {{count}} hablante",
+    "showAll_other": "Mostrar los {{count}} hablantes",
+    "showFewer": "Mostrar menos"
+  },
+  "transcribe": {
+    "started": "Transcripción iniciada",
+    "failed": "No se pudo iniciar la transcripción. Inténtalo de nuevo.",
+    "button": "Transcribir",
+    "title": "Transcribir audio",
+    "description": "Configura los ajustes de transcripción para este archivo de audio.",
+    "diarization": "Distinguir a los hablantes",
+    "enhanceAudio": "Mejorar audio",
+    "enhanceHint": "Aplica reducción de ruido con IA antes de transcribir. Úsala cuando cueste oír las voces (viento fuerte, tráfico, maquinaria). Añade tiempo de proceso, así que omítela en grabaciones claras donde la transcripción ya funciona bien.",
+    "starting": "Iniciando...",
+    "start": "Iniciar transcripción"
+  },
+  "viewer": {
+    "lowConfidence": "Baja confianza",
+    "confidenceTitle": "Confianza: {{percent}}%",
+    "noUtterances": "No hay texto de transcripción disponible.",
+    "ariaLabel": "Transcripción",
+    "followLabel": "Seguir la reproducción",
+    "follow": "Seguir",
+    "languageSwitch": "El idioma detectado cambia de {{from}} a {{to}}"
+  },
+  "row": {
+    "actionsLabel": "Acciones para {{title}}",
+    "retranscribe": "Retranscribir",
+    "delete": "Eliminar",
+    "rename": "Cambiar nombre"
+  },
+  "desk": {
+    "title": "Biblioteca",
+    "subtitle": "Todas las sesiones en un solo lugar."
+  },
+  "toolbar": {
+    "filterLabel": "Filtro",
+    "all": "Todo",
+    "inMotion": "En curso",
+    "searchPlaceholder": "Buscar audio y transcripciones…",
+    "searchLabel": "Buscar audio y transcripciones"
+  },
+  "list": {
+    "loadFailedPartial": "Parte de esta biblioteca no se pudo cargar. Se muestra todo lo que sí se cargó.",
+    "retry": "Reintentar",
+    "clipped": "Mostrando los {{limit}} {{sources}} más recientes. Los elementos más antiguos aún no se incluyen en esta vista.",
+    "clippedFiles": "archivos",
+    "lensClipped": "Los recuentos de resúmenes pueden estar incompletos en las sesiones más antiguas.",
+    "ariaLabel": "Transcripciones",
+    "delete": "Eliminar",
+    "loading": "Cargando transcripciones…",
+    "errorTitle": "No se pudieron cargar las transcripciones",
+    "errorBody": "Comprueba tu conexión y vuelve a intentarlo.",
+    "tryAgain": "Intentar otra vez",
+    "emptyTitle": "Aún no hay transcripciones.",
+    "emptyBody": "Graba audio o sube un archivo y aparecerá aquí.",
+    "noMatchFiltered": "Ninguna transcripción de {{filter}} coincide con tu búsqueda.",
+    "noMatch": "Ninguna transcripción coincide con tu búsqueda.",
+    "noMatchBody": "Prueba con otra palabra clave o cambia el filtro.",
+    "group": {
+      "today": "Hoy",
+      "thisWeek": "Esta semana",
+      "earlier": "Anteriores"
+    }
+  },
+  "detail": {
+    "loading": "Cargando transcripción...",
+    "notFound": "No se encontró la transcripción o no se pudo cargar.",
+    "tryAgain": "Intentar otra vez",
+    "titleLabel": "Título del audio",
+    "descriptionPlaceholder": "Añade una descripción...",
+    "descriptionLabel": "Descripción del audio",
+    "updateTitleFailed": "No se pudo actualizar el título del audio",
+    "updateDescriptionFailed": "No se pudo actualizar la descripción del audio",
+    "delete": "Eliminar",
+    "enhanced": "Mejorado",
+    "processing": "Procesando transcripción...",
+    "streamFailed": "Error en la transmisión de audio. Actualiza la página e inténtalo de nuevo."
+  },
+  "reader": {
+    "find": {
+      "label": "Buscar en la transcripción",
+      "placeholder": "Buscar en la transcripción",
+      "count": "{{current}} de {{total}}",
+      "none": "Sin coincidencias",
+      "next": "Coincidencia siguiente",
+      "prev": "Coincidencia anterior",
+      "clear": "Borrar búsqueda"
+    },
+    "back": "Volver a la Biblioteca",
+    "backLabel": "Volver a la Biblioteca",
+    "retranscribe": "Retranscribir",
+    "sourceLabel": "Fuente",
+    "library": "Biblioteca",
+    "more": "Más acciones",
+    "followPlayback": "Seguir la reproducción",
+    "sections": {
+      "label": "Secciones",
+      "transcript": "Transcripción",
+      "briefings": "Resúmenes",
+      "export": "Exportar",
+      "speakers": "Hablantes",
+      "details": "Detalles"
+    },
+    "meta": {
+      "uploadedFile": "Archivo subido",
+      "uploadedFileSize": "Archivo subido, {{size}}"
+    },
+    "details": {
+      "title": "Detalles del archivo",
+      "added": "Añadido",
+      "length": "Duración",
+      "words": "Palabras",
+      "languages": "Idiomas",
+      "storage": "Almacenamiento",
+      "audio": "Audio"
+    },
+    "skipToPlayer": "Saltar al reproductor",
+    "skipToBriefings": "Saltar a los resúmenes"
+  },
+  "shortcuts": {
+    "open": "Atajos de teclado",
+    "title": "Atajos de teclado",
+    "description": "Las teclas del reproductor funcionan en cualquier parte de esta página, salvo mientras escribes. Las teclas de la transcripción funcionan cuando estás dentro de la transcripción.",
+    "playerGroup": "Reproductor",
+    "transcriptGroup": "Transcripción",
+    "playPause": "Reproducir o pausar",
+    "back": "Retroceder {{seconds}} segundos",
+    "forward": "Avanzar {{seconds}} segundos",
+    "slower": "Más lento",
+    "faster": "Más rápido",
+    "help": "Mostrar estos atajos",
+    "turns": "Intervención anterior o siguiente",
+    "turnsPage": "Diez intervenciones hacia arriba o abajo",
+    "turnsEnds": "Primera o última intervención",
+    "seekTurn": "Reproducir desde la intervención seleccionada",
+    "keys": {
+      "space": "Espacio",
+      "enter": "Intro",
+      "home": "Inicio",
+      "end": "Fin",
+      "pageUp": "Re Pág",
+      "pageDown": "Av Pág"
+    }
+  }
+}

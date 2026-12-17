@@ -54,10 +54,18 @@ func Logging(logger *slog.Logger) gin.HandlerFunc {
 	}
 }
 
+// redactedLogPath hides whatever follows the provider name in a webhook path.
+// The speech providers (Gladia, Speechmatics) authenticate with a secret in that
+// segment. Every provider is covered, so a new one cannot be forgotten here.
 func redactedLogPath(path string) string {
-	const gladiaWebhookPrefix = "/api/v1/webhooks/gladia/"
-	if strings.HasPrefix(path, gladiaWebhookPrefix) {
-		return gladiaWebhookPrefix + "[redacted]"
+	const webhookPrefix = "/api/v1/webhooks/"
+	rest, isWebhook := strings.CutPrefix(path, webhookPrefix)
+	if !isWebhook {
+		return path
 	}
-	return path
+	provider, _, hasSecret := strings.Cut(rest, "/")
+	if !hasSecret {
+		return path
+	}
+	return webhookPrefix + provider + "/[redacted]"
 }

@@ -9,6 +9,7 @@ export const SUPPORTED_LOCALES: LocaleMeta[] = [
   { code: 'en', label: 'English', nativeLabel: 'English', shortCode: 'EN' },
   { code: 'id', label: 'Indonesian', nativeLabel: 'Bahasa Indonesia', shortCode: 'ID' },
   { code: 'zh-CN', label: 'Chinese (Simplified)', nativeLabel: '简体中文', shortCode: 'ZH' },
+  { code: 'es', label: 'Spanish', nativeLabel: 'Español', shortCode: 'ES' },
   { code: 'de', label: 'German', nativeLabel: 'Deutsch', shortCode: 'DE' },
 ]
 
@@ -16,12 +17,12 @@ export const SUPPORTED_LANGUAGE_CODES = SUPPORTED_LOCALES.map((l) => l.code)
 
 /**
  * Locales offered in the language pickers (header switcher, Settings, landing).
- * Every shipped catalog is pickable, so this is the same four codes as
+ * Every shipped catalog is pickable, so this is the same five codes as
  * TRANSLATED_LANGUAGE_CODES. It stays a name of its own because the user guide
  * keys its translations off it (guide-content.ts): a picker locale must ship a
  * guide translation.
  */
-export const PICKER_LOCALE_CODES = ['en', 'id', 'zh-CN', 'de'] as const
+export const PICKER_LOCALE_CODES = ['en', 'id', 'zh-CN', 'es', 'de'] as const
 export const PICKER_LOCALE_CODE_SET = new Set<string>(PICKER_LOCALE_CODES)
 
 /**
@@ -36,7 +37,7 @@ export const PICKER_LOCALE_CODE_SET = new Set<string>(PICKER_LOCALE_CODES)
 export function pickerLocales(): LocaleMeta[] {
   return SUPPORTED_LOCALES.filter((l) => PICKER_LOCALE_CODE_SET.has(l.code))
 }
-export const TRANSLATED_LANGUAGE_CODES = ['en', 'id', 'zh-CN', 'de'] as const
+export const TRANSLATED_LANGUAGE_CODES = ['en', 'id', 'zh-CN', 'es', 'de'] as const
 export const TRANSLATED_LANGUAGE_CODE_SET = new Set<string>(TRANSLATED_LANGUAGE_CODES)
 /** A locale this build actually ships a catalog for. */
 export type TranslatedLanguageCode = (typeof TRANSLATED_LANGUAGE_CODES)[number]

@@ -66,16 +66,34 @@ describe('SearchTrigger', () => {
     expect(screen.queryByTestId('search-omnibar')).not.toBeInTheDocument()
   })
 
-  it('does not stack the omnibar on top of an open dialog or menu', async () => {
+  // alertdialog is the bulk-delete confirmation: the omnibar must not open
+  // over a delete the user is still deciding on.
+  it.each(['dialog', 'alertdialog', 'menu'])(
+    'does not stack the omnibar on top of an open %s',
+    async (role) => {
+      const user = userEvent.setup()
+      render(
+        <>
+          <SearchTrigger />
+          <div role={role} data-state="open" />
+        </>
+      )
+
+      await user.keyboard('{Control>}k{/Control}')
+      expect(screen.queryByTestId('search-omnibar')).not.toBeInTheDocument()
+    }
+  )
+
+  it('opens the omnibar when an overlay is closed', async () => {
     const user = userEvent.setup()
     render(
       <>
         <SearchTrigger />
-        <div role="menu" data-state="open" />
+        <div role="alertdialog" data-state="closed" />
       </>
     )
 
     await user.keyboard('{Control>}k{/Control}')
-    expect(screen.queryByTestId('search-omnibar')).not.toBeInTheDocument()
+    expect(screen.getByTestId('search-omnibar')).toBeInTheDocument()
   })
 })

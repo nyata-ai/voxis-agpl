@@ -14,6 +14,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/voxis/backend/internal/domain"
+	"github.com/voxis/backend/internal/handler/middleware"
 	"github.com/voxis/backend/internal/port"
 	"github.com/voxis/backend/internal/service"
 )
@@ -208,7 +209,12 @@ func (h *ExportHandler) ExportTranscription(c *gin.Context) {
 	}
 
 	utterances := h.parseUtterances(transcription.ID, transcription.Utterances)
-	exportSummaries := h.fetchExportSummaries(c.Request.Context(), orgID, transcription.ID)
+	// The route asks for transcription:read only, so a caller without
+	// summary:read gets the transcript without its summaries.
+	var exportSummaries []port.ExportSummary
+	if middleware.HasScope(c, "summary:read") {
+		exportSummaries = h.fetchExportSummaries(c.Request.Context(), orgID, transcription.ID)
+	}
 
 	exportData := &port.ExportData{
 		Title:          transcription.MediaFilename,

@@ -2,7 +2,7 @@
 
 # This image deliberately differs from the commercial distroless image. OSS
 # production requires bubblewrap to isolate ffprobe, ffmpeg, and DeepFilterNet.
-ARG GO_IMAGE=golang@sha256:ea47ee45f1284d60f9cc09cb2c3bb4f508c256b640bd8bb30342ff13d1adcb52
+ARG GO_IMAGE=golang@sha256:3b99e9aac875be108f84977411858dff8155b1ee26f154a4c025139f7b3353ff
 ARG ALPINE_IMAGE=alpine@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf
 ARG FFMPEG_IMAGE=mwader/static-ffmpeg:9.0.1@sha256:54e55b0cb8f672870fc38ceb2e6c411855cb3b39c505f5f3b2505ee01ed5f2b7
 ARG BWRAP_VERSION=0.12.0

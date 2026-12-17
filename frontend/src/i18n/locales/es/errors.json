@@ -1,0 +1,25 @@
+{
+  "codes": {
+    "bad_request": "No se pudo procesar la solicitud. Revisa los datos e inténtalo de nuevo.",
+    "validation_error": "Algunos campos no son correctos. Revisa el formulario y vuelve a intentarlo.",
+    "invalid_input": "Algunos campos no son correctos. Revisa el formulario y vuelve a intentarlo.",
+    "not_found": "No pudimos encontrar ese elemento.",
+    "forbidden": "No tienes acceso a este elemento.",
+    "unauthorized": "Tu sesión ha caducado. Vuelve a iniciar sesión.",
+    "conflict": "Ya hay una operación en curso que entra en conflicto con esta. Inténtalo de nuevo.",
+    "internal_error": "Algo salió mal por nuestra parte. Inténtalo de nuevo.",
+    "service_unavailable": "Este servicio no está disponible temporalmente. Inténtalo de nuevo más tarde.",
+    "storage_quota_exceeded": "Se alcanzó la cuota de almacenamiento. Libera espacio en tu Biblioteca antes de volver a intentarlo.",
+    "rate_limited": "Demasiadas solicitudes. Espera un momento e inténtalo de nuevo.",
+    "scan_pending": "Este archivo todavía se está analizando por seguridad. Inténtalo de nuevo en breve.",
+    "scan_failed": "Este archivo no pasó el análisis de seguridad y no se puede utilizar.",
+    "recent_auth_required": "Confirma tu identidad de nuevo antes de continuar.",
+    "state_invalid": "Este elemento aún no está listo para esa acción.",
+    "network": "Error de red. Comprueba tu conexión e inténtalo de nuevo.",
+    "timeout": "La solicitud tardó demasiado. Inténtalo de nuevo.",
+    "role_required": "Tu cuenta aún no tiene acceso. Pide a tu administrador que te conceda acceso.",
+    "upload_limit": "Hay demasiadas subidas en curso. Inténtalo de nuevo cuando termine alguna.",
+    "media_too_long": "Esta grabación supera la duración que permite este servidor. Divídala en partes más cortas e inténtelo de nuevo.",
+    "model_busy": "El modelo de IA está ocupado. Inténtalo de nuevo en unos momentos."
+  }
+}

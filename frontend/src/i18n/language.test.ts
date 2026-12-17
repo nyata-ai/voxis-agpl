@@ -56,9 +56,9 @@ describe('changeAppLanguage', () => {
     expect(localStorage.getItem(LANGUAGE_STORAGE_KEY)).toBeNull()
   })
 
-  // es, fr, ja, ko and ru were UI languages until they were retired. A server
+  // fr, ja, ko and ru were UI languages until they were retired. A server
   // ui_language still holding one must land the reader on English.
-  it.each(['es', 'fr', 'ja', 'ko', 'ru'])('applyServerLanguage(%s) lands on English', async (code) => {
+  it.each(['fr', 'ja', 'ko', 'ru'])('applyServerLanguage(%s) lands on English', async (code) => {
     await applyServerLanguage('de')
     await applyServerLanguage(code)
     expect(currentLanguage()).toBe('en')
@@ -89,7 +89,7 @@ describe('pruneStoredLanguage', () => {
     expect(localStorage.getItem(LANGUAGE_STORAGE_KEY)).toBeNull()
   })
 
-  it.each(['es', 'fr', 'ja', 'ko', 'ru'])('drops a stored retired UI locale (%s)', (code) => {
+  it.each(['fr', 'ja', 'ko', 'ru'])('drops a stored retired UI locale (%s)', (code) => {
     localStorage.setItem(LANGUAGE_STORAGE_KEY, code)
     pruneStoredLanguage()
     expect(localStorage.getItem(LANGUAGE_STORAGE_KEY)).toBeNull()

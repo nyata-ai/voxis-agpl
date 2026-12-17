@@ -89,10 +89,6 @@ type Querier interface {
 	// purged yet, or updated after the last purge. Bounded per sweep.
 	ListRecordingSessionsForChunkPurge(ctx context.Context, arg ListRecordingSessionsForChunkPurgeParams) ([]RecordingSession, error)
 	ListRecordingSessionsWithChunksByStatusOlderThan(ctx context.Context, arg ListRecordingSessionsWithChunksByStatusOlderThanParams) ([]RecordingSession, error)
-	// MAI rows stamped "submitted" whose transcribe job is long gone: the result
-	// was in hand but never saved, and no retry finished it. MAI has no remote job
-	// for a poller to fetch, so the stale-row sweeper fails these.
-	ListStaleSubmittedMAI(ctx context.Context, olderThan time.Time) ([]Transcription, error)
 	ListStaleSubmittedSpeechmatics(ctx context.Context, olderThan time.Time) ([]Transcription, error)
 	ListSummariesByOrganization(ctx context.Context, arg ListSummariesByOrganizationParams) ([]ListSummariesByOrganizationRow, error)
 	ListSummariesByTranscription(ctx context.Context, transcriptionID pgtype.UUID) ([]ListSummariesByTranscriptionRow, error)

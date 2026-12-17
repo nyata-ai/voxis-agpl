@@ -1,0 +1,133 @@
+{
+  "actions": {
+    "save": "Guardar",
+    "cancel": "Cancelar",
+    "delete": "Eliminar",
+    "close": "Cerrar",
+    "retry": "Intentar otra vez"
+  },
+  "notFound": {
+    "title": "404",
+    "message": "Página no encontrada"
+  },
+  "placeholder": {
+    "defaultDescription": "Esta función estará disponible pronto. Vuelve a consultar más tarde.",
+    "body": "Estamos trabajando para ofrecerte esta función."
+  },
+  "export": {
+    "downloaded": "Exportación descargada",
+    "failed": "No se pudo exportar. Inténtalo de nuevo.",
+    "bapError": "Genera primero el resumen de Preguntas y respuestas, o vuelve a generarlo si cambiaron los nombres de los hablantes.",
+    "panelTitle": "Exportar",
+    "pillLabel": "{{row}} como {{format}}",
+    "briefingUnavailable": "Genera primero este resumen para exportarlo.",
+    "rows": {
+      "transcript": "Transcripción",
+      "briefing": "{{lens}}",
+      "bap": "Borrador de acta de interrogatorio",
+      "audio": "Audio original"
+    },
+    "short": {
+      "pdf": "PDF",
+      "docx": "DOCX",
+      "json": "JSON"
+    }
+  },
+  "language": {
+    "title": "Idioma",
+    "description": "Elige el idioma de la interfaz de Voxis",
+    "saveFailed": "No se pudo guardar tu elección de idioma. Puede revertirse en tu próxima visita."
+  },
+  "languageGroups": {
+    "english": "Inglés",
+    "asia": "Asia",
+    "europe": "Europa",
+    "middleEastAfrica": "Medio Oriente y África"
+  },
+  "languageNames": {
+    "auto": "Auto",
+    "autoDetect": "Detección automática",
+    "en": "Inglés",
+    "id": "Indonesio",
+    "jv": "Javanés",
+    "su": "Sundanés",
+    "ms": "Malayo",
+    "tl": "Tagalo",
+    "th": "Tailandés",
+    "vi": "Vietnamita",
+    "zh": "Chino",
+    "ja": "Japonés",
+    "ko": "Coreano",
+    "fr": "Francés",
+    "de": "Alemán",
+    "it": "Italiano",
+    "pl": "Polaco",
+    "pt": "Portugués",
+    "ru": "Ruso",
+    "es": "Español",
+    "sv": "Sueco",
+    "da": "Danés",
+    "no": "Noruego",
+    "fi": "Finlandés",
+    "la": "Latín",
+    "ar": "Árabe",
+    "he": "Hebreo",
+    "af": "Afrikáans"
+  },
+  "errorBoundary": {
+    "title": "Algo salió mal",
+    "description": "Se produjo un error inesperado. Inténtalo de nuevo.",
+    "details": "Detalles del error (solo desarrolladores)"
+  },
+  "activity": {
+    "title": "Actividad",
+    "more": "+{{count}} más",
+    "ready": "Listo",
+    "view": "Ver",
+    "dismiss": "Descartar",
+    "recordingTitle": "Grabación en vivo",
+    "currentStep": "(paso actual)",
+    "inMotion": {
+      "title": "En curso"
+    },
+    "stage": {
+      "stitching": "Guardando",
+      "transcribing": "Transcribiendo",
+      "summarizing": "Resumen {{terminal}} de {{total}}",
+      "ready": "Listo"
+    },
+    "failed": {
+      "recording": "No se pudo procesar la grabación",
+      "transcription": "Error en la transcripción"
+    },
+    "toast": {
+      "recordingReady": "Grabación lista",
+      "transcriptionReady": "Transcripción lista"
+    }
+  },
+  "status": {
+    "pending": "Pendiente",
+    "encrypting": "Cifrando",
+    "ready": "Listo",
+    "failed": "Fallido",
+    "deleted": "Eliminado",
+    "submitted": "Enviado",
+    "processing": "Procesando",
+    "completed": "Completado",
+    "scanPending": "Análisis pendiente",
+    "scanInfected": "Infectado",
+    "scanError": "Error de análisis",
+    "scanClean": "Limpio"
+  },
+  "session": {
+    "source": {
+      "audio": "Audio"
+    },
+    "speaker_one": "{{count}} hablante",
+    "speaker_other": "{{count}} hablantes",
+    "lens_one": "{{count}} resumen",
+    "lens_other": "{{count}} resúmenes",
+    "languages": "Idiomas: {{codes}}",
+    "untitled": "Sesión sin título"
+  }
+}

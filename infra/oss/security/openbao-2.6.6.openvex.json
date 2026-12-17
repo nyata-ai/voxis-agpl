@@ -2,8 +2,8 @@
   "@context": "https://openvex.dev/ns/v0.2.0",
   "@id": "https://github.com/nyata-ai/voxis-agpl/blob/main/infra/oss/security/openbao-2.6.6.openvex.json",
   "author": "PT Karya Nyata Teknologi, Indonesia",
-  "timestamp": "2026-12-06T00:00:00Z",
-  "version": 1,
+  "timestamp": "2026-12-17T00:00:00Z",
+  "version": 2,
   "statements": [
     {
       "vulnerability": {
@@ -99,6 +99,25 @@
       "justification": "vulnerable_code_not_present",
       "status_notes": "Trivy represents the 2.6.6 release commit f8b155203a25 as a pseudo-version. Review when the locked image or runtime Dockerfile changes.",
       "impact_statement": "OpenBao 2.6.6 is newer than the vendor-fixed 2.5.4 release for this advisory."
+    },
+    {
+      "vulnerability": {
+        "name": "CVE-2026-104088"
+      },
+      "products": [
+        {
+          "@id": "pkg:oci/openbao@sha256%3A91f37e006ca5a1ea274b146c5406e2abfb67e5338267ce56c0874285879d9e2d?arch=amd64&repository_url=quay.io%2Fopenbao%2Fopenbao",
+          "subcomponents": [
+            {
+              "@id": "pkg:golang/github.com/openbao/openbao@v0.0.0-20261119232548-f8b155203a25"
+            }
+          ]
+        }
+      ],
+      "status": "not_affected",
+      "justification": "vulnerable_code_not_present",
+      "status_notes": "Trivy represents the 2.6.6 release commit f8b155203a25 as a pseudo-version. Review when the locked image or runtime Dockerfile changes.",
+      "impact_statement": "OpenBao 2.6.6 is newer than the vendor-fixed 2.6.2 release for this advisory; the 2.6.x fix commit 1dd5a82ae1964bb95efc7e22d532d8516d639187 and the 2.6.2 changelog commit dd9c19c37a878cf4a81b18efb8d6f0599c7da923 are both ancestors of release commit f8b155203a250347dc0866a3b615d44dbfec111f."
     },
     {
       "vulnerability": {

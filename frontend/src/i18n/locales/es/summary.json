@@ -1,0 +1,112 @@
+{
+  "types": {
+    "general": "Resumen",
+    "keyPoints": "Puntos clave",
+    "actionItems": "Tareas",
+    "questionsAnswers": "Preguntas y respuestas"
+  },
+  "typeMeta": {
+    "general": "Resumen",
+    "keyPoints": "Puntos clave",
+    "actions": "Tareas",
+    "qAndA": "Preguntas y respuestas",
+    "fallback": "Resumen"
+  },
+  "profile": {
+    "styleLabel": "Estilo de resumen",
+    "styleHint": "Se aplica al próximo resumen que generes.",
+    "general_professional": "General",
+    "legal": "Legal",
+    "investment_analysis": "Análisis de inversiones",
+    "journalism": "Periodismo",
+    "negotiation": "Negociación",
+    "decision_committee": "Comité de decisión",
+    "investigation": "Investigación"
+  },
+  "viewer": {
+    "loading": "Cargando resumen...",
+    "noContent": "Sin contenido",
+    "evidence": "Evidencia:",
+    "owner": "Responsable:",
+    "due": "Plazo:",
+    "questionPrefix": "Pregunta: ",
+    "answerPrefix": "Respuesta: ",
+    "questionMarker": "P",
+    "answerMarker": "R",
+    "processing": "Procesando...",
+    "unknownError": "Se produjo un error desconocido",
+    "copied": "Copiado",
+    "copy": "Copiar",
+    "showSources": "Mostrar fuentes",
+    "hideSources": "Ocultar fuentes",
+    "citations": "Citas",
+    "chip": {
+      "speakerTime": "{{speaker}} · {{time}}",
+      "suggested": "{{label}} (sugerido: {{name}})",
+      "ariaSpeakerTime": "Cita: {{speaker}}, {{time}}",
+      "aria": "Cita: {{source}}"
+    },
+    "actionKinds": {
+      "action_item": "Tarea",
+      "decision": "Decisión",
+      "next_step": "Siguiente paso",
+      "open_issue": "Tema abierto"
+    },
+    "notSpecified": "No se indica en la transcripción.",
+    "degradationNotice": "Este resumen necesitó una recuperación automática al generarse. Revísalo con atención comparándolo con la transcripción."
+  },
+  "briefing": {
+    "title": "Resúmenes",
+    "empty": "Todavía no hay resúmenes para esta sesión.",
+    "autoStarted": "Se inició automáticamente al abrir esta sesión.",
+    "notGenerated": "Este resumen aún no se ha generado.",
+    "generateAll": "Generar todo",
+    "generatingAll": "Generando…",
+    "generateOne": "Generar {{type}}",
+    "generatingOne": "Generando…",
+    "error": "No se pudieron generar los resúmenes. Inténtalo de nuevo.",
+    "generateTypeError": "No se pudo generar este resumen. Inténtalo de nuevo.",
+    "aiUnavailable": "El resumen con IA no está disponible.",
+    "rateLimited": "Se alcanzó el límite de generación. Espera un minuto e inténtalo de nuevo.",
+    "regenerateError": "No se pudo regenerar este resumen. Inténtalo de nuevo.",
+    "regenerateTypeError": "No se pudo regenerar {{type}}. Inténtalo de nuevo.",
+    "regenerate": "Regenerar",
+    "regenerating": "Regenerando…",
+    "loadError": "No se pudo cargar este resumen. Inténtalo de nuevo.",
+    "status": {
+      "notGenerated": "Sin generar",
+      "processing": "Generando…",
+      "ready": "Listo",
+      "failed": "Error"
+    },
+    "tabsLabel": "Tipo de resumen",
+    "note": "Generado el {{date}} · estilo {{profile}} · Nombres de hablantes sugeridos por IA",
+    "noteWithoutProfile": "Generado el {{date}} · Nombres de hablantes sugeridos por IA",
+    "suggestedNames_one": "{{count}} nombre de hablante de este resumen es una sugerencia, no un nombre confirmado.",
+    "suggestedNames_other": "{{count}} nombres de hablantes de este resumen son sugerencias, no nombres confirmados.",
+    "confirmInSpeakers": "Confirma los nombres en Hablantes",
+    "namesChanged": "Los nombres de los hablantes han cambiado desde que se generó este resumen. Vuelve a generarlo para usar los nombres actuales."
+  },
+  "speakers": {
+    "talkShare": "{{share}} del tiempo de intervención",
+    "addName": "Añadir un nombre",
+    "suggested": "Sugerido"
+  },
+  "export": {
+    "noneReady": "Genera primero un resumen para exportarlo."
+  },
+  "summarize": {
+    "button": "Resumir",
+    "title": "Generar un resumen",
+    "description": "Elige un resumen para generar a partir de esta transcripción.",
+    "typeLabel": "Tipo de resumen",
+    "alreadyExists": "Este resumen ya existe.",
+    "started": "Resumen iniciado",
+    "failed": "No se pudo iniciar el resumen. Inténtalo de nuevo.",
+    "generating": "Generando...",
+    "start": "Generar resumen"
+  },
+  "detail": {
+    "loading": "Cargando resumen..."
+  }
+}

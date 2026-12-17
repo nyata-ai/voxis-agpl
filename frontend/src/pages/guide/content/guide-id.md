@@ -38,6 +38,8 @@ Setelah ada transkrip yang selesai, Beranda menampilkan **Sesi terbaru**, yaitu 
 
 Di pustaka, Anda dapat mengubah rincian file, membuka pembaca, mencari audio dan transkrip, serta menghapus media milik Anda. Saat mencari isi transkrip, Voxis memeriksa transkrip yang sudah selesai per halaman terbatas. Gunakan **Muat lebih banyak kecocokan transkrip** saat tombol itu muncul untuk melanjutkan ke transkrip lama yang sudah selesai.
 
+Untuk mencari dari halaman mana saja, tekan Ctrl+K (⌘K di Mac). Hasilnya menampilkan judul dan file yang cocok lebih dulu, lalu kata yang ditemukan di transkrip terbaru. Jika tidak ada hasil, pilih **Cari di Pustaka saja** untuk mencari juga di transkrip yang lebih lama.
+
 Menghapus file bersifat permanen. Audio, transkrip, ringkasan, serta nama, judul, dan deskripsi file dihapus dari server. Tindakan ini tidak dapat dibatalkan. Salinan dalam cadangan organisasi yang sudah ada tetap tersimpan sampai cadangan itu dihapus.
 
 Kamus kustom dan paket kosakata tidak tersedia di Voxis.

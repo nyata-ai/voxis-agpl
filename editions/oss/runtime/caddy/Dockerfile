@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1.7
 
-ARG GO_IMAGE=golang@sha256:ea47ee45f1284d60f9cc09cb2c3bb4f508c256b640bd8bb30342ff13d1adcb52
+ARG GO_IMAGE=golang@sha256:3b99e9aac875be108f84977411858dff8155b1ee26f154a4c025139f7b3353ff
 ARG ALPINE_IMAGE=alpine@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf
 ARG CADDY_VERSION=2.11.7
 ARG CADDY_REVISION=72dd0fb067f6d7826c7f79907670ba4a713bfe37
@@ -16,7 +16,7 @@ ENV GOTOOLCHAIN=local
 WORKDIR /src
 ADD --checksum=sha256:${CADDY_SOURCE_SHA256} ${CADDY_SOURCE_ARCHIVE} /tmp/caddy.tar.gz
 RUN tar -xzf /tmp/caddy.tar.gz --strip-components=1 \
-    && go get github.com/go-jose/go-jose/v4@v4.1.7 golang.org/x/crypto@v0.58.0 golang.org/x/net@v0.62.0 golang.org/x/text@v0.43.0 google.golang.org/grpc@v1.83.2 \
+    && go get github.com/go-jose/go-jose/v4@v4.1.7 github.com/klauspost/compress@v1.20.2 golang.org/x/crypto@v0.58.0 golang.org/x/net@v0.62.0 golang.org/x/text@v0.43.0 google.golang.org/grpc@v1.83.2 \
     && go mod verify \
     && go mod tidy \
     && CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -ldflags="-s -w -X github.com/caddyserver/caddy/v2.CustomVersion=${CADDY_CUSTOM_VERSION}" -o /out/caddy ./cmd/caddy \
@@ -37,7 +37,7 @@ LABEL org.opencontainers.image.title="Voxis-OSS Caddy runtime" \
       org.opencontainers.image.licenses="Apache-2.0" \
       org.opencontainers.image.source="${CADDY_SOURCE_ARCHIVE}" \
       org.voxis.runtime.caddy.source-sha256="${CADDY_SOURCE_SHA256}" \
-      org.voxis.runtime.caddy.module-floors="github.com/go-jose/go-jose/v4=v4.1.7,golang.org/x/crypto=v0.58.0,golang.org/x/net=v0.62.0,golang.org/x/text=v0.43.0,google.golang.org/grpc=v1.83.2"
+      org.voxis.runtime.caddy.module-floors="github.com/go-jose/go-jose/v4=v4.1.7,github.com/klauspost/compress=v1.20.2,golang.org/x/crypto=v0.58.0,golang.org/x/net=v0.62.0,golang.org/x/text=v0.43.0,google.golang.org/grpc=v1.83.2"
 
 RUN apk add --no-cache ca-certificates 'busybox>=1.37.0-r32' 'busybox-binsh>=1.37.0-r32' 'ssl_client>=1.37.0-r32' \
     'libcrypto3>=3.5.10-r0' 'libssl3>=3.5.10-r0' \

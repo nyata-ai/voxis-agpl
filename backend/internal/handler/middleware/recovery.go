@@ -20,7 +20,7 @@ func Recovery(logger *slog.Logger) gin.HandlerFunc {
 				logger.Error("panic recovered",
 					"error", err,
 					"stack", string(debug.Stack()),
-					"path", c.Request.URL.Path,
+					"path", redactedLogPath(c.Request.URL.Path),
 					"method", c.Request.Method,
 					"request_id", requestID,
 				)

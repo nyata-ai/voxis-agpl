@@ -16,9 +16,9 @@ images:
     amd64_manifest: sha256:abc9cb88a5587630d7f915f47b23b0668fe250fbfc6457aa4d52b534c1bbf73f
     observed_on: 2026-09-14
   golang:
-    reference: golang@sha256:ea47ee45f1284d60f9cc09cb2c3bb4f508c256b640bd8bb30342ff13d1adcb52
-    source_tag: golang:1.26.11-bookworm
-    observed_on: 2026-12-06
+    reference: golang@sha256:3b99e9aac875be108f84977411858dff8155b1ee26f154a4c025139f7b3353ff
+    source_tag: golang:1.26.12-bookworm
+    observed_on: 2026-12-17
   node:
     reference: node@sha256:6dac556d980b7f0e5498d08f08cee0ca67798b4ad6c23964a9214920e67758d0
     source_tag: node:24-bookworm
@@ -40,10 +40,10 @@ images:
     amd64_manifest: sha256:6529db34610ce6328824218dce3bbe55c4ba4757bc5c8a09b5a4c746e28b6e9d
     observed_on: 2026-10-02
   temurin_21_jre:
-    reference: eclipse-temurin@sha256:4f118fe06b935715b14d033eeb156ceaf9cbd5707ef6d0d668aa9c9159f8a5ef
+    reference: eclipse-temurin@sha256:c862c5db428391582017756c09c9940070d33932830a4f6cc37ac2785077b52e
     source_tag: eclipse-temurin:21-jre-noble
-    amd64_manifest: sha256:4f118fe06b935715b14d033eeb156ceaf9cbd5707ef6d0d668aa9c9159f8a5ef
-    observed_on: 2026-12-06
+    amd64_manifest: sha256:c862c5db428391582017756c09c9940070d33932830a4f6cc37ac2785077b52e
+    observed_on: 2026-12-17
   openbao:
     reference: quay.io/openbao/openbao@sha256:91f37e006ca5a1ea274b146c5406e2abfb67e5338267ce56c0874285879d9e2d
     source_tag: quay.io/openbao/openbao:2.6.6
@@ -65,10 +65,11 @@ images:
     source_revision: 72dd0fb067f6d7826c7f79907670ba4a713bfe37
     source_archive: https://github.com/caddyserver/caddy/archive/72dd0fb067f6d7826c7f79907670ba4a713bfe37.tar.gz
     source_sha256: e86c49311c0c9f7e9b3b80527f0139e5739dfe28effeaa41c444dd743f0bbd7e
-    build_image: golang@sha256:ea47ee45f1284d60f9cc09cb2c3bb4f508c256b640bd8bb30342ff13d1adcb52
+    build_image: golang@sha256:3b99e9aac875be108f84977411858dff8155b1ee26f154a4c025139f7b3353ff
     runtime_image: alpine@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf
     module_floors:
       github.com/go-jose/go-jose/v4: v4.1.7
+      github.com/klauspost/compress: v1.20.2
       golang.org/x/crypto: v0.58.0
       golang.org/x/net: v0.62.0
       golang.org/x/text: v0.43.0
@@ -87,7 +88,7 @@ runtime:
       source_archive: https://github.com/tianon/gosu/archive/6456aaa0f3c854d199d0f037f068eb97515b7513.tar.gz
       sha256: 33d7537d588ea49458b9509bcf4554bdf5ceacc66da71e5caa1058ea3b689c3b
       license: Apache-2.0
-      build_image: golang@sha256:ea47ee45f1284d60f9cc09cb2c3bb4f508c256b640bd8bb30342ff13d1adcb52
+      build_image: golang@sha256:3b99e9aac875be108f84977411858dff8155b1ee26f154a4c025139f7b3353ff
     runtime_security_floors:
       libcrypto3: 3.5.8-r0
       libssl3: 3.5.8-r0

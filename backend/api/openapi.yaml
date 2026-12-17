@@ -120,7 +120,13 @@ paths:
     parameters: [ { $ref: '#/components/parameters/ID' } ]
     get: { responses: { "200": { description: Summary list } } }
     post: { responses: { "201": { description: Created summaries } } }
-  /api/v1/transcriptions/{id}/export: { parameters: [ { $ref: '#/components/parameters/ID' } ], get: { responses: { "200": { description: Transcript export } } } }
+  /api/v1/transcriptions/{id}/export:
+    parameters: [ { $ref: '#/components/parameters/ID' } ]
+    get:
+      description: Exports the transcript with its completed summaries. An API key without the `summary:read` scope gets the transcript only, and `template=bap` (built from the Q&A summary) answers 403.
+      responses:
+        "200": { description: Transcript export }
+        "403": { $ref: '#/components/responses/Forbidden' }
   /api/v1/summaries:
     get: { responses: { "200": { description: Summary list } } }
     post: { responses: { "201": { description: Created summary } } }
