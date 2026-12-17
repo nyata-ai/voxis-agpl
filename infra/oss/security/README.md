@@ -205,6 +205,14 @@ util-linux tools [CVE-2026-76642 and CVE-2026-78410](https://seclists.org/oss-se
 [CVE-2026-78409](https://access.redhat.com/security/cve/cve-2026-78409), or Perl
 `Archive::Tar` parsing [CVE-2026-9538](https://linux.oracle.com/cve/CVE-2026-9538.html).
 
+On 17 December 2026 three more advisories appeared with no fixed Debian package.
+CVE-2026-91094 needs `dpkg-source` to unpack a quilt-format source package, which
+the service never does. CVE-2026-137717 is a stack exhaustion in Kerberos KDC
+handling; the image runs no KDC, and the krb5 libraries are there only for
+libcurl's GSS-API support, which a service with no outbound network never uses.
+CVE-2026-119586 is in the `.recover` command of the `sqlite3` shell, which the
+image does not install.
+
 An operator using a different command line, image, model downloader, network
 setting, or any of those reviewed inputs is outside this evidence and must run
 a new scan and review before use. The Dockerfile refreshes distribution packages

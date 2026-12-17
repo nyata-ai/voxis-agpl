@@ -2,8 +2,8 @@
   "@context": "https://openvex.dev/ns/v0.2.0",
   "@id": "https://github.com/nyata-ai/voxis-agpl/blob/main/infra/oss/security/llama-5266f24.openvex.json",
   "author": "PT Karya Nyata Teknologi, Indonesia",
-  "timestamp": "2026-12-06T03:43:00Z",
-  "version": 2,
+  "timestamp": "2026-12-17T00:00:00Z",
+  "version": 3,
   "statements": [
     {
       "vulnerability": {
@@ -362,6 +362,72 @@
       "justification": "vulnerable_code_not_in_execute_path",
       "status_notes": "Review when the derived runtime image, runtime Dockerfile, Compose model service, model environment, or Gemma request builder changes.",
       "impact_statement": "The advisory requires Archive::Tar to parse an attacker-controlled tar header. The derived image starts llama-server and neither its model bootstrap nor text-model HTTP contract accepts tar input or invokes Perl."
+    },
+    {
+      "vulnerability": {
+        "name": "CVE-2026-91094"
+      },
+      "products": [
+        {
+          "@id": "pkg:oci/voxis-release-check-llama-os@sha256:344bd2287e526297501ebc644a734635397da57bf9e44e396b828585ea981890?arch=amd64",
+          "subcomponents": [
+            {
+              "@id": "pkg:deb/debian/dpkg@1.22.22?arch=amd64&distro=debian-13.8"
+            }
+          ]
+        }
+      ],
+      "status": "not_affected",
+      "justification": "vulnerable_code_not_in_execute_path",
+      "status_notes": "Review when the derived runtime image, runtime Dockerfile, Compose model service, model environment, or Gemma request builder changes.",
+      "impact_statement": "The affected path is dpkg-source extracting a quilt-format source package. The derived image starts only llama-server, which never unpacks Debian packages, and Compose runs it read-only as UID 10001."
+    },
+    {
+      "vulnerability": {
+        "name": "CVE-2026-137717"
+      },
+      "products": [
+        {
+          "@id": "pkg:oci/voxis-release-check-llama-os@sha256:344bd2287e526297501ebc644a734635397da57bf9e44e396b828585ea981890?arch=amd64",
+          "subcomponents": [
+            {
+              "@id": "pkg:deb/debian/libgssapi-krb5-2@1.21.3-5%2Bdeb13u2?arch=amd64&distro=debian-13.8"
+            },
+            {
+              "@id": "pkg:deb/debian/libk5crypto3@1.21.3-5%2Bdeb13u2?arch=amd64&distro=debian-13.8"
+            },
+            {
+              "@id": "pkg:deb/debian/libkrb5-3@1.21.3-5%2Bdeb13u2?arch=amd64&distro=debian-13.8"
+            },
+            {
+              "@id": "pkg:deb/debian/libkrb5support0@1.21.3-5%2Bdeb13u2?arch=amd64&distro=debian-13.8"
+            }
+          ]
+        }
+      ],
+      "status": "not_affected",
+      "justification": "vulnerable_code_not_in_execute_path",
+      "status_notes": "Review when the derived runtime image, runtime Dockerfile, Compose model service, model environment, or Gemma request builder changes.",
+      "impact_statement": "The advisory is a stack exhaustion in Kerberos KDC handling. The image runs no KDC, and the Kerberos libraries are present only as dependencies of libcurl's GSS-API support. The fixed server command has no model-URL option and the private model network has no internet access, so the service makes no Kerberos-authenticated requests."
+    },
+    {
+      "vulnerability": {
+        "name": "CVE-2026-119586"
+      },
+      "products": [
+        {
+          "@id": "pkg:oci/voxis-release-check-llama-os@sha256:344bd2287e526297501ebc644a734635397da57bf9e44e396b828585ea981890?arch=amd64",
+          "subcomponents": [
+            {
+              "@id": "pkg:deb/debian/libsqlite3-0@3.46.1-7%2Bdeb13u2?arch=amd64&distro=debian-13.8"
+            }
+          ]
+        }
+      ],
+      "status": "not_affected",
+      "justification": "vulnerable_code_not_in_execute_path",
+      "status_notes": "Review when the derived runtime image, runtime Dockerfile, Compose model service, model environment, or Gemma request builder changes.",
+      "impact_statement": "The .recover command belongs to the sqlite3 command-line shell, which the image does not install. Only liblastlog2 depends on libsqlite3 here, llama.cpp has no SQLite code at the reviewed revision, and the model service runs no login-recording tool."
     }
   ]
 }
