@@ -13,9 +13,21 @@ PT Karya Nyata Teknologi, Indonesia publishes this self-hosted edition under the
 - Generate summaries on your server: Summary, Key points, To-dos and Q&A.
 - Download audio and export transcripts and summaries as PDF, DOCX, or JSON. Use DOCX or JSON for Chinese, Japanese, and Korean text because the PDF exporter has limited font support.
 - Connect another application through the REST API or the Model Context Protocol (MCP) server.
-- Use the app in English, Indonesian, German or Simplified Chinese.
+- Use the app in English, Indonesian, Spanish, German or Simplified Chinese.
 
 ![Summaries in Voxis: Summary, Key points, To-dos and Q&A](docs/images/briefing.jpg)
+
+## What's new in 1.3.0
+
+- **Spanish is back.** The interface and the in-app guide are available in Spanish, as a fifth language. A Spanish setting saved before 1.2.0 was moved to English then, so pick Spanish again under Settings if you want it.
+- **Search finds words in transcripts.** Ctrl/Cmd+K search lists matches inside transcript text after title and file matches. When nothing matches, it offers "Search in Library instead", which looks through older transcripts too.
+- **ClamAV recovers by itself.** clamd now runs as the main process of the `clamav` container, so a crash restarts the container instead of leaving uploads failing their malware scan.
+- **First sign-in creates one organisation.** A new account's first page load sends several requests at once. Each one used to create its own organisation and key before one won, leaving the others empty. First-time setup for an account now runs one request at a time.
+- **API keys need `summary:read` for summaries.** A transcript export made with a key that lacks `summary:read` now contains the transcript only, and the BAP export, which is built from the Q&A summary, answers 403.
+- **Smaller fixes.** A transcription whose MAI-Transcribe job is still queued or retrying is no longer failed by the stale-row sweep. MAI-Transcribe stops growing a merged speaker turn once it reaches about 2,000 characters, so scripts without word spacing cannot grow without limit. Ctrl/Cmd+K no longer opens search over a confirmation dialog.
+- **Updated dependencies and images,** including Go 1.26.12 and newer `golang.org/x` modules, a re-locked Temurin image with the glibc fix, and a Caddy build with `klauspost/compress` 1.20.2.
+
+**Upgrading.** No database migrations. One setting changes: in your `.env`, set `TEMURIN_IMAGE` to the new value from `infra/oss/.env.example` (`eclipse-temurin@sha256:c862c5db428391582017756c09c9940070d33932830a4f6cc37ac2785077b52e`) and leave your other settings as they are. Compose passes your value to the Keycloak build, so without this step the rebuild keeps the old image. Then, in `infra/oss`, run `bash scripts/prepare-source.sh` so the build picks up the new source, rebuild the images, and restart with `docker compose ... up -d`, which also recreates the `clamav` service with its new command.
 
 ## What's new in 1.2.0
 
